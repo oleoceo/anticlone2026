@@ -1,4 +1,4 @@
 # M1 em andamento
 Referências locais preservadas em docs/Briefing anticlone.md e legacy/ (LEGACY-INTEGRACAO.md, script-referencia-legacy.md e V2anticlone-monitor.zip). Revisão estática integral confirmada pelo Arquiteto Maestri, incluindo 17 arquivos do ZIP. Sem execução histórica. Parecer incorporado em ARCHITECTURE. D3 definido. D4 exige visibilidade no detalhe, coleta e retenção pendentes. D5 aprovado para original e cópia controlada, com autorização de laboratório independente da lista de originais.
 WSL2, Node 24.24.0, Docker 29.8.0, Compose 5.5.1, Git 2.53 e gh 2.46 autenticado. Environment.md indisponível no caminho indicado. Repositório privado oleoceo/anticlone2026. MCP Hermes não localizado nesta sessão.
-Validação M0 documental e de isolamento dos originais. Sem código de produto, CI, testes funcionais, preview ou release. M1 iniciado.
+M1 #1 em validação. Ingestão v1 e fila PostgreSQL. Lint, tipos, build, 50 testes unitários e auditoria npm aprovados localmente. Sem preview, classificação, alertas ou redirecionamentos ainda.
