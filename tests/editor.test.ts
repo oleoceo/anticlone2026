@@ -32,6 +32,16 @@ test("T4 • edição privada, rascunho concorrente e parâmetros comerciais", a
     expect((await request.post(url + path, { headers: origin })).status()).toBe(
       401,
     );
+    const privatePages = url + "/projects/" + crypto.randomUUID() + "/pages";
+    expect((await request.get(privatePages)).status()).toBe(401);
+    expect(
+      (
+        await request.post(privatePages, {
+          headers: origin,
+          data: { path: "/" },
+        })
+      ).status(),
+    ).toBe(401);
     await page.goto(url);
     await page.getByLabel("Chave local").fill(key);
     await button("Entrar").click();
@@ -153,6 +163,47 @@ test("T4 • edição privada, rascunho concorrente e parâmetros comerciais", a
         (await (await request.get(project + "/" + route)).json())[0].delivery,
       ).toBe("Na fila");
     await page.getByText("Não informado", { exact: true }).waitFor();
+    const catalog = page.getByRole("region", { name: "Páginas originais" });
+    const pages = project + "/pages";
+    for (const method of ["GET", "POST"] as const)
+      expect(
+        (await api.inject({ url: "/projects/" + id + "/pages", method }))
+          .statusCode,
+      ).toBe(404);
+    expect(
+      (
+        await request.post(pages, { headers: origin, data: { path: "/" } })
+      ).status(),
+    ).toBe(403);
+    expect(
+      (
+        await request.post(pages, {
+          headers,
+          data: { path: "https://other.test/" },
+        })
+      ).status(),
+    ).toBe(400);
+    await button("Ver páginas").click();
+    await catalog.getByText("Nenhuma página cadastrada.").waitFor();
+    const field = catalog.getByLabel("Caminho da página");
+    await field.fill("/oferta?origem=teste");
+    await button("Cadastrar página").click();
+    await page.getByText("Confira o caminho da página.").waitFor();
+    expect(await field.inputValue()).toBe("/oferta?origem=teste");
+    await field.fill("/oferta");
+    await button("Cadastrar página").click();
+    await catalog.getByText(before.originalOrigin + "/oferta").waitFor();
+    const [entry] = await (await request.get(pages)).json();
+    expect(
+      await (
+        await request.post(pages, { headers, data: { path: "/oferta" } })
+      ).json(),
+    ).toEqual(entry);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
     const archive = project + "/archive";
     const current = await read();
     const change = { archived: true, revision: current.revision };
@@ -169,6 +220,14 @@ test("T4 • edição privada, rascunho concorrente e parâmetros comerciais", a
     expect(await button("Nova instalação").count()).toBe(0);
     const stored = await read();
     expect(stored.archived).toBe(true);
+    await button("Ver páginas").click();
+    await catalog.getByText(entry.id).waitFor();
+    expect(await field.count()).toBe(0);
+    expect(
+      (
+        await request.post(pages, { headers, data: { path: "/nova" } })
+      ).status(),
+    ).toBe(404);
     expect(
       (
         await request.post(edit, {

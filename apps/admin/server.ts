@@ -1,3 +1,4 @@
+import { createPage, listPages } from "./pages.js";
 import { setArchived } from "./archive.js";
 import { overview } from "./overview.js";
 import { recipient } from "../lab/smtp.js";
@@ -148,6 +149,28 @@ export async function startAdmin(
         const result = await overview(db, project ?? null, Number(days));
         if (!result) return reply.code(404).send();
         return result;
+      },
+    );
+    privateApi.get<{ Params: { id: string } }>(
+      "/projects/:id/pages",
+      async (req, reply) => {
+        const pages = await listPages(db, req.params.id);
+        if (!pages) return reply.code(404).send();
+        return pages;
+      },
+    );
+    privateApi.post<{ Params: { id: string } }>(
+      "/projects/:id/pages",
+      { bodyLimit: 4096 },
+      async (req, reply) => {
+        try {
+          const page = await createPage(db, req.params.id, req.body);
+          if (!page) return reply.code(404).send();
+          return page;
+        } catch (error) {
+          if (error instanceof TypeError) return reply.code(400).send();
+          throw error;
+        }
       },
     );
     privateApi.get("/projects", () => listProjects(db));

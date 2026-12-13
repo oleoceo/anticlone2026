@@ -93,3 +93,9 @@ A migração 008 deve preceder a atualização do worker e do painel. Ela manté
 Em um projeto, selecione **Arquivar projeto** e confirme. Salve os rascunhos antes de confirmar. O projeto sai da visão geral e da lista padrão. A coleta e o histórico permanecem disponíveis, enquanto edições, novas instalações e alertas automáticos ficam suspensos. Envios já reservados podem terminar. Incidentes abertos durante o arquivamento não geram alerta retroativo.
 
 Em **Meus projetos**, escolha **Situação do projeto → Arquivados** para consultar o histórico ou restaurar. A restauração mantém o ID e recupera a preferência de alertas anterior. Se ativos, alertas pendentes anteriores ao arquivamento voltam à fila de envio. Aplique a migração 009 antes de atualizar a aplicação.
+
+### Catálogo de páginas originais
+
+Em um projeto local, selecione **Ver páginas** e informe um caminho como `/`, `/vendas` ou `/oferta/obrigado`. O cadastro é manual e não acessa a URL. O mesmo caminho no mesmo projeto conserva o UUID. A caixa e a barra final são significativas. O servidor normaliza Unicode em NFC. Não inclua query, fragmento, domínio, credenciais ou dados pessoais.
+
+O catálogo permanece disponível para leitura após o arquivamento. O cadastro não comprova execução. A atribuição automática de observações a páginas segue pendente. Aplique a migração 010 no PostgreSQL 17 UTF-8 antes do painel.
