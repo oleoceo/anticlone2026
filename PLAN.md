@@ -9,7 +9,7 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] M1 • Ingestão v1, PostgreSQL, fila e CI • PR #2
 - [X] M2 • Bootstrap, Runtime, Legacy e worker local • PR #6
 - [X] M3 • Evidências, diagnóstico e recuperação local • PR #9
-- [  ] M4A • Administração privada em andamento
+- [X] M4A • Administração privada validada no laboratório local
 - [  ] M4B • Atribuição, políticas, percentuais e métricas
 - [  ] M4C • Página, CTA individual e modo combinado no laboratório autorizado
 - [  ] M5 • Segurança, backup, restauração, rollback e homologação via Hermes
@@ -39,7 +39,7 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Exclusão de projeto local arquivado com confirmação por UUID • #135
 - [X] Invalidar abas conectadas da mesma origem após exclusão de projeto • #135
 - [X] Página arquivada e bloqueio de incidentes compartilhados • #135
-- [  ] Garantias de remoção em cópias de segurança e restauração • #135
+- [  ] M5 • Garantias de remoção em cópias de segurança e restauração • #135
 - [X] Diagnóstico de inatividade por janela de observação • #65
 - [X] Resumo da inatividade por projeto • #110
 - [X] Histórico de destinos locais por instalação • #112
