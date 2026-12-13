@@ -238,3 +238,14 @@ Contrato #118 • GET privado /projects/:id/installations/:installation/kit sem 
 
 ### #139 • Encerramento do preview
 - [X] Frontend ac/m4-painel-ux • tests/lab-shutdown.test.ts. Maestro ac/m4a-encerramento139 • listeners em apps/admin/server.ts, apps/public/app.ts e apps/lab/index.ts. Ingestao75 revisou encerramento efetivo dos seis sockets e falhas parciais.
+
+### #142 • M4B B5 • Cobertura das métricas de sessões
+- Maestro ac/m4b-metricas142 • packages/analytics/session-metrics.ts, apps/admin/overview.ts, apps/web/dashboard.tsx e tests/overview.test.ts. Sem alterar ingestão v1. Contar evidências retidas por recebimento UTC e incidente filtrado, sem presumir sessões. Ocultar taxa parcial por padrão.
+- Ingestao75 ac/m4-ingestao75 • packages/analytics/session-metrics.test.ts com T5 puro para disponibilidade, contagens, taxa e invariantes.
+- Painel75 ac/m4-painel75 • apps/web/session-metrics.tsx. Acessibilidade, distinguir zero, cobertura parcial e desconhecida.
+- Frontend ac/m4-painel-ux • tests/session-metrics-flow.test.ts para API privada e painel, duas fontes v1, filtros, 360 e 520 px. Revisão e validação PG17 e Chromium pelo Maestro.
+
+### #143 • M4B T5 • Vínculo sintético explícito
+- Maestro ac/m4b-vinculo143 • packages/analytics/session-links.ts. Agregar apenas evidências únicas de uma janela de teste. Sem ingestão nova. Respeitar instalação, origem e identificador autorizado. Não inferir elegibilidade.
+- Ingestao75 ac/m4-ingestao75 • packages/analytics/session-links.test.ts. Duas fontes, contextos distintos, vínculo ausente, ordem, entradas vazias e contagens.
+- Frontend ac/m4-painel-ux • revisão independente do contrato e riscos de interpretação. Validar com suíte isolada e CI antes da integração.

@@ -1,7 +1,12 @@
+import {
+  sessionMetrics,
+  type SessionMetrics,
+} from "../../packages/analytics/session-metrics.js";
 import { parseOverviewPeriod } from "./overview-period.js";
 import type { Pool } from "pg";
 
 export type Overview = {
+  sessionMetrics: SessionMetrics;
   projects: number;
   active: number;
   opened: number;
@@ -45,7 +50,8 @@ export async function overview(
   )
     return null;
 
-  const result = await db.query<Overview>(
+  type Row = Omit<Overview, "sessionMetrics"> & { unlinked: number };
+  const result = await db.query<Row>(
     `WITH selected AS (
        SELECT id, name FROM public.projects
        WHERE ($1::uuid IS NULL AND NOT archived) OR id = $1
@@ -56,10 +62,12 @@ export async function overview(
        FROM public.installations i JOIN selected p ON p.id = i.project_id
        LEFT JOIN public.observations o ON o.installation_id = i.id
        GROUP BY i.id
-     ), openings AS (
+     ), scoped AS (
        SELECT i.id, i.project_id, p.name, i.hostname, i.opened_at, i.closed_at
-       FROM public.incidents i JOIN selected p ON p.id = i.project_id
-       WHERE ($5::text IS NULL OR lower(rtrim(i.hostname, '.') COLLATE "C")=$5) AND CASE WHEN $2::int IS NOT NULL THEN
+       FROM public.incidents i JOIN selected p ON p.id=i.project_id
+       WHERE $5::text IS NULL OR lower(rtrim(i.hostname, '.') COLLATE "C")=$5
+     ), openings AS (
+       SELECT i.* FROM scoped i WHERE CASE WHEN $2::int IS NOT NULL THEN
        i.opened_at BETWEEN now() - $2::int * interval '24 hours' AND now()
        ELSE i.opened_at >= ($3::date::timestamp AT TIME ZONE 'UTC')
        AND i.opened_at < (($4::date + 1)::timestamp AT TIME ZONE 'UTC') END
@@ -83,9 +91,15 @@ export async function overview(
               LEFT JOIN counts USING(bucket)
               ORDER BY bucket
             ) AS trend,
-            (SELECT count(*)::float8 FROM public.incidents i
-             JOIN selected p ON p.id = i.project_id
-             WHERE ($5::text IS NULL OR lower(rtrim(i.hostname, '.') COLLATE "C")=$5) AND i.closed_at IS NULL AND i.opened_at <= now()) AS active,
+            (SELECT count(*)::float8 FROM scoped WHERE closed_at IS NULL AND opened_at <= now()) AS active,
+            (SELECT count(*)::float8
+             FROM scoped i
+             JOIN public.incident_evidence e ON (e.project_id,e.incident_id)=(i.project_id,i.id)
+             JOIN public.observations o ON (o.installation_id,o.source,o.event_id)=(e.installation_id,e.source,e.event_id)
+             WHERE CASE WHEN $2::int IS NOT NULL THEN
+               o.received_at BETWEEN now() - $2::int * interval '24 hours' AND now()
+             ELSE o.received_at >= ($3::date::timestamp AT TIME ZONE 'UTC')
+               AND o.received_at < (($4::date + 1)::timestamp AT TIME ZONE 'UTC') END) AS unlinked,
             (SELECT count(*)::float8 FROM openings) AS opened,
             (SELECT json_build_object(
                'complete', count(*) FILTER (WHERE num_nonnulls(runtime_at, legacy_at) = 2),
@@ -109,5 +123,8 @@ export async function overview(
       ? [projectId, period, null, null, domain ?? null]
       : [projectId, null, period.from, period.to, domain ?? null],
   );
-  return result.rows[0] ?? null;
+  if (!result.rows.length) return null;
+  const { unlinked, ...overview } = result.rows[0];
+  // O protocolo v1 não fornece identificador autorizado de sessão.
+  return { ...overview, sessionMetrics: sessionMetrics(unlinked, null) };
 }

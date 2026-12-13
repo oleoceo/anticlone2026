@@ -49,3 +49,6 @@ O parâmetro mode=manual nas duas rotas do laboratório mantém a verificação 
 
 ### #124 • Expiração do painel
 O servidor revalida a sessão após gerar o relatório e informa o tempo restante. O cliente desconta o tempo da requisição e conserva o menor prazo observado na mesma sessão. Ao vencer, desmonta a árvore privada, cancela operações pendentes e devolve o foco à chave. Apenas um novo login estabelece outro prazo. A primeira consulta sem sessão é silenciosa.
+
+### #142 • Cobertura de sessões e taxa de mitigação
+O período filtra a hora de recebimento UTC das evidências ainda retidas, inclusive para incidentes abertos antes da janela. Mantemos os filtros de projeto e domínio da visão geral. Ausência de medição autorizada gera valores nulos mesmo com zero evidências. Na cobertura parcial exibimos apenas contagens qualificadas. Por cautela, a taxa só aparece com cobertura completa e pelo menos uma sessão elegível. A razão é mitigadas / elegíveis. A versão 1 não estabelece vínculo entre fontes.
