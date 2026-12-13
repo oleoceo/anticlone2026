@@ -249,3 +249,15 @@ Contrato #118 • GET privado /projects/:id/installations/:installation/kit sem 
 - Maestro ac/m4b-vinculo143 • packages/analytics/session-links.ts. Agregar apenas evidências únicas de uma janela de teste. Sem ingestão nova. Respeitar instalação, origem e identificador autorizado. Não inferir elegibilidade.
 - Ingestao75 ac/m4-ingestao75 • packages/analytics/session-links.test.ts. Duas fontes, contextos distintos, vínculo ausente, ordem, entradas vazias e contagens.
 - Frontend ac/m4-painel-ux • revisão independente do contrato e riscos de interpretação. Validar com suíte isolada e CI antes da integração.
+
+### #146 • M4B B13.1–3 • Atribuição sintética
+- Maestro ac/m4b-trafego146 • packages/analytics/traffic.ts. Contrato puro para sinais normalizados de uma observação autorizada. Não receber URLs, identificadores brutos ou inferir sessões.
+- Ingestao75 ac/m4-ingestao75 • packages/analytics/traffic.test.ts. Matriz T5, conflitos, ordem e duplicatas.
+- Frontend ac/m4-painel-ux • packages/analytics/traffic-validation.test.ts. Rejeição de campos e valores inválidos sem vazamento.
+- Painel75 ac/m4-painel75 • revisão independente de classificação e privacidade. Suíte completa e integração pelo Maestro.
+
+### #147 • M4B B13.4 • Percentuais por categoria em laboratório
+- Maestro ac/m4b-percentuais147 • packages/analytics/percentages.ts. Configuração sintética completa por ação e categoria, sem execução de ações.
+- Ingestao75 ac/m4-ingestao75 • packages/analytics/percentages.test.ts. Matriz T5 de independência, cópia imutável e consulta.
+- Frontend ac/m4-painel-ux • packages/analytics/percentages-validation.test.ts. Negativos, passos incorretos, incompletos, campos extras e valores não numéricos.
+- Painel75 ac/m4-painel75 • revisão de contrato. Validação integrada pelo Maestro.
