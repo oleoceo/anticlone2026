@@ -167,7 +167,7 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
       "0",
     ]);
     await page.getByLabel("Período do resumo").selectOption("custom");
-    await page.getByLabel("Início").fill("2000-01-01");
+    await page.getByLabel("Início", { exact: true }).fill("2000-01-01");
     await page.getByLabel("Fim inclusivo").fill("2000-01-01");
     await page.getByText("Consultar resumo").click();
     await page.locator(".metrics").waitFor({ timeout: 4000 });

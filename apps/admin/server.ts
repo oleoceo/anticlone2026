@@ -367,7 +367,30 @@ export async function startAdmin(
     privateApi.get<{ Params: { id: string } }>(
       "/projects/:id/incidents",
       async (req, reply) => {
-        const result = await listIncidents(db, req.params.id);
+        const {
+          status,
+          domain: rawDomain,
+          from,
+          to,
+          ...extra
+        } = req.query as Record<string, unknown>;
+        const domain = parseOverviewDomain(rawDomain);
+        if (
+          Object.keys(extra).length ||
+          domain === null ||
+          (status !== undefined && status !== "active" && status !== "closed")
+        )
+          return reply.code(400).send();
+        const dates =
+          from === undefined && to === undefined
+            ? {}
+            : parseOverviewPeriod({ from, to });
+        if (!dates || typeof dates === "number") return reply.code(400).send();
+        const result = await listIncidents(db, req.params.id, {
+          ...dates,
+          ...(domain ? { domain } : {}),
+          ...(status ? { status } : {}),
+        });
         if (!result) return reply.code(404).send();
         return result;
       },

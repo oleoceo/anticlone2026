@@ -53,6 +53,8 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Dashboard responsivo e navegação por teclado • #76
 - [X] Período personalizado de abertura em UTC • #78
 - [X] Busca exata pelo domínio do incidente • #80
+- [X] Status, domínio e abertura UTC antes do limite de 50 por projeto • #82
+- [  ] Relevância e sessões de incidentes após métricas do motor
 - [  ] Filtro de origem de tráfego após atribuição em M4B
 - [  ] Distribuição e configuração de endpoints externos autorizados
 - [  ] Notificações externas e gestão de credenciais em ambiente autorizado

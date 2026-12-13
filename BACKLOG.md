@@ -46,3 +46,9 @@ Cada ID é branch ac/<id> e unidade de rastreio em issue, PR, commit, teste e re
 - [X] Painel75 • ac/m4-painel75 • overview-domain.tsx e limpeza acessível.
 - [X] Frontend • ac/m4-painel-ux • overview-domain-flow.test.ts em 360 px.
 - [X] Maestro • ac/m4a-domain80 • consulta parametrizada, API privada e painel. Revisão independente sobre isolamento e entradas inválidas.
+
+### #82 B15.3 • Filtros por projeto após #81
+- [X] Ingestao75 • ac/m4-ingestao75 • incident-filter.test.ts, 51 registros recentes, fuso e microssegundos.
+- [X] Painel75 • ac/m4-painel75 • incident-filters.tsx com datas opcionais em conjunto.
+- [X] Frontend • ac/m4-painel-ux • incident-filter-flow.test.ts e revisão independente.
+- [X] Maestro • ac/m4a-filters82 • integração do painel e consulta antes do limite de 50. Relevância e sessões continuam dependentes das métricas do motor.

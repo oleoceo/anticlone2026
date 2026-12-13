@@ -1,3 +1,7 @@
+import {
+  IncidentFilters,
+  type IncidentFilterValues,
+} from "./incident-filters.js";
 import type { Alert } from "../admin/alerts.js";
 import type { Summary } from "../admin/summary.js";
 import { useEffect, useState } from "react";
@@ -48,10 +52,24 @@ export function ProjectActivity({
   const [summary, setSummary] = useState<Summary | null>(null);
   const base = "/projects/" + projectId;
   const path = base + "/incidents";
+  const [filters, setFilters] = useState<IncidentFilterValues>({
+    status: "all",
+    domain: "",
+    from: "",
+    to: "",
+  });
+  const [dirty, setDirty] = useState(false);
+  const query = new URLSearchParams();
+  if (filters.status !== "all") query.set("status", filters.status);
+  for (const key of ["domain", "from", "to"] as const)
+    if (filters[key]) query.set(key, filters[key]);
   function load() {
     void run(async () => {
+      setIncidents(
+        (await request(query.size ? path + "?" + query : path)) as Incident[],
+      );
       setDetail(null);
-      setIncidents((await request(path)) as Incident[]);
+      setDirty(false);
     });
   }
   return (
@@ -135,12 +153,29 @@ export function ProjectActivity({
         </p>
       </section>
       <section className="activity" aria-label="Incidentes do projeto">
-        <div className="row">
-          <h2>Incidentes</h2>
-          <button disabled={busy} onClick={load}>
+        <h2>Incidentes</h2>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            load();
+          }}
+        >
+          <IncidentFilters
+            value={filters}
+            disabled={busy}
+            onChange={(v) => {
+              setFilters(v);
+              setDirty(true);
+              setDetail(null);
+            }}
+          />
+          <button disabled={busy}>
             {incidents ? "Atualizar incidentes" : "Ver incidentes"}
           </button>
-        </div>
+        </form>
+        {dirty && incidents && (
+          <p role="status">Atualize os incidentes para aplicar os filtros.</p>
+        )}
         {detail ? (
           <div>
             <button disabled={busy} onClick={() => setDetail(null)}>
@@ -258,12 +293,15 @@ export function ProjectActivity({
             ))}
           </div>
         ) : (
+          !dirty &&
           incidents && (
             <>
               <p>
                 {incidents.length
                   ? "Até 50 incidentes, do mais recente ao mais antigo."
-                  : "Nenhum incidente neste projeto."}
+                  : query.size
+                    ? "Nenhum incidente com estes filtros."
+                    : "Nenhum incidente neste projeto."}
               </p>
               {incidents.map((i) => (
                 <button

@@ -1,4 +1,4 @@
-# M4A • Filtro de domínio do incidente
+# M4A • Filtros da lista de incidentes por projeto
 Referências locais preservadas em docs/Briefing anticlone.md e legacy/ (LEGACY-INTEGRACAO.md, script-referencia-legacy.md e V2anticlone-monitor.zip). Revisão estática integral confirmada pelo Arquiteto Maestri, incluindo 17 arquivos do ZIP. Sem execução histórica. Parecer incorporado em ARCHITECTURE. D3 definido. D4 exige visibilidade no detalhe, coleta e retenção pendentes. D5 aprovado para original e cópia controlada, com autorização de laboratório independente da lista de originais.
 WSL2, Node 24.24.0, Docker 29.8.0, Compose 5.5.1, Git 2.53 e gh 2.46 autenticado. Environment.md indisponível no caminho indicado. Repositório privado oleoceo/anticlone2026. MCP Hermes não localizado nesta sessão.
 M1 #1 integrado no PR #2 (644717e). CI 49052873072 validou lint, tipos, build, auditoria npm, 50 testes unitários, SQL repetível em banco vazio, concorrência e Chromium entre origens. Sem esquema anterior para upgrade. Revisão independente de API e banco pelo agente Contratos. Testes compilados excluídos da descoberta após falha na primeira CI.
@@ -57,3 +57,8 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 #80 B3 • O domínio exato restringe os incidentes ativos, aberturas e itens recentes. A cobertura permanece por projeto. A revisão encontrou remoção indevida de espaços Unicode no cliente. O painel agora envia toda entrada não vazia para validação pela API.
 
 #80 • scripts/check.sh aprovado após correções. 181 unitários e 128 na suíte de integração, incluindo datas personalizadas, domínio inválido e repetido, subdomínio, botão de limpeza, estado vazio e isolamento.
+
+#80 integrada em 1fe1082 pelo PR #81. Confirmados no preview o estado vazio, a busca pelo hostname sintético e a limpeza. O teste de login atingiu o limite de oito chamadas por minuto. Repetição após a janela passou, sem alterar os controles.
+#82 B15.3 • Status, domínio e período combináveis. A consulta usa a mesma normalização dos registros do worker. Revisão independente aplicada. A primeira execução revelou ambiguidade no seletor de data do resumo, corrigido para o rótulo exato.
+
+#82 • scripts/check.sh aprovado com 181 testes unitários e 130 em tests/. T4 verifica navegação, limpeza, combinações inválidas, UTC e isolamento.
