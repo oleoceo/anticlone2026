@@ -4,7 +4,14 @@ import rateLimit from "@fastify/rate-limit";
 import type { Pool } from "pg";
 import { parseObservation } from "../../packages/contracts/index.js";
 
-export async function createApp(db: Pool, origins: string[] = []) {
+export async function createApp(
+  db: Pool,
+  origins: string[] = [],
+  allow?: (
+    event: ReturnType<typeof parseObservation>,
+    origin?: string,
+  ) => boolean,
+) {
   const app = Fastify({ bodyLimit: 4096 });
   await app.register(cors, {
     origin: origins,
@@ -28,6 +35,8 @@ export async function createApp(db: Pool, origins: string[] = []) {
     } catch {
       return reply.code(400).send({ error: "invalid_event" });
     }
+    if (allow && !allow(event, req.headers.origin))
+      return reply.code(403).send({ error: "outside_lab" });
     const values = [event.installationId, event.source, event.eventId, event];
     try {
       const insert = await db.query(

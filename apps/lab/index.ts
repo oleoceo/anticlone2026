@@ -1,0 +1,126 @@
+import Fastify from "fastify";
+import { readFile } from "node:fs/promises";
+import { SMTPServer } from "smtp-server";
+import type { AddressInfo } from "node:net";
+import type { Pool } from "pg";
+import { createApp } from "../public/app.js";
+import { processOne, deliverOne } from "../worker/index.js";
+
+const host = "127.0.0.1";
+export async function lab(db: Pool, fixed = false) {
+  const originalSite = Fastify(),
+    copySite = Fastify();
+  const project = crypto.randomUUID(),
+    id = crypto.randomUUID();
+  const messages: string[] = [];
+  const smtp = new SMTPServer({
+    disabledCommands: ["AUTH", "STARTTLS"],
+    disableReverseLookup: true,
+    onData(stream, _, done) {
+      let raw = "";
+      stream.on("data", (chunk) => (raw += chunk));
+      stream.on("end", () => {
+        messages.push(raw);
+        done();
+      });
+    },
+  });
+  const urls: string[] = [];
+  const served = new Set<string>();
+  let endpoint = "";
+  for (const [i, site] of [originalSite, copySite].entries()) {
+    for (const part of ["bootstrap", "legacy"]) {
+      const code = await readFile("dist/browser/" + part + "/v1.0.0.js");
+      site.get("/" + part + ".js", async (_, reply) =>
+        reply.type("text/javascript").send(code),
+      );
+    }
+    site.get("/checkout", async () => "Checkout de teste");
+    site.get("/", async (req, reply) => {
+      if (!endpoint) return reply.code(503).send();
+      served.add(urls[i]);
+      const mode = (req.query as { mode?: string }).mode;
+      const parts =
+        mode === "legacy"
+          ? ["legacy"]
+          : mode === "runtime"
+            ? ["bootstrap"]
+            : mode === "reverse"
+              ? ["legacy", "bootstrap"]
+              : ["bootstrap", "legacy"];
+      const config = JSON.stringify([id, endpoint, urls]);
+      return reply.type("text/html")
+        .send(`<!doctype html><html lang="pt-BR"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>AntiClone • Laboratório</title>
+   <style>body{margin:10vh auto;width:min(86%,680px);font:18px/1.6 system-ui;background:#10192b;color:#edf4ff}small,a{color:#6ee7c3}h1{line-height:1.1}section{padding:24px;background:#1a2940;border-radius:18px}strong{font-size:28px}nav{display:flex;gap:24px;flex-wrap:wrap}</style>
+   <small>ANTICLONE / LABORATÓRIO LOCAL</small><h1>${i ? "Cópia controlada" : "Página original"}</h1>
+   <p>Dados sintéticos. O envio de e-mail fica restrito à caixa local.</p>
+   <section><small>TOTAIS DAS DUAS PÁGINAS</small><p id="stats">Consultando o banco…</p><a href="/checkout">Checkout de teste →</a></section>
+   <p>Recarregue para gerar uma nova visita.</p><nav><a href="${urls[1 - i]}">Abrir ${i ? "original" : "cópia"}</a><a href="/?mode=legacy">Só Legacy</a><a href="/?mode=runtime">Só Runtime</a></nav>
+   <script>async function refresh(){try{const s=await (await fetch('/stats')).json();document.querySelector('#stats').textContent='Runtime '+s.runtime+' · Legacy '+s.legacy+' · Incidentes '+s.incidents+' · E-mails locais '+s.emails}catch{document.querySelector('#stats').textContent='Dados indisponíveis'}}refresh();setInterval(refresh,2000)</script>
+   ${parts.map((p) => `<script type=module>import {${p}} from '/${p}.js';const args=${config};${p}(...args);${p}(...args)</script>`).join("")}`);
+    });
+    site.get("/stats", async () => ({
+      ...(
+        await db.query(
+          `SELECT count(*) FILTER(WHERE source='runtime')::int runtime,count(*) FILTER(WHERE source='legacy')::int legacy,(SELECT count(*)::int FROM incidents WHERE project_id=$2) incidents FROM observations WHERE installation_id=$1`,
+          [id, project],
+        )
+      ).rows[0],
+      emails: messages.length,
+    }));
+    urls.push(await site.listen({ host, port: fixed ? 4330 + i : 0 }));
+  }
+  await db.query("INSERT INTO projects VALUES ($1,$2)", [project, urls[0]]);
+  await db.query("INSERT INTO installations VALUES ($1,$2)", [id, project]);
+  const api = await createApp(
+    db,
+    urls,
+    (event, origin) =>
+      event.installationId === id &&
+      event.context === "http" &&
+      !!origin &&
+      origin === event.origin &&
+      served.has(origin),
+  );
+  endpoint =
+    (await api.listen({ host, port: fixed ? 4310 : 0 })) + "/v1/observations";
+  await new Promise<void>((resolve, reject) => {
+    smtp.once("error", reject);
+    smtp.listen(0, host, resolve);
+  });
+  const port = (smtp.server.address() as AddressInfo).port;
+  async function drain() {
+    while (await processOne(db, id, urls[1])) {
+      /* drain local queue */
+    }
+    // The isolated SMTP sink can confirm receipt even if the sender lost the acknowledgement.
+    const sent = await deliverOne(db, id, port);
+    for (const message of messages) {
+      const receipt = message.match(
+        /^Message-ID: <([a-f0-9-]{36})@example\.test>/im,
+      );
+      if (receipt)
+        await db.query(
+          "UPDATE outbox SET sent_at=now() WHERE id=$1 AND installation_id=$2 AND attempted_at IS NOT NULL AND sent_at IS NULL",
+          [receipt[1], id],
+        );
+    }
+    return sent;
+  }
+  return {
+    urls,
+    id,
+    project,
+    endpoint,
+    messages,
+    drain,
+    close: async () => {
+      await Promise.all([
+        api.close(),
+        originalSite.close(),
+        copySite.close(),
+        new Promise<void>((resolve) => smtp.close(resolve)),
+      ]);
+    },
+  };
+}

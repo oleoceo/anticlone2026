@@ -82,7 +82,14 @@ test("T1 • navegador, fila e concorrência em banco descartável", async () =>
     }
     for (const table of ["observations", "jobs"])
       expect(
-        (await db.query("SELECT count(*)::int AS n FROM " + table)).rows[0].n,
+        (
+          await db.query(
+            "SELECT count(*)::int AS n FROM " +
+              table +
+              " WHERE installation_id=$1",
+            [installationId],
+          )
+        ).rows[0].n,
       ).toBe(1);
     for (let i = 0; i < 120; i++) await send(payload);
     expect((await send(payload)).statusCode).toBe(429);
