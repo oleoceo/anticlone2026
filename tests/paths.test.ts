@@ -90,6 +90,7 @@ test("T1 T3 T4 • rotas sintéticas, aliases e instalações anteriores", async
     await page.unrouteAll();
     // A page with the previous three-argument installation must still emit the v1 shape.
     const olderInstall = await browser.newPage();
+    olderInstall.setDefaultTimeout(5000);
     await olderInstall.goto(copy + "/checkout");
     await olderInstall.evaluate(() =>
       history.replaceState(null, "", "/vendas"),
@@ -147,6 +148,12 @@ test("T1 T3 T4 • rotas sintéticas, aliases e instalações anteriores", async
     await page.getByText("Ver incidentes").click();
     await page.getByRole("button", { name: /127.0.0.1 · Confirmado/ }).click();
     await page.getByText("Evidências por fonte").waitFor();
+    const summary = page.getByRole("region", { name: "Caminhos do incidente" });
+    expect(await summary.locator("article").allTextContents()).toEqual([
+      "/Runtime 1 · Legacy 0",
+      "/vendasRuntime 1 · Legacy 1",
+      "Caminho não informado ou inválidoRuntime 1 · Legacy 1",
+    ]);
     for (const [text, count] of [
       ["Caminho servido pelo original", 2],
       ["Página · " + served.id, 2],
@@ -166,8 +173,8 @@ test("T1 T3 T4 • rotas sintéticas, aliases e instalações anteriores", async
         .count(),
     ).toBe(2);
   } finally {
-    await admin.app.close();
     await browser.close();
+    await admin.app.close();
     await local.close();
     await db.end();
   }

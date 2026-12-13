@@ -139,6 +139,26 @@ export function ProjectActivity({
               <br />
               Alerta · {detail.delivery}
             </p>
+            {detail.routes.length > 0 && (
+              <section aria-label="Caminhos do incidente">
+                <h3>Caminhos do incidente</h3>
+                <p>
+                  Todas as evidências ainda disponíveis, inclusive as anteriores
+                  às 50 mais recentes. Uma visita pode gerar mais de uma
+                  evidência.
+                </p>
+                {detail.routes.map((route) => (
+                  <article key={route.pagePath ?? "unknown"}>
+                    <b>
+                      {route.pagePath ?? "Caminho não informado ou inválido"}
+                    </b>
+                    <p>
+                      Runtime {route.runtime} · Legacy {route.legacy}
+                    </p>
+                  </article>
+                ))}
+              </section>
+            )}
             <h3>Evidências por fonte</h3>
             <p>
               Runtime {detail.runtime} · Legacy {detail.legacy} · até 50

@@ -36,7 +36,9 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Caminho sintético nas evidências • #45
 - [X] Descoberta de páginas no original • #46
 - [X] Comparação por evidência com o catálogo atual • #49
-- [  ] Atribuição de incidentes a páginas
+- [X] Resumo de todas as rotas do incidente • #51
+- [  ] Atribuição histórica a páginas
+- [  ] Pesquisa, edição, pausa e arquivo de páginas
 - [  ] Origens adicionais autorizadas e regras de correspondência
 - [  ] Configuração de endpoints, aliases e distribuição versionada
 - [  ] Notificações externas e gestão de credenciais em ambiente autorizado
