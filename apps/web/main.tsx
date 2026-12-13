@@ -171,6 +171,10 @@ function Admin() {
       throw Error(
         "Não foi possível alterar a página. Atualize a lista antes de tentar novamente.",
       );
+    if (path.endsWith("/kit") && !res.ok)
+      throw Error(
+        "Kit indisponível. Confira o vínculo com o laboratório ativo e tente novamente.",
+      );
     if (path.endsWith("/endpoints") && res.status === 409)
       throw Error(
         "Os endpoints mudaram em outra sessão. Seu rascunho foi preservado. Use Recarregar endpoints para consultar a configuração salva.",

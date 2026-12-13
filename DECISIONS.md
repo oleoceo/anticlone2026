@@ -41,3 +41,8 @@ Uma consulta privada sem filtros agrega tarefas e alertas iniciais no mesmo inst
 
 ### #116 • Contextos retidos
 A consulta privada agrupa todas as observações ainda retidas da instalação selecionada, com ou sem vínculo a incidente. A resposta usa a fonte persistida, uma lista fechada de contextos, o estado da chave de origem, a contagem e o último recebimento UTC. Valores de contexto fora do contrato ficam em unknown. A presença de uma origem não comprova publicação. Não há coleta adicional, retorno de origem bruta nem cópia do payload.
+
+### #118 • Kit de instalação do laboratório
+O GET privado usa apenas a instalação e o projeto ativos da instância local, com a origem original correspondente. Uma leitura sem cache recupera versões, destinos e as duas revisões. Não há kit para projeto arquivado. Falha, timeout de 500 ms ou leitura ainda em andamento não devolvem blocos. Há no máximo uma consulta pendente por instância. Os trechos usam imports relativos e destinos de loopback desta execução. Ao recarregar ou salvar a configuração no painel, os dois trechos são retirados juntos. Uma cópia anterior não é revogada em outra aba ou no clipboard.
+
+O parâmetro mode=manual nas duas rotas do laboratório mantém a verificação de página servida e omite a injeção automática. A execução dos blocos nos testes ocorre em Chromium nas duas origens locais. O servidor não recebe HTML para executar.

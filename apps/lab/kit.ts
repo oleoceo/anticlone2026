@@ -1,0 +1,96 @@
+import type { Pool } from "pg";
+import type { Distribution } from "../admin/distribution.js";
+import type { EndpointSelection } from "../admin/endpoint-selection.js";
+
+export type InstallationKit = {
+  projectId: string;
+  installationId: string;
+  distributionRevision: string;
+  endpointRevision: string;
+  mode: EndpointSelection["mode"];
+  bootstrap: string;
+  legacy: string;
+};
+
+export function modulePath(part: string, route?: string) {
+  return route === "1.0.0" || route === "1.1.0"
+    ? `/assets/${part}/v${route}.js`
+    : `/${part}.js`;
+}
+
+type Snapshot = Pick<Distribution, "bootstrap"> &
+  Pick<EndpointSelection, "mode" | "runtime"> & {
+    legacyRoute: Distribution["legacy"];
+    legacyTarget: EndpointSelection["legacy"];
+    distributionRevision: string;
+    endpointRevision: string;
+  };
+
+export function createKitReader(
+  db: Pool,
+  projectId: string,
+  installationId: string,
+  origins: readonly string[],
+  endpoint: string,
+  alternateEndpoint: string,
+) {
+  const allowed = [...origins];
+  let reading = false;
+  return async (
+    project: string,
+    installation: string,
+  ): Promise<InstallationKit | null> => {
+    if (project !== projectId || installation !== installationId) return null;
+    // Never fall back to the last configuration served by the automatic pages.
+    // At most one outstanding SQL read, even if the HTTP deadline has elapsed.
+    if (reading) throw new Error("Consulta de kit em curso");
+    reading = true;
+    const query = db
+      .query<Snapshot>(
+        `
+      SELECT i.bootstrap_route AS bootstrap, i.legacy_route AS "legacyRoute",
+        i.endpoint_mode AS mode, i.runtime_endpoint AS runtime, i.legacy_endpoint AS "legacyTarget",
+        i.distribution_revision AS "distributionRevision", i.endpoint_revision AS "endpointRevision"
+      FROM public.installations i JOIN public.projects p ON p.id=i.project_id
+      WHERE i.project_id=$1 AND i.id=$2 AND p.original_origin=$3 AND NOT p.archived`,
+        [projectId, installationId, allowed[0]],
+      )
+      .finally(() => {
+        reading = false;
+      });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("Kit indisponível")), 500);
+    });
+    try {
+      const {
+        rows: [row],
+      } = await Promise.race([query, timeout]);
+      if (!row) return null;
+      function block(
+        part: "bootstrap" | "legacy",
+        route: string,
+        target: string,
+      ) {
+        const args = JSON.stringify([
+          installationId,
+          target === "alternate" ? alternateEndpoint : endpoint,
+          allowed,
+          true,
+        ]);
+        return `<script type="module">import {${part}} from '${modulePath(part, route)}';${part}(...${args});</script>`;
+      }
+      return {
+        projectId,
+        installationId,
+        distributionRevision: row.distributionRevision,
+        endpointRevision: row.endpointRevision,
+        mode: row.mode,
+        bootstrap: block("bootstrap", row.bootstrap, row.runtime),
+        legacy: block("legacy", row.legacyRoute, row.legacyTarget),
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+}

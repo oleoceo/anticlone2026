@@ -146,3 +146,10 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 #116 em desenvolvimento no andar Contextos116. Sem nova coleta.
 #114 • CI da main 49148450084 aprovada.
 #116 • Consulta privada aprovada em revisão independente e T4 PG17 de isolamento e expurgo. Cobertura adicional para registros legados fora do contrato e no-store.
+
+#116 integrada em 32d165f pelo PR #117. 362 testes locais, 181 unitários e 181 em tests/. CI do PR 49148849727 aprovada. Preview em 360, 860 e 1440 px com resposta vazia 200 e dados sintéticos testados no T4 isolado.
+#118 em preparação no andar Kit118. Escopo restrito à instalação ativa no laboratório.
+
+#116 • CI da main 49149137508 aprovada.
+#118 • Revisão do backend aplicada. Leitura limitada a uma consulta pendente por instância. A primeira simulação de falha SQL substituía a conexão do pool. O T4 PG17 passou com timeout e recuperação reais, origem divergente, arquivo e troca de revisões. Painel e validação completa pendentes.
+#118 • T4 PG17 e Chromium aprovados após separar rótulos e campos de texto. Verificados os destinos mistos, quatro páginas manuais sem módulos automáticos, POST de cada fonte, incidente apenas na cópia e ausência de tráfego na geração. Validação completa adiciona cópia nativa em Chromium isolado.

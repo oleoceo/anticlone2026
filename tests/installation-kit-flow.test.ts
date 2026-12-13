@@ -1,0 +1,267 @@
+import type { InstallationKit } from "../apps/lab/kit.js";
+import { chromium, type Locator } from "@playwright/test";
+import { Pool } from "pg";
+import { expect, test } from "vitest";
+import { startAdmin } from "../apps/admin/server.js";
+import { lab } from "../apps/lab/index.js";
+
+test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
+  if (!process.env.DATABASE_URL) throw Error("use scripts/check.sh");
+  const db = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+  const cleanup: Array<() => Promise<unknown>> = [() => db.end()];
+  try {
+    const local = await lab(db);
+    cleanup.unshift(() => local.close());
+    const admin = await startAdmin(
+      db,
+      async () => ({ sources: [], incidents: [] }),
+      0,
+      Date.now,
+      local.testNotification,
+      local.id,
+      local.kit,
+    );
+    cleanup.unshift(() => admin.app.close());
+    const browser = await chromium.launch();
+    cleanup.unshift(() => browser.close());
+    const page = await browser.newPage({
+      viewport: { width: 360, height: 740 },
+      timezoneId: "America/Sao_Paulo",
+    });
+    page.setDefaultTimeout(5000);
+    const url = `${admin.url}/projects/${local.project}/installations/${local.id}/kit`;
+    expect((await page.request.get(url)).status()).toBe(401);
+
+    async function enter(target: Locator) {
+      await target.waitFor();
+      await expect.poll(() => target.isEnabled()).toBe(true);
+      await target.press("Enter");
+    }
+    const traffic: string[] = [];
+    page.on("request", (request) => {
+      const target = new URL(request.url());
+      if (
+        local.urls.includes(target.origin) ||
+        target.pathname === "/v1/observations"
+      )
+        traffic.push(request.url());
+    });
+    await page.goto(admin.url);
+    await page.getByLabel("Chave local").fill(admin.key);
+    await enter(page.getByRole("button", { name: "Entrar" }));
+    await enter(
+      page
+        .getByRole("navigation", { name: "Principal" })
+        .getByRole("button", { name: "Meus projetos" }),
+    );
+    expect((await page.request.get(url + "?source=runtime")).status()).toBe(
+      400,
+    );
+    for (const id of [local.project, local.id]) {
+      expect(
+        (await page.request.get(url.replace(id, crypto.randomUUID()))).status(),
+      ).toBe(404);
+    }
+    const projects = page.getByRole("region", { name: "Lista de projetos" });
+    await projects.getByLabel("Buscar projetos").fill(local.project);
+    await enter(
+      projects.getByRole("button").filter({ hasText: local.project }),
+    );
+    const panel = page
+      .getByRole("region", { name: "Instalações do projeto" })
+      .getByRole("article")
+      .filter({ hasText: local.id })
+      .getByRole("region", { name: "Kit de instalação" });
+    async function consult(name: string) {
+      const [response] = await Promise.all([
+        page.waitForResponse(url),
+        enter(panel.getByRole("button", { name, exact: true })),
+      ]);
+      expect(response.request().method()).toBe("GET");
+      expect(response.status()).toBe(200);
+      expect(response.headers()["cache-control"]).toContain("no-store");
+      return response.json();
+    }
+    async function checkWidth(stage: string) {
+      const overflow = await page.evaluate(
+        () =>
+          Math.max(
+            document.documentElement.scrollWidth,
+            document.body.scrollWidth,
+          ) - document.documentElement.clientWidth,
+      );
+      expect(overflow, stage).toBeLessThanOrEqual(0);
+    }
+    await page
+      .getByRole("button", { name: "Ver versões", exact: true })
+      .click();
+    await page.getByLabel("Versão do Bootstrap").selectOption("1.1.0");
+    await page
+      .getByRole("button", { name: "Ver endpoints da instalação" })
+      .click();
+    await page.getByLabel("Modo dos endpoints").selectOption("individual");
+    await page.getByLabel("Endpoint do Runtime").selectOption("alternate");
+    for (const action of ["Salvar versões", "Salvar endpoints"]) {
+      await consult("Gerar kit");
+      await panel.getByLabel("Bloco Bootstrap").waitFor();
+      await enter(page.getByRole("button", { name: action, exact: true }));
+      await panel.getByLabel("Bloco Bootstrap").waitFor({ state: "detached" });
+      expect(await panel.getByLabel("Bloco Legacy").count()).toBe(0);
+      await page.getByText(/Kit anterior removido/).waitFor();
+    }
+    for (const action of ["Gerar kit", "Atualizar kit"]) {
+      const kit: InstallationKit = await consult(action);
+      expect(kit).toMatchObject({
+        projectId: local.project,
+        installationId: local.id,
+      });
+      for (const [name, block] of [
+        ["Bootstrap", kit.bootstrap],
+        ["Legacy", kit.legacy],
+      ] as const) {
+        const field = panel.getByLabel("Bloco " + name, { exact: true });
+        await field.waitFor();
+        expect(
+          await field.evaluate(
+            (el) => el instanceof HTMLTextAreaElement && el.readOnly,
+          ),
+        ).toBe(true);
+        expect(await field.inputValue()).toBe(block);
+        expect(block).not.toContain(admin.key);
+        await field.press("Control+a");
+        expect(
+          await field.evaluate(
+            (el) => (el as HTMLTextAreaElement).selectionEnd,
+          ),
+        ).toBe(block.length);
+      }
+      if (action === "Gerar kit") {
+        await page
+          .context()
+          .grantPermissions(["clipboard-read", "clipboard-write"], {
+            origin: admin.url,
+          });
+        const copy = panel.getByRole("button", {
+          name: "Copiar Legacy",
+          exact: true,
+        });
+        await enter(copy);
+        await panel
+          .getByText("Bloco Legacy copiado.", { exact: true })
+          .waitFor();
+        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+          kit.legacy,
+        );
+        expect(await copy.evaluate((el) => document.activeElement === el)).toBe(
+          true,
+        );
+      }
+      if (action === "Atualizar kit") {
+        await page.evaluate(() =>
+          Object.defineProperty(navigator, "clipboard", {
+            value: undefined,
+            configurable: true,
+          }),
+        );
+        await enter(
+          panel.getByRole("button", { name: "Copiar Bootstrap", exact: true }),
+        );
+        await expect
+          .poll(() =>
+            panel.getByLabel("Bloco Bootstrap").evaluate((el) => {
+              const field = el as HTMLTextAreaElement;
+              return (
+                document.activeElement === field &&
+                field.selectionStart === 0 &&
+                field.selectionEnd === field.value.length
+              );
+            }),
+          )
+          .toBe(true);
+      }
+      await checkWidth(action);
+      expect(traffic).toEqual([]);
+      if (action === "Gerar kit") continue;
+
+      for (const origin of local.urls) {
+        for (const path of ["/", "/vendas"]) {
+          const tab = await browser.newPage({
+            viewport: { width: 360, height: 740 },
+          });
+          tab.setDefaultTimeout(5000);
+          const posts: string[] = [];
+          tab.on("request", (req) => {
+            if (req.method() === "POST") posts.push(req.url());
+          });
+          const manual = origin + path + "?mode=manual";
+          await tab.goto(manual);
+          expect(tab.url()).toBe(manual);
+          expect(await tab.locator('script[type="module"]').count()).toBe(0);
+          expect(posts).toEqual([]);
+          for (const [source, block] of [
+            ["runtime", kit.bootstrap],
+            ["legacy", kit.legacy],
+          ] as const) {
+            const [response] = await Promise.all([
+              tab.waitForResponse(
+                (res) =>
+                  res.request().method() === "POST" &&
+                  res.url() ===
+                    (source === "runtime"
+                      ? local.alternateEndpoint
+                      : local.endpoint),
+              ),
+              tab.evaluate((html) => {
+                const template = document.createElement("template");
+                template.innerHTML = html.trim();
+                const module = template.content.querySelector(
+                  'script[type="module"]',
+                );
+                if (
+                  !module ||
+                  template.content.childNodes.length !== 1 ||
+                  module.hasAttribute("src")
+                )
+                  throw Error("Bloco de módulo inválido");
+                const script = document.createElement("script");
+                script.type = "module";
+                script.textContent = module.textContent;
+                document.body.append(script);
+              }, block),
+            ]);
+            expect(response.ok()).toBe(true);
+            expect(response.request().postDataJSON()).toMatchObject({
+              source,
+              installationId: local.id,
+              origin,
+            });
+          }
+          expect(posts, manual).toEqual([
+            local.alternateEndpoint,
+            local.endpoint,
+          ]);
+          await tab.close();
+        }
+        await local.drain();
+        const incidents = await db.query(
+          "SELECT id FROM incidents WHERE project_id=$1",
+          [local.project],
+        );
+        expect(incidents.rowCount).toBe(origin === local.urls[0] ? 0 : 1);
+      }
+    }
+    expect(traffic).toEqual([]);
+    const connection = await db.connect();
+    try {
+      const unavailable = await page.request.get(url);
+      expect(unavailable.status()).toBe(503);
+      expect(await unavailable.text()).not.toContain("<script");
+    } finally {
+      connection.release();
+    }
+    await db.query("SELECT 1");
+    expect((await page.request.get(url)).status()).toBe(200);
+  } finally {
+    for (const close of cleanup) await close();
+  }
+}, 30000);

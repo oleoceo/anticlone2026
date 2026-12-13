@@ -36,6 +36,10 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [  ] Exclusão definitiva com confirmação explícita
 - [X] Diagnóstico de inatividade por janela de observação • #65
 - [X] Resumo da inatividade por projeto • #110
+- [X] Histórico de destinos locais por instalação • #112
+- [X] Saúde das filas de tarefas e notificações • #114
+- [X] Contextos retidos sem exposição da origem bruta • #116
+- [X] Kit manual do laboratório ativo • #118
 - [X] Catálogo manual de páginas originais do laboratório • #43
 - [X] Caminho sintético nas evidências • #45
 - [X] Descoberta de páginas no original • #46
