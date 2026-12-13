@@ -141,3 +141,7 @@ A regra é consultada quando o worker processa o evento. Enquanto a autorizaçã
 ### Autorizar só um caminho
 
 Após a migração 016, selecione **Somente /vendas** ou **Somente /** em **Escopo da autorização**. A regra vale apenas para aquela combinação de origem e caminho. Um evento sem caminho não recebe essa permissão. As regras são independentes e cumulativas. Se a origem inteira também estiver autorizada, remover uma permissão específica não restringe a origem inteira. Para permitir apenas uma rota, cadastre a rota e revogue a autorização ampla.
+
+### Atividade de uma instalação
+
+Em **Instalações do projeto**, escolha a última hora, 24 horas ou sete dias e selecione **Consultar atividade**. O padrão é 24 horas. O banco compara os últimos recebimentos de Runtime e Legacy ao horário da consulta em UTC, incluindo o instante exato do início da janela. Uma fonte recente basta para indicar comunicação. Se todas as fontes observadas ficaram fora da janela, a instalação aparece como inativa nesse período. Sem registros retidos, o estado é desconhecido. O resultado é uma consulta pontual, independente da cobertura histórica e sem disparo de alertas.

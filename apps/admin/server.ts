@@ -1,3 +1,4 @@
+import { installationActivity } from "./inactivity.js";
 import { listAuthorizations } from "./origin-access.js";
 import {
   listAuthorizedPaths,
@@ -323,6 +324,28 @@ export async function startAdmin(
             return reply.code(400).send({ error: "invalid_installation" });
           throw error;
         }
+      },
+    );
+    privateApi.get<{
+      Params: { id: string; installation: string };
+      Querystring: Record<string, unknown>;
+    }>(
+      "/projects/:id/installations/:installation/activity",
+      async (req, reply) => {
+        const { hours } = req.query;
+        if (
+          Object.keys(req.query).length !== 1 ||
+          typeof hours !== "string" ||
+          !["1", "24", "168"].includes(hours)
+        )
+          return reply.code(400).send();
+        const activity = await installationActivity(
+          db,
+          req.params.id,
+          req.params.installation,
+          Number(hours),
+        );
+        return activity ?? reply.code(404).send();
       },
     );
     privateApi.get<{ Params: { id: string; installation: string } }>(

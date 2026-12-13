@@ -31,7 +31,7 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Pausa e reativação de alertas locais por projeto • #38
 - [X] Arquivamento e restauração de projetos • #41
 - [  ] Exclusão definitiva com confirmação explícita
-- [  ] Diagnóstico de inatividade com evidência suficiente
+- [X] Diagnóstico de inatividade por janela de observação • #65
 - [X] Catálogo manual de páginas originais do laboratório • #43
 - [X] Caminho sintético nas evidências • #45
 - [X] Descoberta de páginas no original • #46
