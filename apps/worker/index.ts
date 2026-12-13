@@ -10,6 +10,7 @@ interface Job {
   event_id: string;
   project_id: string;
   original_origin: string;
+  alerts_paused: boolean;
   payload: { context?: unknown; origin?: unknown };
 }
 
@@ -41,7 +42,8 @@ export async function processOne(
     const {
       rows: [job],
     } = await client.query<Job>(
-      `SELECT j.id, j.source, j.event_id, i.project_id, p.original_origin, o.payload
+      `SELECT j.id, j.source, j.event_id, i.project_id, p.original_origin,
+              p.alerts_paused, o.payload
        FROM jobs j
        JOIN observations o USING (installation_id, source, event_id)
        JOIN installations i ON i.id = j.installation_id
@@ -49,15 +51,15 @@ export async function processOne(
        WHERE j.installation_id = $1 AND j.status = 'pending'
          AND j.available_at <= statement_timestamp()
        ORDER BY j.available_at, j.id
-       LIMIT 1 FOR UPDATE OF j SKIP LOCKED`,
+       LIMIT 1 FOR UPDATE OF j SKIP LOCKED FOR SHARE OF p`,
       [installationId],
     );
 
     if (job && isVerifiedCopy(job, verifiedCopyOrigin)) {
       await client.query(
         `WITH active AS (
-           INSERT INTO incidents (project_id, hostname)
-           SELECT $1::uuid, $2::text
+           INSERT INTO incidents (project_id, hostname, alert_suppressed)
+           SELECT $1::uuid, $2::text, $6::boolean
            WHERE NOT EXISTS (
              SELECT 1 FROM incident_evidence
              WHERE installation_id = $3 AND source = $4 AND event_id = $5
@@ -65,16 +67,25 @@ export async function processOne(
            ON CONFLICT (project_id, lower(rtrim(hostname, '.') COLLATE "C"))
              WHERE closed_at IS NULL
            DO UPDATE SET hostname = incidents.hostname
-           RETURNING id
+           RETURNING id, alert_suppressed
          ), evidence AS (
            INSERT INTO incident_evidence (project_id, incident_id, installation_id, source, event_id)
            SELECT $1, id, $3, $4, $5 FROM active
            RETURNING incident_id
          )
          INSERT INTO outbox (incident_id, type, installation_id)
-         SELECT incident_id, 'initial', $3 FROM evidence
+         SELECT e.incident_id, 'initial', $3
+         FROM evidence e JOIN active a ON a.id = e.incident_id
+         WHERE NOT a.alert_suppressed
          ON CONFLICT (incident_id, type) DO NOTHING`,
-        [job.project_id, loopback, installationId, job.source, job.event_id],
+        [
+          job.project_id,
+          loopback,
+          installationId,
+          job.source,
+          job.event_id,
+          job.alerts_paused,
+        ],
       );
     }
     if (job) {
@@ -113,11 +124,14 @@ export async function deliverOne(
   }>(
     `WITH claimed AS (UPDATE outbox SET attempted_at = statement_timestamp()
      WHERE id = (
-       SELECT id FROM outbox
-       WHERE installation_id = $1 AND type = 'initial'
-         AND attempted_at IS NULL AND sent_at IS NULL
-       ORDER BY created_at, id
-       LIMIT 1 FOR UPDATE SKIP LOCKED
+       SELECT q.id FROM outbox q
+       JOIN incidents i ON i.id = q.incident_id
+       JOIN projects p ON p.id = i.project_id
+       WHERE q.installation_id = $1 AND q.type = 'initial'
+         AND q.attempted_at IS NULL AND q.sent_at IS NULL
+         AND NOT p.alerts_paused
+       ORDER BY q.created_at, q.id
+       LIMIT 1 FOR UPDATE OF q SKIP LOCKED FOR SHARE OF p
      )
      RETURNING id, incident_id)
      SELECT c.*, p.name AS project, p.original_origin, i.hostname,

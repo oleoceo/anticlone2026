@@ -6,6 +6,7 @@ export type ProjectDetails = {
   originalOrigin: string;
   description: string | null;
   revision: string;
+  alertsPaused: boolean;
   ticketCents: number | null;
   conversionBps: number | null;
   installations: Array<{
@@ -28,7 +29,7 @@ export async function projectDetails(
   if (typeof id !== "string" || !uuid.test(id)) return null;
 
   const result = await db.query<ProjectDetails>(
-    `SELECT p.id, p.revision, p.ticket_cents AS "ticketCents", p.conversion_bps AS "conversionBps", p.name, p.description, p.original_origin AS "originalOrigin",
+    `SELECT p.id, p.alerts_paused AS "alertsPaused", p.revision, p.ticket_cents AS "ticketCents", p.conversion_bps AS "conversionBps", p.name, p.description, p.original_origin AS "originalOrigin",
             ARRAY(
               SELECT json_build_object(
                 'id', i.id, 'name', i.name,

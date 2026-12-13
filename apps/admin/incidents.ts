@@ -6,7 +6,12 @@ export type Incident = {
   openedAt: string;
   closedAt: string | null;
   delivery:
-    "Sem alerta" | "Na fila" | "Sem confirmação" | "Entregue localmente";
+    | "Sem alerta"
+    | "Pausado na abertura"
+    | "Fila pausada"
+    | "Na fila"
+    | "Sem confirmação"
+    | "Entregue localmente";
   runtime: number;
   legacy: number;
 };
@@ -28,10 +33,10 @@ const summary = `
   SELECT i.id, i.hostname,
          to_char(i.opened_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "openedAt",
          to_char(i.closed_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "closedAt",
-         CASE WHEN a.id IS NULL THEN 'Sem alerta'
+         CASE WHEN i.alert_suppressed THEN 'Pausado na abertura' WHEN a.id IS NULL THEN 'Sem alerta'
               WHEN a.sent_at IS NOT NULL THEN 'Entregue localmente'
               WHEN a.attempted_at IS NOT NULL THEN 'Sem confirmação'
-              ELSE 'Na fila' END AS delivery,
+              WHEN p.alerts_paused THEN 'Fila pausada' ELSE 'Na fila' END AS delivery,
          totals.runtime, totals.legacy
   FROM public.incidents i
   LEFT JOIN public.outbox a ON a.incident_id=i.id AND a.type='initial'

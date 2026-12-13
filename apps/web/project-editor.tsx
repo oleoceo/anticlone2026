@@ -100,6 +100,11 @@ export function ProjectEditor({
             </b>
           </p>
         </div>
+        <p className={project.alertsPaused ? "warning" : ""}>
+          {project.alertsPaused
+            ? "Alertas locais pausados"
+            : "Alertas locais ativos"}
+        </p>
         <button disabled={busy} onClick={() => setEditing(true)}>
           Editar projeto
         </button>
@@ -123,6 +128,7 @@ export function ProjectEditor({
             await save(
               JSON.stringify({
                 ...Object.fromEntries(fields),
+                alertsPaused: fields.has("alertsPaused"),
                 revision: project.revision,
               }),
             );
@@ -162,6 +168,20 @@ export function ProjectEditor({
         />
       </label>
       <CommercialFields busy={busy} project={project} />
+      <label>
+        <input
+          type="checkbox"
+          name="alertsPaused"
+          defaultChecked={project.alertsPaused}
+          disabled={busy}
+        />{" "}
+        Pausar alertas locais
+      </label>
+      <p>
+        Os incidentes continuam registrados. Não há envio retroativo para
+        incidentes abertos durante a pausa. A fila anterior volta a ser
+        processada ao reativar. Envios já iniciados podem terminar.
+      </p>
       {error && (
         <p role="alert" className="warning">
           {error}

@@ -20,14 +20,14 @@ export async function diagnostic(
    SELECT i.id,i.opened_at,i.closed_at,
      count(*) FILTER (WHERE e.source='legacy')::int AS legacy,
      count(*) FILTER (WHERE e.source='runtime')::int AS runtime,
-     CASE WHEN a.sent_at IS NOT NULL THEN 'Entregue localmente'
+     CASE WHEN i.alert_suppressed THEN 'Pausado na abertura' WHEN a.id IS NULL THEN 'Sem alerta' WHEN a.sent_at IS NOT NULL THEN 'Entregue localmente'
           WHEN a.attempted_at IS NOT NULL THEN 'Sem confirmação'
-          ELSE 'Na fila' END AS delivery
-   FROM installations ins JOIN incidents i ON ins.project_id=i.project_id
+          WHEN p.alerts_paused THEN 'Fila pausada' ELSE 'Na fila' END AS delivery
+   FROM installations ins JOIN projects p ON p.id=ins.project_id JOIN incidents i ON ins.project_id=i.project_id
    LEFT JOIN incident_evidence e ON e.incident_id=i.id AND e.installation_id=ins.id
    LEFT JOIN outbox a ON a.incident_id=i.id AND a.type='initial'
    WHERE ins.id=$1
-   AND (a.installation_id=ins.id OR e.installation_id IS NOT NULL) GROUP BY i.id,a.id ORDER BY i.opened_at DESC LIMIT 10`,
+   AND (a.installation_id=ins.id OR e.installation_id IS NOT NULL) GROUP BY i.id,a.id,p.id ORDER BY i.opened_at DESC LIMIT 10`,
     [installation],
   );
   return { sources, incidents };

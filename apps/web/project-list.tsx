@@ -103,6 +103,9 @@ export function ProjectList({
             {project.name}
             <code>{project.originalOrigin}</code>
             <code>{project.id}</code>
+            {project.alertsPaused && (
+              <p className="warning">Alertas pausados</p>
+            )}
             <small>Cobertura · {coverageLabels[project.coverage]}</small>
           </span>
           <b aria-hidden>→</b>

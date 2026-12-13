@@ -111,6 +111,7 @@ test("T4 • edição privada, rascunho concorrente e parâmetros comerciais", a
     await button("Salvar alterações").click();
     await page.getByText(/Confira o ticket/).waitFor();
     await rate.fill("5.25");
+    await page.getByLabel("Pausar alertas locais").check();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -124,6 +125,7 @@ test("T4 • edição privada, rascunho concorrente e parâmetros comerciais", a
       description: "Dados atualizados",
       ticketCents: null,
       conversionBps: 525,
+      alertsPaused: true,
     });
     expect((await read()).installations[0].id).toBe(install);
     expect(
@@ -132,6 +134,24 @@ test("T4 • edição privada, rascunho concorrente e parâmetros comerciais", a
     await page.reload();
     await page.getByRole("button", { name: /Atualizado T4/ }).click();
     await page.getByText("5,25%").waitFor();
+    await page.getByText("Alertas locais pausados").waitFor();
+    await db.query(
+      "INSERT INTO outbox (installation_id,incident_id) VALUES($1,$2)",
+      [install, incident],
+    );
+    for (const route of ["incidents", "alerts"])
+      expect(
+        (await (await request.get(project + "/" + route)).json())[0].delivery,
+      ).toBe("Fila pausada");
+    await button("Editar projeto").click();
+    await page.getByLabel("Pausar alertas locais").uncheck();
+    await button("Salvar alterações").click();
+    await page.getByText("Alertas locais ativos").waitFor();
+    expect((await read()).alertsPaused).toBe(false);
+    for (const route of ["incidents", "alerts"])
+      expect(
+        (await (await request.get(project + "/" + route)).json())[0].delivery,
+      ).toBe("Na fila");
     await page.getByText("Não informado", { exact: true }).waitFor();
   } finally {
     await browser.close();
