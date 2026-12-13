@@ -196,3 +196,5 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] Revisão independente e 381 testes locais (181 + 200). Chromium com login único, foco no título, descarte da confirmação, duas exclusões concorrentes e 401 após revogação. Somente dados sintéticos.
 
 #135 • PR #138 em b12a435, CI pós-merge aprovada. T4 de páginas passou com PG17 e Chromium em 360 px, 385 testes locais incluindo as etapas anteriores. Página arquivada em projeto local ativo sem vínculo ao laboratório. A exclusão alcança observações por caminho exato no projeto, inclusive anteriores ao cadastro, e por vínculo histórico. Preserva regras de autorização independentes e registros sem associação. Ocorrências compartilhadas, vínculos contraditórios ou disputas de bloqueio impedem a escrita. Tarefas reservadas e alertas incertos são verificados no projeto inteiro. Não há exclusão em dados reais.
+
+#139 • Timeout reproduzido em portas efêmeras com pré-conexões HTTP e SMTP sem QUIT. Após correção, os seis clientes encerraram dentro do prazo de dois segundos em T4. O teste cobre essa causa possível, sem atribuir o travamento histórico a um socket específico.
