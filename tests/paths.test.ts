@@ -158,6 +158,7 @@ test("T1 T3 T4 • rotas sintéticas, aliases e instalações anteriores", async
       "Caminho não informado ou inválidoRuntime 1 · Legacy 1",
     ]);
     for (const [text, count] of [
+      ["Sem página correspondente na ocasião", 3],
       ["Caminho servido pelo original", 2],
       ["Página · " + served.id, 2],
       ["Caminho fora do catálogo", 1],

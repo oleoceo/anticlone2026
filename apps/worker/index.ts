@@ -11,7 +11,12 @@ interface Job {
   project_id: string;
   original_origin: string;
   alerts_paused: boolean;
-  payload: { context?: unknown; origin?: unknown };
+  payload: {
+    context?: unknown;
+    origin?: unknown;
+    artifactVersion?: unknown;
+    pagePath?: unknown;
+  };
 }
 
 function isVerifiedCopy(job: Job, verified: string): boolean {
@@ -56,6 +61,12 @@ export async function processOne(
     );
 
     if (job && isVerifiedCopy(job, verifiedCopyOrigin)) {
+      const { artifactVersion, pagePath } = job.payload;
+      const path =
+        artifactVersion === "1.1.0" &&
+        (pagePath === "/" || pagePath === "/vendas")
+          ? pagePath
+          : null;
       await client.query(
         `WITH active AS (
            INSERT INTO incidents (project_id, hostname, alert_suppressed)
@@ -69,8 +80,16 @@ export async function processOne(
            DO UPDATE SET hostname = incidents.hostname
            RETURNING id, alert_suppressed
          ), evidence AS (
-           INSERT INTO incident_evidence (project_id, incident_id, installation_id, source, event_id)
-           SELECT $1, id, $3, $4, $5 FROM active
+           INSERT INTO incident_evidence (
+             project_id, incident_id, installation_id, source, event_id,
+             page_checked_at, page_id, page_served, page_archived
+           )
+           SELECT $1, a.id, $3, $4, $5,
+                  CASE WHEN $7::text IS NOT NULL THEN statement_timestamp() END,
+                  p.id, CASE WHEN p.id IS NOT NULL THEN p.first_served_at IS NOT NULL END,
+                  p.archived
+           FROM active a
+           LEFT JOIN pages p ON p.project_id = $1 AND p.path = $7
            RETURNING incident_id
          )
          INSERT INTO outbox (incident_id, type, installation_id)
@@ -85,6 +104,7 @@ export async function processOne(
           job.source,
           job.event_id,
           job.alerts_paused,
+          path,
         ],
       );
     }
