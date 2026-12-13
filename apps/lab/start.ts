@@ -1,9 +1,19 @@
+import { startAdmin } from "../admin/server.js";
+import { diagnostic } from "./diagnostic.js";
+import { writeFile, rm } from "node:fs/promises";
 import { Pool } from "pg";
 import { lab } from "./index.js";
 if (!process.env.DATABASE_URL) throw Error("use npm run preview:start");
 const db = new Pool({ connectionString: process.env.DATABASE_URL });
 db.on("error", () => console.error("Conexão indisponível"));
 const local = await lab(db, true);
+const admin = await startAdmin(
+  () => diagnostic(db, local.id, local.urls[1]),
+  4340,
+);
+const keyPath = ".local/admin.key";
+await rm(keyPath, { force: true });
+await writeFile(keyPath, admin.key, { mode: 0o600, flag: "wx" });
 let closing = false;
 for (const signal of ["SIGINT", "SIGTERM"])
   process.once(signal, () => {
@@ -18,5 +28,8 @@ while (!closing) {
   }
   await new Promise((resolve) => setTimeout(resolve, 600));
 }
-await local.close();
-await db.end();
+try {
+  await Promise.all([admin.app.close(), local.close()]);
+} finally {
+  await Promise.all([rm(keyPath, { force: true }), db.end()]);
+}

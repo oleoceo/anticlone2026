@@ -1,0 +1,55 @@
+import { chromium } from "@playwright/test";
+import { expect, test } from "vitest";
+import { startAdmin } from "../apps/admin/server.js";
+import { createApp } from "../apps/public/app.js";
+import { Pool } from "pg";
+test("T4 • listener separado, origem, login, CSRF e revogação", async () => {
+  const { app, key, url } = await startAdmin(async () => ({
+    sources: [{ source: "legacy", version: "1.0.0", total: 2 }],
+    incidents: [],
+  }));
+  const db = new Pool();
+  const api = await createApp(db);
+  const browser = await chromium.launch();
+  try {
+    expect((await api.inject("/report")).statusCode).toBe(404);
+    const page = await browser.newPage();
+    expect((await page.request.get(url + "/report")).status()).toBe(401);
+    expect(
+      (
+        await page.request.post(url + "/session", {
+          data: { key },
+          headers: { Origin: "http://127.0.0.1:4331" },
+        })
+      ).status(),
+    ).toBe(403);
+    await page.goto(url);
+    await page.getByLabel("Chave local").fill("incorreta");
+    await page.getByText("Entrar").click();
+    await page.getByText("Chave recusada").waitFor({ timeout: 4000 });
+    await page.getByLabel("Chave local").fill(key);
+    await page.getByText("Entrar").click();
+    await page.locator("article").waitFor({ timeout: 4000 });
+    expect(await page.locator("article").textContent()).toContain("legacy");
+    const [cookie] = await page.context().cookies();
+    expect(cookie).toMatchObject({
+      httpOnly: true,
+      secure: true,
+      sameSite: "Strict",
+    });
+    expect(
+      await page.evaluate(
+        async () => (await fetch("/logout", { method: "POST" })).status,
+      ),
+    ).toBe(403);
+    await page.getByText("Sair").click();
+    await page.getByLabel("Chave local").waitFor({ timeout: 4000 });
+    await page.context().addCookies([cookie]);
+    expect((await page.request.get(url + "/report")).status()).toBe(401);
+  } finally {
+    await browser.close();
+    await app.close();
+    await api.close();
+    await db.end();
+  }
+}, 20000);
