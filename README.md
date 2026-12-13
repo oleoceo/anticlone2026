@@ -25,3 +25,8 @@ O diagnóstico local compara a última versão, horários e contagens de cada fo
 
 ## Diagnóstico autenticado do laboratório
 Acesse http://localhost:4340 no navegador local. Use a chave temporária de desenvolvimento em `.local/admin.key` (somente leitura e escrita pelo proprietário). Ela muda a cada reinício e é removida no encerramento normal. A sessão em memória expira em 30 minutos e pode ser revogada com Sair. O nome localhost é obrigatório. O relatório usa os mesmos dados sintéticos de diagnóstico visíveis nos portais de teste. Este acesso local não substitui a futura autenticação de produção com MFA e túnel SSH.
+
+## Meus projetos
+No painel local, abra **Meus projetos → Novo projeto**. Informe o nome (1 a 80 caracteres após aparar espaços) e uma origem local canônica como `http://127.0.0.1:4400`, sem caminho ou barra final. A porta deve estar entre 1 e 65535, exceto 80. A gravação não faz requisições ao endereço nem instala scripts.
+
+Cada cadastro recebe um UUID, mesmo se nome e origem coincidirem. Selecione o projeto para consultar suas instalações e o total de observações Runtime e Legacy. As contagens representam registros, não visitantes. O projeto inicial tem a instalação do laboratório. **Diagnóstico da cópia** continua vinculado ao laboratório inicial. Projetos persistem entre sessões do painel enquanto o banco descartável estiver ativo.

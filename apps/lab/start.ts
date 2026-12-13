@@ -8,6 +8,7 @@ const db = new Pool({ connectionString: process.env.DATABASE_URL });
 db.on("error", () => console.error("Conexão indisponível"));
 const local = await lab(db, true);
 const admin = await startAdmin(
+  db,
   () => diagnostic(db, local.id, local.urls[1]),
   4340,
 );
