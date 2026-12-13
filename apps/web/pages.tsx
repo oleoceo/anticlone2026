@@ -17,6 +17,12 @@ export function Pages({
 }) {
   const [pages, setPages] = useState<Page[] | null>(null);
   const [saved, setSaved] = useState("");
+  const [draft, setDraft] = useState<{
+    id: string;
+    revision: string;
+    name: string;
+  } | null>(null);
+  const current = pages?.find((p) => p.id === draft?.id);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const query = search.trim().normalize("NFC").toLowerCase();
@@ -25,6 +31,7 @@ export function Pages({
     if (filter === "served" && !item.served) return false;
     return (
       !query ||
+      (item.name ?? "").toLowerCase().includes(query) ||
       (project.originalOrigin + item.path).toLowerCase().includes(query) ||
       item.id.toLowerCase().includes(query)
     );
@@ -97,12 +104,80 @@ export function Pages({
             </form>
           )}
           {saved && <p role="status">Caminho registrado · {saved}</p>}
+          {draft && current && !project.archived && (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (current.revision !== draft.revision) return;
+                void run(async () => {
+                  const updated = (await request(
+                    endpoint + "/" + draft.id + "/edit",
+                    {
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRF-Token": csrf,
+                      },
+                      body: JSON.stringify({
+                        name: draft.name,
+                        revision: draft.revision,
+                      }),
+                    },
+                  )) as Pick<Page, "id" | "revision" | "name">;
+                  setPages(
+                    (old) =>
+                      old?.map((p) =>
+                        p.id === updated.id ? { ...p, ...updated } : p,
+                      ) ?? null,
+                  );
+                  setDraft(null);
+                });
+              }}
+            >
+              <h3>Editar nome de página</h3>
+              <code>{current.path}</code>
+              <label>
+                Nome da página
+                <input
+                  disabled={busy}
+                  value={draft.name}
+                  onChange={(event) =>
+                    setDraft({ ...draft, name: event.target.value })
+                  }
+                />
+              </label>
+              <p>Até 80 caracteres. Deixe em branco para remover o nome.</p>
+              {current.revision !== draft.revision ? (
+                <>
+                  <p>Nome atual · {current.name ?? "Sem nome"}</p>
+                  <button
+                    disabled={busy}
+                    type="button"
+                    onClick={() =>
+                      setDraft({ ...draft, revision: current.revision })
+                    }
+                  >
+                    Manter meu rascunho
+                  </button>
+                </>
+              ) : (
+                <button disabled={busy}>Salvar nome</button>
+              )}
+              <button
+                disabled={busy}
+                type="button"
+                onClick={() => setDraft(null)}
+              >
+                Cancelar edição de nome
+              </button>
+            </form>
+          )}
           <div className="range">
             <label>
               Buscar páginas
               <input
                 type="search"
-                placeholder="Caminho, URL ou UUID"
+                placeholder="Nome, caminho, URL ou UUID"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />
@@ -137,7 +212,25 @@ export function Pages({
           ) : null}
           {results.map((item) => (
             <article key={item.id}>
-              <b>{item.path}</b>
+              {item.name && <h3>{item.name}</h3>}
+              <div className="row">
+                <b>{item.path}</b>
+                {!project.archived && !draft && (
+                  <button
+                    disabled={busy}
+                    onClick={() => {
+                      setSaved("");
+                      setDraft({
+                        id: item.id,
+                        name: item.name ?? "",
+                        revision: item.revision,
+                      });
+                    }}
+                  >
+                    Editar nome
+                  </button>
+                )}
+              </div>
               <code>
                 {project.originalOrigin}
                 {item.path}

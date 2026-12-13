@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { expect, test } from "vitest";
-import { createPage, listPages } from "../apps/admin/pages.js";
+import {
+  editPage,
+  PageConflictError,
+  createPage,
+  listPages,
+} from "../apps/admin/pages.js";
 
 async function withProjects(
   run: (db: Pool, a: string, b: string) => Promise<void>,
@@ -59,17 +64,37 @@ test("T4 • páginas concorrentes, isolamento, ordem e arquivo", async () => {
       ),
     );
     const first = copies[0];
-    expect(first).toEqual({ id: expect.any(String), path });
+    expect(first).toEqual({
+      id: expect.any(String),
+      name: null,
+      revision: expect.any(String),
+      path,
+    });
     for (const copy of copies) expect(copy).toEqual(first);
     const other = await createPage(db, b, { path });
-    expect(other).toEqual({ id: expect.any(String), path });
+    expect(other).toEqual({
+      id: expect.any(String),
+      name: null,
+      revision: expect.any(String),
+      path,
+    });
     expect(other?.id).not.toBe(first?.id);
     await expect(listPages(db, b)).resolves.toEqual([other]);
 
     const root = await createPage(db, a, { path: "/" });
     const middle = await createPage(db, a, { path: "/B" });
-    expect(root).toEqual({ id: expect.any(String), path: "/" });
-    expect(middle).toEqual({ id: expect.any(String), path: "/B" });
+    expect(root).toEqual({
+      id: expect.any(String),
+      name: null,
+      revision: expect.any(String),
+      path: "/",
+    });
+    expect(middle).toEqual({
+      id: expect.any(String),
+      name: null,
+      revision: expect.any(String),
+      path: "/B",
+    });
     await db.query("UPDATE public.projects SET archived=true WHERE id=$1", [a]);
     for (const candidate of [path, "/nova"]) {
       await expect(createPage(db, a, { path: candidate })).resolves.toBeNull();
@@ -117,11 +142,15 @@ test("T4 • formato exato, limites Unicode e origem local canônica", async () 
       createPage(db, id, { path: limit.normalize("NFD") }),
     ).resolves.toEqual({
       id: expect.any(String),
+      name: null,
+      revision: expect.any(String),
       path: limit,
     });
     for (const path of ["/A", "/a", "/a/"]) {
       await expect(createPage(db, id, { path })).resolves.toEqual({
         id: expect.any(String),
+        name: null,
+        revision: expect.any(String),
         path,
       });
     }
@@ -144,5 +173,66 @@ test("T4 • formato exato, limites Unicode e origem local canônica", async () 
       }
     }
     await expect(listPages(db, id)).resolves.toHaveLength(4);
+  });
+});
+
+test("T4 • nome de página, isolamento, revisão concorrente e arquivo", async () => {
+  await withProjects(async (db, a, b) => {
+    const page = (await createPage(db, a, { path: "/vendas" }))!;
+    const { id, revision } = page;
+    const edit = (input: unknown) => editPage(db, a, id, input);
+    for (const bad of [
+      null,
+      {},
+      { name: "x".repeat(81), revision },
+      { name: "a\0", revision },
+      { name: "a", revision, path: "/" },
+      { name: 2, revision },
+      { name: "x", revision: "x" },
+    ]) {
+      await expect(edit(bad)).rejects.toThrow(TypeError);
+    }
+    const input = { name: " Vendas ", revision };
+    expect(await editPage(db, b, id, input)).toBeNull();
+    await db.query(
+      "UPDATE pages SET first_served_at=now(),last_served_at=now() WHERE id=$1",
+      [id],
+    );
+    const [prior] = (await listPages(db, a))!;
+    const results = await Promise.allSettled([edit(input), edit(input)]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(results.find((r) => r.status === "rejected")?.reason).toBeInstanceOf(
+      PageConflictError,
+    );
+    const [after] = (await listPages(db, a))!;
+    expect(after).toEqual({
+      ...prior,
+      name: "Vendas",
+      revision: expect.any(String),
+    });
+    expect(after.revision).not.toBe(revision);
+    const cleared = await edit({ revision: after.revision, name: " " });
+    expect(cleared?.name).toBeNull();
+    const limit = "𐐀".repeat(79) + "é";
+    const full = await edit({
+      revision: cleared?.revision,
+      name: limit.normalize("NFD"),
+    });
+    expect(full?.name).toBe(limit);
+    await expect(
+      db.query("UPDATE pages SET name='   ' WHERE id=$1", [id]),
+    ).rejects.toMatchObject({ code: "23514" });
+    const client = await db.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("UPDATE projects SET archived=true WHERE id=$1", [a]);
+      const pending = edit({ revision: full?.revision, name: "Teste" });
+      await client.query("COMMIT");
+      expect(await pending).toBeNull();
+    } finally {
+      await client.query("ROLLBACK");
+      client.release();
+    }
+    expect((await listPages(db, a))?.[0].name).toBe(limit);
   });
 });

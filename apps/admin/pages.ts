@@ -1,6 +1,8 @@
 import type { Pool } from "pg";
 
 export type Page = {
+  name: string | null;
+  revision: string;
   id: string;
   path: string;
   served?: { first: string; last: string };
@@ -46,7 +48,7 @@ export async function listPages(
   if (typeof projectId !== "string" || !uuid.test(projectId)) return null;
   const result = await db.query<{ pages: Page[] }>(
     `SELECT ARRAY(
-       SELECT jsonb_build_object('id', p.id, 'path', p.path) ||
+       SELECT jsonb_build_object('id', p.id, 'path', p.path, 'name',p.name,'revision',p.revision) ||
          CASE WHEN p.first_served_at IS NULL THEN '{}'::jsonb ELSE
          jsonb_build_object('served',jsonb_build_object(
            'first', to_char(p.first_served_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
@@ -67,7 +69,7 @@ export async function createPage(
 ): Promise<Page | null> {
   if (typeof projectId !== "string" || !uuid.test(projectId)) return null;
   const path = pagePath(input);
-  const result = await db.query<{ id: string | null }>(
+  const result = await db.query<{ id: string | null; revision: string }>(
     `WITH eligible AS (
        SELECT id FROM public.projects
        WHERE id = $1 AND NOT archived
@@ -79,19 +81,73 @@ export async function createPage(
        INSERT INTO public.pages (project_id, path)
        SELECT id, $2 FROM eligible
        ON CONFLICT (project_id, path) DO NOTHING
-       RETURNING id
+       RETURNING id, revision
      )
-     SELECT saved.id FROM eligible LEFT JOIN saved ON true`,
+     SELECT saved.id, saved.revision FROM eligible LEFT JOIN saved ON true`,
     [projectId, path],
   );
   const row = result.rows[0];
   if (!row) return null;
-  if (row.id) return { id: row.id, path };
+  if (row.id) return { id: row.id, path, name: null, revision: row.revision };
 
   // Um novo snapshot permite ler a página criada pela transação concorrente.
   const existing = await db.query<Page>(
-    "SELECT id, path FROM public.pages WHERE project_id = $1 AND path = $2",
+    "SELECT id, path, name, revision FROM public.pages WHERE project_id = $1 AND path = $2",
     [projectId, path],
   );
   return existing.rows[0] ?? null;
+}
+
+export class PageConflictError extends Error {}
+
+export async function editPage(
+  db: Pool,
+  projectId: string,
+  pageId: string,
+  input: unknown,
+) {
+  if (
+    ![projectId, pageId].every((id) => typeof id === "string" && uuid.test(id))
+  )
+    return null;
+  if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    Reflect.ownKeys(input).length !== 2 ||
+    !Object.hasOwn(input, "revision") ||
+    !Object.hasOwn(input, "name") ||
+    !("revision" in input) ||
+    !("name" in input) ||
+    typeof input.revision !== "string" ||
+    !uuid.test(input.revision) ||
+    typeof input.name !== "string"
+  )
+    throw new TypeError("Edição inválida");
+  const name = input.name.trim().normalize("NFC");
+  if ([...name].length > 80 || name.includes("\0"))
+    throw new TypeError("Nome inválido");
+  const { rows } = await db.query<{
+    id: string;
+    name: string | null;
+    revision: string | null;
+  }>(
+    `WITH eligible AS (
+       SELECT p.id,p.revision FROM public.projects pr JOIN public.pages p ON p.project_id=pr.id
+       WHERE pr.id=$1 AND p.id=$2 AND NOT pr.archived
+         AND substring(pr.original_origin FROM '^http://127[.]0[.]0[.]1:([1-9][0-9]{0,4})$')::int BETWEEN 1 AND 65535
+         AND pr.original_origin <> 'http://127.0.0.1:80'
+       FOR SHARE OF pr FOR UPDATE OF p
+     ), updated AS (
+       UPDATE public.pages p SET name=$3, revision=gen_random_uuid()
+       FROM eligible e WHERE p.id=e.id AND e.revision=$4 AND p.revision=$4
+       RETURNING p.id,p.name,p.revision
+     )
+     SELECT e.id,u.name,u.revision FROM eligible e LEFT JOIN updated u USING(id)`,
+    [projectId, pageId, name || null, input.revision],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  if (!row.revision) throw new PageConflictError();
+  return { ...row, revision: row.revision };
 }
