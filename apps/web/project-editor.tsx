@@ -67,11 +67,13 @@ export function ProjectEditor({
   save: (body: string) => Promise<void>;
   reload: () => Promise<void>;
 }) {
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<CreatedProject | null>(null);
   const [error, setError] = useState("");
-  const [conflict, setConflict] = useState(false);
+  const [rejected, setConflict] = useState(false);
+  const stale = editing && editing.revision !== project.revision;
+  const conflict = rejected || stale;
   function finish() {
-    setEditing(false);
+    setEditing(null);
     setError("");
     setConflict(false);
   }
@@ -105,7 +107,7 @@ export function ProjectEditor({
             ? "Alertas locais pausados"
             : "Alertas locais ativos"}
         </p>
-        <button disabled={busy} onClick={() => setEditing(true)}>
+        <button disabled={busy} onClick={() => setEditing(project)}>
           Editar projeto
         </button>
       </>
@@ -129,7 +131,7 @@ export function ProjectEditor({
               JSON.stringify({
                 ...Object.fromEntries(fields),
                 alertsPaused: fields.has("alertsPaused"),
-                revision: project.revision,
+                revision: editing.revision,
               }),
             );
             finish();
@@ -154,7 +156,7 @@ export function ProjectEditor({
         <input
           name="name"
           disabled={busy}
-          defaultValue={project.name}
+          defaultValue={editing.name}
           required
         />
       </label>
@@ -164,15 +166,15 @@ export function ProjectEditor({
           name="description"
           rows={3}
           disabled={busy}
-          defaultValue={project.description ?? ""}
+          defaultValue={editing.description ?? ""}
         />
       </label>
-      <CommercialFields busy={busy} project={project} />
+      <CommercialFields busy={busy} project={editing} />
       <label>
         <input
           type="checkbox"
           name="alertsPaused"
-          defaultChecked={project.alertsPaused}
+          defaultChecked={editing.alertsPaused}
           disabled={busy}
         />{" "}
         Pausar alertas locais
@@ -182,6 +184,11 @@ export function ProjectEditor({
         incidentes abertos durante a pausa. A fila anterior volta a ser
         processada ao reativar. Envios já iniciados podem terminar.
       </p>
+      {stale && (
+        <p role="alert">
+          O projeto mudou. Copie seu rascunho antes de recarregar.
+        </p>
+      )}
       {error && (
         <p role="alert" className="warning">
           {error}

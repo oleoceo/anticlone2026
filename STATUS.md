@@ -119,3 +119,8 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 #102 integrada pelo PR #104 em 77b3688 com CI aprovada. #105 em integração sobre o mesmo contrato privado de arquivamento. A revisão motivou aviso explícito se a atualização da lista falhar após conflito.
 #106 • Levantamento concluído, decisão de retenção pendente. Nenhuma exclusão implementada ou executada. #105 passou no T4 de restauração. O teste administrativo passou a buscar o cartão apenas na região Diagnóstico da cópia após encontrar também cartões de arquivo.
 #105 • 348 testes locais aprovados, incluindo cancelamento, projeto já ativo, conflito de revisão, recarga, nova confirmação e foco após restauração em Chromium.
+
+#105 e levantamento #106 integrados pelo PR #107 em 1727608, CI aprovada e preview validado. A decisão sobre o histórico segue pendente.
+
+#108 • Revisão independente identificou risco de sobrescrever uma edição concorrente. O editor conserva a revisão do início do rascunho e bloqueia o salvamento após mudança externa. A recarga da página verifica também o estado do projeto.
+#108 • scripts/check.sh aprovado com 350 testes locais. Chromium validou cancelamento por Enter, foco, revisão concorrente, rascunho preservado, filtros e novo consentimento nos dois fluxos.

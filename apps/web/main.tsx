@@ -5,7 +5,7 @@ import { PrimaryNav, type Area } from "./primary-nav.js";
 import { IncidentCenter } from "./incident-center.js";
 import type { IncidentPage } from "../admin/incident-center.js";
 import { Origins } from "./origins.js";
-import { Pages } from "./pages.js";
+import { Pages, PageConflict } from "./pages.js";
 import { ArchiveControl } from "./archive-control.js";
 import { ProjectList } from "./project-list.js";
 import {
@@ -158,6 +158,14 @@ function Admin() {
           "O nome mudou em outra sessão. Atualize as páginas para comparar as versões.",
         );
     }
+    if (
+      path.includes("/pages/") &&
+      path.endsWith("/archive") &&
+      [404, 409].includes(res.status)
+    )
+      throw new PageConflict(
+        "A página mudou. Confira os dados antes de confirmar novamente.",
+      );
     if (path.includes("/pages/") && path.endsWith("/archive") && !res.ok)
       throw Error(
         "Não foi possível alterar a página. Atualize a lista antes de tentar novamente.",
@@ -609,24 +617,47 @@ function Admin() {
                     />
                   )}
                   <ArchiveControl
-                    key={selected.revision}
+                    key={selected.id}
+                    revision={selected.revision}
                     archived={selected.archived}
                     busy={busy}
                     change={() =>
                       run(async () => {
-                        const updated = await request(
-                          "/projects/" + selected.id + "/archive",
-                          {
-                            method: "POST",
-                            headers: { ...json, "X-CSRF-Token": report.csrf },
-                            body: JSON.stringify({
-                              revision: selected.revision,
-                              archived: !selected.archived,
-                            }),
-                          },
-                        );
-                        setSelected({ ...selected, ...updated });
-                        setArchived(updated.archived);
+                        try {
+                          const updated = await request(
+                            "/projects/" + selected.id + "/archive",
+                            {
+                              method: "POST",
+                              headers: { ...json, "X-CSRF-Token": report.csrf },
+                              body: JSON.stringify({
+                                revision: selected.revision,
+                                archived: !selected.archived,
+                              }),
+                            },
+                          );
+                          setSelected({ ...selected, ...updated });
+                          setArchived(updated.archived);
+                        } catch (error) {
+                          if (!(error instanceof ProjectChanged)) throw error;
+                          try {
+                            const fresh: ProjectDetails = await request(
+                              "/projects/" + selected.id,
+                            );
+                            setSelected(fresh);
+                            setArchived(fresh.archived);
+                          } catch (refreshError) {
+                            if (refreshError instanceof SessionExpired)
+                              throw refreshError;
+                            setSelected(null);
+                            setStale(true);
+                            throw Error(
+                              "O projeto mudou e não foi possível atualizar os detalhes. Recarregue a lista.",
+                            );
+                          }
+                          throw Error(
+                            "O projeto mudou. Confira os dados atualizados antes de confirmar novamente.",
+                          );
+                        }
                       })
                     }
                   />
@@ -639,6 +670,11 @@ function Admin() {
                     run={run}
                   />
                   <Pages
+                    refreshProject={async () => {
+                      const fresh = await request("/projects/" + selected.id);
+                      setSelected(fresh);
+                      setArchived(fresh.archived);
+                    }}
                     onArchive={setPageChange}
                     key={"pages-" + selected.id + selected.archived}
                     project={selected}

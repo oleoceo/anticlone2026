@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { Page } from "../admin/pages.js";
 import type { ProjectDetails } from "../admin/details.js";
 
+export class PageConflict extends Error {}
 export function Pages({
+  refreshProject,
   onArchive,
   project,
   request,
@@ -10,6 +12,7 @@ export function Pages({
   run,
   csrf,
 }: {
+  refreshProject: () => Promise<void>;
   onArchive: (item: Pick<Page, "id" | "archived">) => void;
   project: ProjectDetails;
   request: (path: string, options?: RequestInit) => Promise<unknown>;
@@ -20,6 +23,13 @@ export function Pages({
   const [pages, setPages] = useState<Page[] | null>(null);
   const [saved, setSaved] = useState("");
   const [confirm, setConfirm] = useState<Page | null>(null);
+  const returnTo = useRef<string | null>(null);
+  useEffect(() => {
+    if (returnTo.current && !confirm && !busy) {
+      document.getElementById(returnTo.current)?.focus();
+      returnTo.current = null;
+    }
+  }, [confirm, busy]);
   const [draft, setDraft] = useState<{
     id: string;
     revision: string;
@@ -265,31 +275,52 @@ export function Pages({
                         : "Arquivar esta página? O histórico será preservado e a descoberta deixará de atualizar as datas."}
                     </p>
                     <button
+                      autoFocus
+                      disabled={busy}
+                      onClick={() => {
+                        returnTo.current = "archive-" + item.id;
+                        setConfirm(null);
+                      }}
+                    >
+                      Cancelar
+                    </button>
+                    <button
                       disabled={busy}
                       onClick={() =>
                         run(async () => {
-                          const result = (await request(
-                            endpoint + "/" + item.id + "/archive",
-                            {
-                              method: "POST",
-                              headers: {
-                                "Content-Type": "application/json",
-                                "X-CSRF-Token": csrf,
-                              },
-                              body: JSON.stringify({
-                                revision: confirm.revision,
-                                archived: !confirm.archived,
-                              }),
-                            },
-                          )) as Pick<Page, "id" | "archived" | "revision">;
-                          setPages(
-                            (old) =>
-                              old?.map((p) =>
-                                p.id === result.id ? { ...p, ...result } : p,
-                              ) ?? null,
-                          );
-                          onArchive(result);
                           setConfirm(null);
+                          try {
+                            const result = (await request(
+                              endpoint + "/" + item.id + "/archive",
+                              {
+                                method: "POST",
+                                headers: {
+                                  "Content-Type": "application/json",
+                                  "X-CSRF-Token": csrf,
+                                },
+                                body: JSON.stringify({
+                                  revision: confirm.revision,
+                                  archived: !confirm.archived,
+                                }),
+                              },
+                            )) as Pick<Page, "id" | "archived" | "revision">;
+                            setPages(
+                              (old) =>
+                                old?.map((p) =>
+                                  p.id === result.id ? { ...p, ...result } : p,
+                                ) ?? null,
+                            );
+                            onArchive(result);
+                          } catch (error) {
+                            if (error instanceof PageConflict) {
+                              setPages(null);
+                              await refreshProject();
+                              await load();
+                            }
+                            throw error;
+                          } finally {
+                            document.getElementById("section-pages")?.focus();
+                          }
                         })
                       }
                     >
@@ -297,13 +328,11 @@ export function Pages({
                         ? "Confirmar restauração da página"
                         : "Confirmar arquivamento da página"}
                     </button>
-                    <button disabled={busy} onClick={() => setConfirm(null)}>
-                      Cancelar
-                    </button>
                   </div>
                 ) : (
                   <button
                     disabled={busy}
+                    id={"archive-" + item.id}
                     onClick={() => {
                       setSaved("");
                       setConfirm(item);
