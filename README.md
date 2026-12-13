@@ -137,3 +137,7 @@ A partir da migração 014 e da atualização do worker, cada nova evidência co
 Após aplicar a migração 015, abra **Ver origens** no projeto do laboratório. Cadastre `http://127.0.0.1:4331` para autorizar todas as rotas da cópia controlada. A regra usa a origem exata, incluindo a porta. O endereço principal permanece fixo. Não há abertura de portas, acesso à URL nem ampliação do conjunto de servidores do laboratório. A lista exibe até 25 entradas por vez.
 
 A regra é consultada quando o worker processa o evento. Enquanto a autorização estiver ativa, as observações continuam chegando sem criar evidências de cópia, incidentes ou alertas novos daquela origem. O histórico e alertas já enfileirados permanecem. Use **Revogar origem** e confirme para retomar a detecção nos próximos processamentos. Eventos já processados não são reclassificados. A descoberta de páginas continua exclusiva do servidor original.
+
+### Autorizar só um caminho
+
+Após a migração 016, selecione **Somente /vendas** ou **Somente /** em **Escopo da autorização**. A regra vale apenas para aquela combinação de origem e caminho. Um evento sem caminho não recebe essa permissão. As regras são independentes e cumulativas. Se a origem inteira também estiver autorizada, remover uma permissão específica não restringe a origem inteira. Para permitir apenas uma rota, cadastre a rota e revogue a autorização ampla.

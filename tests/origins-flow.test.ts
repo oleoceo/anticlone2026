@@ -64,12 +64,16 @@ test("T3 T4 • autorizar e revogar uma origem da cópia controlada", async () =
         })
       ).status(),
     ).toBe(403);
-    const visit = async (site: typeof local, count: number) => {
-      const response = await page.request.get(site.urls[1] + "/?mode=runtime");
+    const visit = async (site: typeof local, count: number, path = "/") => {
+      const response = await page.request.get(
+        site.urls[1] + path + "?mode=runtime",
+      );
       expect(response.status()).toBe(200);
       const tab = await browser.newPage();
       try {
-        await tab.goto(site.urls[1] + "/?mode=runtime", { timeout: 5000 });
+        await tab.goto(site.urls[1] + path + "?mode=runtime", {
+          timeout: 5000,
+        });
         await expect
           .poll(
             async () =>
@@ -104,14 +108,46 @@ test("T3 T4 • autorizar e revogar uma origem da cópia controlada", async () =
     await click("Revogar origem");
     await click("Confirmar revogação");
     await region.getByText("Nenhuma origem adicional.").waitFor();
-    await visit(local, 2);
+    const rules = base.replace("/origins", "/authorized-paths");
+    expect(
+      (
+        await page.request.post(rules, {
+          headers,
+          data: { origin: copy, path: "/vendas" },
+        })
+      ).status(),
+    ).toBe(403);
+    await field.fill(copy);
+    const scope = region.getByLabel("Escopo da autorização");
+    await scope.selectOption("/vendas");
+    await click("Autorizar caminho");
+    await region.getByText(copy + "/vendas", { exact: true }).waitFor();
+    const combined = base.replace("/origins", "/authorizations");
+    expect(await (await page.request.get(combined)).json()).toEqual([
+      { origin: copy, path: "/vendas", id: expect.any(String) },
+    ]);
+    await visit(local, 2, "/vendas");
+    expect(await total()).toBe(0);
+    await visit(local, 3);
     expect(await total()).toBe(1);
     expect(local.messages).toHaveLength(1);
+    await db.query(
+      "INSERT INTO observations(installation_id,source,event_id,payload) VALUES($1,'legacy',gen_random_uuid(),$2)",
+      [local.id, { context: "http", origin: copy, artifactVersion: "1.0.0" }],
+    );
+    await local.drain();
+    expect(await total()).toBe(2);
+    await click("Revogar caminho");
+    await click("Confirmar revogação");
+    await region.getByText("Nenhuma origem adicional.").waitFor();
+    await visit(local, 5, "/vendas");
+    expect(await total()).toBe(3);
+    await scope.selectOption("");
     await field.fill(copy);
     await click("Autorizar origem");
     await region.getByText(copy, { exact: true }).waitFor();
-    await visit(local, 3);
-    expect(await total()).toBe(1);
+    await visit(local, 6);
+    expect(await total()).toBe(3);
     expect(local.messages).toHaveLength(1);
     await db.query(
       "INSERT INTO authorized_origins(project_id,origin) SELECT $1,'http://127.0.0.1:'||i FROM generate_series(1000,1024) i",

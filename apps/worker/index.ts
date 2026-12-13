@@ -60,23 +60,23 @@ export async function processOne(
       [installationId],
     );
 
+    const path =
+      job?.payload.artifactVersion === "1.1.0" &&
+      (job.payload.pagePath === "/" || job.payload.pagePath === "/vendas")
+        ? job.payload.pagePath
+        : null;
     // A fresh snapshot after acquiring the project lock sees any preceding authorization.
     if (
       job &&
       isVerifiedCopy(job, verifiedCopyOrigin) &&
       !(
         await client.query(
-          "SELECT 1 FROM public.authorized_origins WHERE project_id=$1 AND origin=$2",
-          [job.project_id, verifiedCopyOrigin],
+          `SELECT 1 FROM public.authorized_origins WHERE project_id=$1 AND origin=$2
+           UNION ALL SELECT 1 FROM public.authorized_paths WHERE project_id=$1 AND origin=$2 AND path=$3 LIMIT 1`,
+          [job.project_id, verifiedCopyOrigin, path],
         )
       ).rowCount
     ) {
-      const { artifactVersion, pagePath } = job.payload;
-      const path =
-        artifactVersion === "1.1.0" &&
-        (pagePath === "/" || pagePath === "/vendas")
-          ? pagePath
-          : null;
       await client.query(
         `WITH active AS (
            INSERT INTO incidents (project_id, hostname, alert_suppressed)

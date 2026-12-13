@@ -43,7 +43,8 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Arquivo reversível de páginas • #57
 - [  ] Pausa de políticas por página
 - [X] Origens adicionais exatas no laboratório • #61
-- [  ] Regras por caminho e domínios próprios autorizados
+- [X] Caminhos exatos autorizados no laboratório • #63
+- [  ] Domínios próprios em ambiente autorizado
 - [  ] Configuração de endpoints, aliases e distribuição versionada
 - [  ] Notificações externas e gestão de credenciais em ambiente autorizado
 - [  ] Acesso privado por túnel SSH e MFA

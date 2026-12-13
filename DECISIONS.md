@@ -6,3 +6,5 @@ D4 · Visibilidade definida pelo proprietário. Detalhes privados do incidente m
 D5 · Desenvolvimento autorizado para original e cópia sob controle do proprietário. Permissão de laboratório explícita separada da lista de originais. Página, CTA, tráfego e percentuais seguem obrigatórios. Sem intervenção fora desse escopo.
 
 D3 • #61. No laboratório, a autorização adicional vale por projeto e origem completa no processamento, sem efeito retroativo. A leitura no worker ocorre após obter o bloqueio compartilhado do projeto, em uma nova consulta READ COMMITTED. Cadastro e revogação obtêm bloqueio exclusivo da mesma linha. A autorização não concede permissão de execução ao laboratório. Somente os dois servidores controlados preexistentes continuam aceitos na ingestão.
+
+D3 • #63. A autorização exata exige origem canônica, caminho permitido pelo contrato do artefato 1.1.0 e cópia controlada. A autorização da origem inteira é independente. Eventos sem rota válida consultam somente a regra ampla. A verificação acontece no processamento e não muda o catálogo de páginas ou a elegibilidade de ingestão.

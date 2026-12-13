@@ -1,3 +1,9 @@
+import { listAuthorizations } from "./origin-access.js";
+import {
+  listAuthorizedPaths,
+  addAuthorizedPath,
+  removeAuthorizedPath,
+} from "./authorized-paths.js";
 import { listOrigins, addOrigin, removeOrigin } from "./origins.js";
 import {
   createPage,
@@ -207,39 +213,51 @@ export async function startAdmin(
       );
     }
     privateApi.get<{ Params: { id: string } }>(
-      "/projects/:id/origins",
+      "/projects/:id/authorizations",
       async (req, reply) => {
-        const rows = await listOrigins(db, req.params.id);
-        return rows ?? reply.code(404).send();
+        const rules = await listAuthorizations(db, req.params.id);
+        return rules ?? reply.code(404).send();
       },
     );
-    privateApi.post<{ Params: { id: string } }>(
-      "/projects/:id/origins",
-      { bodyLimit: 1024 },
-      async (req, reply) => {
-        try {
-          return (
-            (await addOrigin(db, req.params.id, req.body)) ??
-            reply.code(404).send()
-          );
-        } catch (error) {
-          if (error instanceof TypeError) return reply.code(400).send();
-          throw error;
-        }
-      },
-    );
-    privateApi.post<{ Params: { id: string; originId: string } }>(
-      "/projects/:id/origins/:originId/remove",
-      { bodyLimit: 1024 },
-      async (req, reply) => {
-        const removed = await removeOrigin(
-          db,
-          req.params.id,
-          req.params.originId,
-        );
-        return reply.code(removed ? 204 : 404).send();
-      },
-    );
+    for (const [endpoint, list, add, remove] of [
+      ["origins", listOrigins, addOrigin, removeOrigin],
+      [
+        "authorized-paths",
+        listAuthorizedPaths,
+        addAuthorizedPath,
+        removeAuthorizedPath,
+      ],
+    ] as const) {
+      privateApi.get<{ Params: { id: string } }>(
+        "/projects/:id/" + endpoint,
+        async (req, reply) => {
+          const rows = await list(db, req.params.id);
+          return rows ?? reply.code(404).send();
+        },
+      );
+      privateApi.post<{ Params: { id: string } }>(
+        "/projects/:id/" + endpoint,
+        { bodyLimit: 1024 },
+        async (req, reply) => {
+          try {
+            return (
+              (await add(db, req.params.id, req.body)) ?? reply.code(404).send()
+            );
+          } catch (error) {
+            if (error instanceof TypeError) return reply.code(400).send();
+            throw error;
+          }
+        },
+      );
+      privateApi.post<{ Params: { id: string; originId: string } }>(
+        "/projects/:id/" + endpoint + "/:originId/remove",
+        { bodyLimit: 1024 },
+        async (req, reply) => {
+          const removed = await remove(db, req.params.id, req.params.originId);
+          return reply.code(removed ? 204 : 404).send();
+        },
+      );
+    }
     privateApi.get("/projects", () => listProjects(db));
     privateApi.get<{ Params: { id: string } }>(
       "/projects/:id",
