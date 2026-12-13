@@ -17,6 +17,18 @@ export function Pages({
 }) {
   const [pages, setPages] = useState<Page[] | null>(null);
   const [saved, setSaved] = useState("");
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
+  const query = search.trim().normalize("NFC").toLowerCase();
+  const results = pages?.filter((item) => {
+    if (filter === "manual" && item.served) return false;
+    if (filter === "served" && !item.served) return false;
+    return (
+      !query ||
+      (project.originalOrigin + item.path).toLowerCase().includes(query) ||
+      item.id.toLowerCase().includes(query)
+    );
+  });
   const endpoint = "/projects/" + project.id + "/pages";
   async function load() {
     setPages((await request(endpoint)) as Page[]);
@@ -42,7 +54,7 @@ export function Pages({
         laboratório. Uma resposta do servidor não confirma a execução dos
         scripts.
       </p>
-      {pages && (
+      {pages && results && (
         <>
           {!project.archived && (
             <form
@@ -85,8 +97,45 @@ export function Pages({
             </form>
           )}
           {saved && <p role="status">Caminho registrado · {saved}</p>}
-          {!pages.length && <p>Nenhuma página cadastrada.</p>}
-          {pages.map((item) => (
+          <div className="range">
+            <label>
+              Buscar páginas
+              <input
+                type="search"
+                placeholder="Caminho, URL ou UUID"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </label>
+            <label>
+              Filtrar páginas
+              <select
+                value={filter}
+                onChange={(event) => setFilter(event.target.value)}
+              >
+                <option value="all">Todas</option>
+                <option value="manual">Cadastro manual</option>
+                <option value="served">Resposta do original</option>
+              </select>
+            </label>
+            <button
+              onClick={() => {
+                setSearch("");
+                setFilter("all");
+              }}
+            >
+              Limpar filtros de páginas
+            </button>
+          </div>
+          <p role="status">
+            Páginas exibidas · {results.length} de {pages.length}
+          </p>
+          {!pages.length ? (
+            <p>Nenhuma página cadastrada.</p>
+          ) : !results.length ? (
+            <p>Nenhuma página encontrada com esses filtros.</p>
+          ) : null}
+          {results.map((item) => (
             <article key={item.id}>
               <b>{item.path}</b>
               <code>

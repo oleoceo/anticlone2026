@@ -115,3 +115,5 @@ Aplique também a migração 011. Abra [a página de vendas original](http://127
 Nos detalhes de um incidente, cada evidência recente indica se o caminho coincide com uma página do projeto. O painel distingue cadastro manual, página servida pelo original, caminho fora do catálogo e evidência sem caminho. Abra os detalhes novamente para consultar o catálogo atualizado. Essa comparação é feita na leitura. Não altera o histórico nem prova igualdade de conteúdo.
 
 Em **Caminhos do incidente**, os totais por fonte incluem todas as evidências retidas. Uma rota pode aparecer no resumo mesmo que nenhuma das últimas 50 evidências a mencione. As instalações antigas sem caminho entram no grupo de caminho não informado ou inválido. O expurgo reduz esses totais.
+
+Em **Ver páginas**, pesquise pelo caminho, URL original ou UUID, inclusive no arquivo. Combine a pesquisa com **Cadastro manual** para ver páginas ainda sem resposta registrada ou **Resposta do original** para ver as já servidas pelo laboratório. A busca ignora diferenças entre maiúsculas e minúsculas. A correspondência nos incidentes continua exata. Atualizar a lista preserva os filtros do projeto aberto.
