@@ -1,0 +1,3 @@
+# Painel privado
+Login separado. Quatro áreas autenticadas conforme B3. Dashboard com período e projeto globais, Meus Projetos com resumo, políticas, conversões, incidentes e instalação, Incidentes com linha do tempo e evidências, Configurações com conta, rede, notificações, integrações e armazenamento.
+Base de 4 px, texto 16 px, contraste AA, foco visível e controles com rótulos. Tabelas viram cartões em telas estreitas. Estados carregando, vazio, indisponível e erro separados de zero real. Usar texto e ícone para autorizado, pendente e confirmado. Exibir fonte na evidência, horário com fuso, moeda e rótulo de estimativa. Nunca apresentar atribuição incerta como fato.

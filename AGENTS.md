@@ -1,0 +1,4 @@
+# AntiClone Personal
+Leia STATUS, ARCHITECTURE, DECISIONS e a tarefa em BACKLOG antes de alterar arquivos. A proposta só vira referência obrigatória após aprovação M0. Consulte os originais locais na raiz principal quando necessário. Nunca publique docs/, legacy/, segredos, dados pessoais ou logs. Pesquisa histórica exclusivamente estática. Use fixtures sintéticas e páginas autorizadas.
+Maestro coordena no Maestri. Cada trabalho independente recebe andar, worktree, branch, responsável, arquivos e testes de BACKLOG. Um único responsável por contratos, migrações e configuração de cada vez. Submeta PR com ID, decisão, testes e riscos. Atualize STATUS e siga DEFINITION-OF-DONE. Registre feedback com impacto e dependências antes de atribuir.
+Sem alterações globais, VPS ou produção. Hermes opera infraestrutura após delegação. Produção exige autorização explícita.

@@ -1,0 +1,16 @@
+/docs/
+/legacy/
+.env*
+!.env.example
+*.pem
+*.key
+*.zip
+*.log
+*.sqlite*
+node_modules/
+dist/
+coverage/
+.local/
+.worktrees/
+playwright-report/
+test-results/

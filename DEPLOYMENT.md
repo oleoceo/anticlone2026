@@ -1,0 +1,4 @@
+# Implantação planejada
+M1 fixa imagens por digest, lockfile e configurações de exemplo sem valores secretos. M3 gera bundles com hashes, manifesto e imagens OCI por SHA. Separar banco, domínios, credenciais SMTP e volumes por ambiente. Injetar segredos em execução. Publicar somente assets, configuração mínima e ingestão HTTPS. Administração em rede privada inclusive na homologação.
+Hermes provisiona ambiente exclusivo após solicitação do proprietário. Solicitar apenas rede, banco, volumes, segredos e acesso restrito à aplicação. Antes de migrar, validar backup e compatibilidade N−1. Aplicar expansão SQL com trava única, testar readiness, ingestão sintética e painel privado antes da promoção. Remoções em versão posterior. Produção exige aprovação específica.
+Na VPS a rede privada exige bind administrativo em loopback e túnel SSH antes do login. Validar isolamento externamente com Hermes.
