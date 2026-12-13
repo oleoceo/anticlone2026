@@ -9,7 +9,7 @@ import { diagnostic, diagnosticPanel } from "./diagnostic.js";
 import Fastify from "fastify";
 import { readFile } from "node:fs/promises";
 import { SMTPServer } from "smtp-server";
-import type { AddressInfo } from "node:net";
+import type { AddressInfo, Socket } from "node:net";
 import type { Pool } from "pg";
 import { createApp } from "../public/app.js";
 import { processOne, deliverOne } from "../worker/index.js";
@@ -17,13 +17,14 @@ import { processOne, deliverOne } from "../worker/index.js";
 const host = "127.0.0.1";
 export async function lab(db: Pool, fixed = false) {
   await reconcileReceipts(db);
-  const originalSite = Fastify(),
-    copySite = Fastify();
+  const originalSite = Fastify({ forceCloseConnections: true }),
+    copySite = Fastify({ forceCloseConnections: true });
   const project = crypto.randomUUID(),
     id = crypto.randomUUID();
   const messages: string[] = [];
   const probes = new Map<string, string | null>();
   const smtp = new SMTPServer({
+    closeTimeout: 500,
     disabledCommands: ["AUTH", "STARTTLS"],
     disableReverseLookup: true,
     onData(stream, _, done) {
@@ -208,6 +209,11 @@ export async function lab(db: Pool, fixed = false) {
     smtp.once("error", reject);
     smtp.listen(0, host, resolve);
   });
+  const smtpClients = new Set<Socket>();
+  smtp.server.on("connection", (socket: Socket) => {
+    smtpClients.add(socket);
+    socket.once("close", () => smtpClients.delete(socket));
+  });
   const port = (smtp.server.address() as AddressInfo).port;
   async function drain() {
     while (await processOne(db, id, urls[1])) {
@@ -222,6 +228,7 @@ export async function lab(db: Pool, fixed = false) {
   }
   return {
     urls,
+    smtpPort: port,
     id,
     project,
     endpoint,
@@ -246,13 +253,24 @@ export async function lab(db: Pool, fixed = false) {
     },
     drain,
     close: async () => {
-      await Promise.all([
-        new Promise<void>((resolve) => secondary.close(() => resolve())),
+      const results = await Promise.allSettled([
+        new Promise<void>((resolve) => {
+          secondary.close(() => resolve());
+          secondary.closeAllConnections();
+        }),
         api.close(),
         originalSite.close(),
         copySite.close(),
-        new Promise<void>((resolve) => smtp.close(resolve)),
+        new Promise<void>((resolve) => {
+          smtp.server.once("close", resolve);
+          smtp.close(() => {
+            for (const socket of smtpClients) socket.destroy();
+          });
+        }),
       ]);
+      const failures = results.filter((r) => r.status === "rejected");
+      if (failures.length)
+        throw new AggregateError(failures.map((r) => r.reason));
     },
   };
 }
