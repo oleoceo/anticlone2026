@@ -15,3 +15,6 @@ Base de 4 px, texto 16 px, contraste AA, foco visível e controles com rótulos.
 O Dashboard é a entrada após autenticação. Meus projetos contém o cadastro e os atalhos para seções. Incidentes abre a central privada. Configurações reúne as notificações e o diagnóstico do laboratório.
 
 Abaixo de 64 rem, a navegação ocupa duas linhas de dois botões. A partir de 64 rem, a barra lateral de 224 px permanece visível durante a rolagem. A área autenticada usa até 1200 px e mantém a ordem de foco do menu. Ao voltar de um detalhe, o foco retorna ao cartão de origem, quando disponível.
+
+## Percentuais de proteção
+Agrupar os seletores por ação e incluir ação e categoria no nome acessível. Explicar o efeito de 0% e indicar que salvar não ativa redirecionamentos. Manter o rascunho em caso de conflito, focar o aviso local e liberar nova edição após recarregar. Projetos arquivados permitem consulta.

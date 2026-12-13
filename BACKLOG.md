@@ -261,3 +261,9 @@ Contrato #118 • GET privado /projects/:id/installations/:installation/kit sem 
 - Ingestao75 ac/m4-ingestao75 • packages/analytics/percentages.test.ts. Matriz T5 de independência, cópia imutável e consulta.
 - Frontend ac/m4-painel-ux • packages/analytics/percentages-validation.test.ts. Negativos, passos incorretos, incompletos, campos extras e valores não numéricos.
 - Painel75 ac/m4-painel75 • revisão de contrato. Validação integrada pelo Maestro.
+
+### #149 • M4B B11 • Percentuais salvos por projeto
+- Maestro ac/m4b-politicas149 • db/022.sql, scripts de migração, apps/admin/project-percentages.ts, server.ts e integração no painel. Uma matriz por projeto local com revisão própria, início zerado, bloqueio de arquivado e remoção junto do projeto.
+- Ingestao75 ac/m4-ingestao75 • tests/project-percentages.test.ts. Isolamento, conflitos, arquivo e no-op.
+- Painel75 ac/m4-painel75 • apps/web/percentage-fields.tsx. Oito seletores independentes responsivos e acessíveis, sem chamadas HTTP.
+- Frontend ac/m4-painel-ux • tests/project-percentages-flow.test.ts. Edição por teclado em 360 px e persistência após recarregar. Nenhuma ação ativada.

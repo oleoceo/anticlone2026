@@ -212,4 +212,6 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] #143 • Revisão independente e scripts/check.sh aprovados com 217 testes unitários e 208 de integração. O agregador é puro e depende de entradas autorizadas, sem replays, da mesma janela. Sem acoplamento à coleta.
 - [X] #146 • Classificação sintética B13.1–3 revisada. scripts/check.sh passou com 272 testes unitários e 208 de integração. O preview continua sem atribuição real. CI pós-merge da #143 aprovada.
 - [X] #147 • Configuração sintética de oito percentuais e consulta pela categoria da #146. scripts/check.sh passou com 308 testes unitários, 208 de integração, PostgreSQL 17, Chromium, lint, tipos, build e auditoria. Nenhum efeito sobre a coleta ou o preview.
-- [  ] B11 • Persistência privada por projeto, edição e validação concorrente. Decisão estável e execução em laboratório seguem pendentes.
+- [X] #146 e #147 integradas no PR #148, 17fee05, CI 49172065442 aprovada. Módulos puros sem mudança no preview.
+- [X] #149 • Matriz privada por projeto, migração 022 reaplicada e editor acessível. scripts/check.sh passou com 308 testes unitários e 212 de integração. Chromium em 360 px confirmou persistência, conflito sem reenvio e recuperação do foco. Não há ativação de ações.
+- [  ] M4B • Estabilidade da seleção percentual, elegibilidade, pausas e autorização de medição. M4C depende do motor e de destinos de laboratório autorizados.

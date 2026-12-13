@@ -101,4 +101,4 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] #146 • Classificação sintética por categoria e plataforma, incluindo conflitos e medição indisponível.
 - [X] #147 • Configurar percentuais independentes por categoria em testes do motor.
 - [  ] Definir a unidade da seleção percentual estável e validar autorização e pausas antes de aplicar políticas.
-- [  ] Persistir configurações com controle de revisão e disponibilizar edição no painel privado.
+- [X] #149 • Persistir configurações com controle de revisão e disponibilizar edição no painel privado.

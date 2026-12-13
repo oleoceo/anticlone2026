@@ -1,3 +1,4 @@
+import { PercentageEditor, StalePercentages } from "./project-percentages.js";
 import { QueueHealthPanel } from "./queue-health.js";
 import { Storage } from "./storage.js";
 import type { IncidentFilterValues } from "./incident-filters.js";
@@ -257,6 +258,15 @@ function Panel({
       }
       end(expiredMessage);
       throw new SessionExpired(expiredMessage);
+    }
+    if (path.endsWith("/percentages") && !res.ok) {
+      if (res.status === 409)
+        throw new StalePercentages(
+          "Percentuais alterados em outra sessão. Recarregue os percentuais antes de salvar.",
+        );
+      if (res.status === 400)
+        throw Error("Confira os percentuais de página e conversão.");
+      throw Error("Percentuais indisponíveis. Atualize o projeto.");
     }
     if (path.includes("/pages/") && path.endsWith("/delete") && !res.ok) {
       if (res.status === 409)
@@ -893,6 +903,15 @@ function Panel({
                         }
                       })
                     }
+                  />
+                  <PercentageEditor
+                    key={"percentages-" + selected.id + selected.archived}
+                    projectId={selected.id}
+                    archived={selected.archived}
+                    csrf={report.csrf}
+                    busy={busy}
+                    request={request}
+                    run={run}
                   />
                   <Origins
                     key={"origins-" + selected.id + selected.archived}
