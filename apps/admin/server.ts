@@ -1,3 +1,4 @@
+import { overview } from "./overview.js";
 import { recipient } from "../lab/smtp.js";
 import { listAlerts } from "./alerts.js";
 import { inspectEndpoints } from "../lab/endpoints.js";
@@ -123,6 +124,24 @@ export async function startAdmin(
         if (req.body !== undefined || Object.keys(req.query as object).length)
           return reply.code(400).send();
         return inspectEndpoints();
+      },
+    );
+    privateApi.get<{ Querystring: { days?: string; project?: string } }>(
+      "/overview",
+      async (req, reply) => {
+        const { days, project } = req.query;
+        if (
+          typeof days !== "string" ||
+          !["7", "30", "90"].includes(days) ||
+          Object.keys(req.query).some(
+            (key) => key !== "days" && key !== "project",
+          ) ||
+          (project !== undefined && typeof project !== "string")
+        )
+          return reply.code(400).send();
+        const result = await overview(db, project ?? null, Number(days));
+        if (!result) return reply.code(404).send();
+        return result;
       },
     );
     privateApi.get("/projects", () => listProjects(db));

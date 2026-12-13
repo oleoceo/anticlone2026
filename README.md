@@ -55,3 +55,7 @@ O e-mail inicial de cópia detectada contém o nome do projeto, o endereço orig
 ### Teste de entrega local
 
 Entre no painel privado e abra **Diagnóstico da cópia → Notificações locais → Enviar teste**. O horário UTC aparece quando o coletor SMTP local confirma a mensagem. O destinatário sintético é fixo. A confirmação vale para essa tentativa e não atesta entrega externa. Até três solicitações autenticadas por minuto por IP. Testes não entram no histórico de alertas, nos contadores ou na fila de incidentes.
+
+### Visão geral
+
+Ao entrar, a página **Meus projetos** consulta todos os projetos e os últimos sete dias. Escolha um projeto ou um intervalo de 7, 30 ou 90 dias e selecione **Atualizar visão geral**. O intervalo filtra as aberturas e a lista de até cinco incidentes recentes. O total ativo inclui incidentes ainda abertos de qualquer data. **Abrir projeto** leva aos detalhes do projeto correspondente. Projetos cadastrados incluem aqueles sem instalação.

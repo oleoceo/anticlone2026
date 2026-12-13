@@ -1,3 +1,4 @@
+import { Dashboard } from "./dashboard.js";
 import { NotificationPanel } from "./notifications.js";
 import { EndpointPanel } from "./endpoints.js";
 import { Installations } from "./installations.js";
@@ -340,6 +341,18 @@ function Admin() {
                     + Novo projeto
                   </button>
                 </div>
+                <Dashboard
+                  busy={busy}
+                  projects={projects}
+                  run={run}
+                  request={request}
+                  open={(id) =>
+                    run(async () =>
+                      setSelected(await request("/projects/" + id)),
+                    )
+                  }
+                />
+                <h2>Projetos cadastrados</h2>
                 <p>
                   O cadastro local não instala scripts. Os dados são descartados
                   ao reiniciar o laboratório.
