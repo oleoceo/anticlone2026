@@ -43,7 +43,7 @@ export async function processOne(
       rows: [job],
     } = await client.query<Job>(
       `SELECT j.id, j.source, j.event_id, i.project_id, p.original_origin,
-              p.alerts_paused, o.payload
+              (p.alerts_paused OR p.archived) AS alerts_paused, o.payload
        FROM jobs j
        JOIN observations o USING (installation_id, source, event_id)
        JOIN installations i ON i.id = j.installation_id
@@ -129,7 +129,7 @@ export async function deliverOne(
        JOIN projects p ON p.id = i.project_id
        WHERE q.installation_id = $1 AND q.type = 'initial'
          AND q.attempted_at IS NULL AND q.sent_at IS NULL
-         AND NOT p.alerts_paused
+         AND NOT p.alerts_paused AND NOT p.archived
        ORDER BY q.created_at, q.id
        LIMIT 1 FOR UPDATE OF q SKIP LOCKED FOR SHARE OF p
      )

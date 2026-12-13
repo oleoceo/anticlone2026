@@ -52,7 +52,7 @@ test("T4 • apenas uma edição por revisão, com ID e origem estáveis e proje
   const read = async (id: string) =>
     (
       await db.query(
-        'SELECT id, name, description, revision, alerts_paused AS "alertsPaused", ticket_cents AS "ticketCents", conversion_bps AS "conversionBps", original_origin AS "originalOrigin" FROM public.projects WHERE id = $1',
+        'SELECT id, name, description, revision, archived, alerts_paused AS "alertsPaused", ticket_cents AS "ticketCents", conversion_bps AS "conversionBps", original_origin AS "originalOrigin" FROM public.projects WHERE id = $1',
         [id],
       )
     ).rows[0];

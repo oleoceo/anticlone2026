@@ -7,12 +7,14 @@ export type Project = {
   originalOrigin: string;
 };
 export type ListedProject = Project & {
+  archived: boolean;
   alertsPaused: boolean;
   coverage: "none" | "unverified" | "partial" | "complete";
 };
 export type CreatedProject = Project & {
   description: string | null;
   revision: string;
+  archived: boolean;
   alertsPaused: boolean;
   ticketCents: number | null;
   conversionBps: number | null;
@@ -37,7 +39,7 @@ export async function listProjects(db: Pool): Promise<ListedProject[]> {
          ELSE 'unverified' END AS state
        FROM sources GROUP BY project_id
      )
-     SELECT p.id, p.alerts_paused AS "alertsPaused", p.name, p.original_origin AS "originalOrigin", coalesce(c.state,'none') AS coverage
+     SELECT p.id,p.archived, p.alerts_paused AS "alertsPaused", p.name, p.original_origin AS "originalOrigin", coalesce(c.state,'none') AS coverage
      FROM public.projects p LEFT JOIN coverage c ON c.project_id=p.id
      ORDER BY p.name,p.id`,
   );
@@ -107,7 +109,7 @@ export async function createProject(
   const result = await db.query<CreatedProject>(
     `INSERT INTO public.projects (id, name, original_origin, description,ticket_cents,conversion_bps)
      VALUES (gen_random_uuid(), $1, $2, $3,$4,$5)
-     RETURNING id, name, description, revision, alerts_paused AS "alertsPaused",ticket_cents AS "ticketCents", conversion_bps AS "conversionBps", original_origin AS "originalOrigin"`,
+     RETURNING id, name, description, revision, archived, alerts_paused AS "alertsPaused",ticket_cents AS "ticketCents", conversion_bps AS "conversionBps", original_origin AS "originalOrigin"`,
     [name, originalOrigin, description, ticketCents, conversionBps],
   );
   return result.rows[0];
@@ -165,8 +167,8 @@ export async function updateProject(
   const result = await db.query<CreatedProject>(
     `UPDATE public.projects
      SET name = $3, description = $4, ticket_cents=CASE WHEN $5 THEN $6 ELSE ticket_cents END, conversion_bps=CASE WHEN $7 THEN $8 ELSE conversion_bps END, alerts_paused=COALESCE($9,alerts_paused), revision = gen_random_uuid()
-     WHERE id = $1 AND revision = $2
-     RETURNING id, name, description, revision, alerts_paused AS "alertsPaused",ticket_cents AS "ticketCents", conversion_bps AS "conversionBps", original_origin AS "originalOrigin"`,
+     WHERE id = $1 AND revision = $2 AND NOT archived
+     RETURNING id, name, description, revision, archived, alerts_paused AS "alertsPaused",ticket_cents AS "ticketCents", conversion_bps AS "conversionBps", original_origin AS "originalOrigin"`,
     [
       id,
       revision,

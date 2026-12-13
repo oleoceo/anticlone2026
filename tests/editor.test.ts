@@ -153,6 +153,63 @@ test("T4 • edição privada, rascunho concorrente e parâmetros comerciais", a
         (await (await request.get(project + "/" + route)).json())[0].delivery,
       ).toBe("Na fila");
     await page.getByText("Não informado", { exact: true }).waitFor();
+    const archive = project + "/archive";
+    const current = await read();
+    const change = { archived: true, revision: current.revision };
+    expect(
+      (await request.post(archive, { headers: origin, data: change })).status(),
+    ).toBe(403);
+    await button("Arquivar projeto").click();
+    await button("Manter como está").click();
+    expect((await read()).archived).toBe(false);
+    await button("Arquivar projeto").click();
+    await button("Confirmar arquivamento").click();
+    await button("Restaurar projeto").waitFor();
+    expect(await button("Editar projeto").count()).toBe(0);
+    expect(await button("Nova instalação").count()).toBe(0);
+    const stored = await read();
+    expect(stored.archived).toBe(true);
+    expect(
+      (
+        await request.post(edit, {
+          headers,
+          data: { ...data, revision: stored.revision },
+        })
+      ).status(),
+    ).toBe(409);
+    expect(
+      (
+        await request.post(project + "/installations", {
+          headers,
+          data: { requestId: crypto.randomUUID() },
+        })
+      ).status(),
+    ).toBe(404);
+    expect(
+      (await request.post(archive, { headers, data: change })).status(),
+    ).toBe(409);
+    await button("Ver incidentes").click();
+    await page.getByText(/Fila pausada/).waitFor();
+    await page.reload();
+    const list = page.getByRole("region", { name: "Lista de projetos" });
+    await list.getByLabel("Buscar projetos").fill(id);
+    await list.getByText(/Nenhum projeto encontrado/).waitFor();
+    await list
+      .getByRole("combobox", { name: "Situação do projeto" })
+      .selectOption("archived");
+    await list.getByRole("button", { name: /Atualizado T4/ }).click();
+    await button("Restaurar projeto").click();
+    await button("Confirmar restauração").click();
+    await button("Editar projeto").waitFor();
+    expect(await read()).toMatchObject({
+      archived: false,
+      alertsPaused: false,
+      id,
+      conversionBps: 525,
+    });
+    expect(
+      (await (await request.get(project + "/incidents")).json())[0].id,
+    ).toBe(incident);
   } finally {
     await browser.close();
     await api.close();

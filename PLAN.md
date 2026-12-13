@@ -29,7 +29,8 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Ticket médio em reais e taxa de conversão opcionais • #35
 - [X] Pesquisa e filtros de projetos • #36
 - [X] Pausa e reativação de alertas locais por projeto • #38
-- [  ] Arquivamento e exclusão com confirmação explícita
+- [X] Arquivamento e restauração de projetos • #41
+- [  ] Exclusão definitiva com confirmação explícita
 - [  ] Diagnóstico de inatividade com evidência suficiente
 - [  ] Gestão de páginas, origens autorizadas e regras de correspondência
 - [  ] Configuração de endpoints, aliases e distribuição versionada
