@@ -1,3 +1,4 @@
+import type { Activity } from "../admin/inactivity.js";
 import { InstallationCoverage } from "./coverage.js";
 import { useState } from "react";
 import type { Installation, Receipt } from "../admin/installations.js";
@@ -122,6 +123,12 @@ export function Installations({
           >
             Verificar recebimentos
           </button>
+          <ActivityCheck
+            path={path + "/" + i.id + "/activity"}
+            busy={busy}
+            request={request}
+            run={run}
+          />
           {check?.id === i.id && (
             <div aria-live="polite">
               <h3>Último recebimento por fonte</h3>
@@ -148,5 +155,85 @@ export function Installations({
         </article>
       ))}
     </section>
+  );
+}
+
+function ActivityCheck({
+  path,
+  busy,
+  request,
+  run,
+}: {
+  path: string;
+  busy: boolean;
+  request: (path: string) => Promise<unknown>;
+  run: (action: () => Promise<void>) => Promise<void>;
+}) {
+  const [hours, setHours] = useState("24");
+  const [result, setResult] = useState<Activity | null>(null);
+  const timestamp = (iso: string) => iso.replace("T", " ").replace("Z", " UTC");
+  return (
+    <div>
+      <div className="range">
+        <label>
+          Janela de atividade
+          <select
+            disabled={busy}
+            value={hours}
+            onChange={(e) => {
+              setHours(e.target.value);
+              setResult(null);
+            }}
+          >
+            <option value="1">Última hora</option>
+            <option value="24">Últimas 24 horas</option>
+            <option value="168">Últimos 7 dias</option>
+          </select>
+        </label>
+        <button
+          disabled={busy}
+          onClick={() =>
+            run(async () => {
+              setResult(null);
+              setResult((await request(path + "?hours=" + hours)) as Activity);
+            })
+          }
+        >
+          Consultar atividade
+        </button>
+      </div>
+      {result && (
+        <div aria-live="polite">
+          <h3>
+            {result.state === "recent"
+              ? "Comunicação recente"
+              : result.state === "inactive"
+                ? "Inativa na janela"
+                : "Sem histórico disponível"}
+          </h3>
+          <p>Consulta em {timestamp(result.checkedAt)}</p>
+          {(["runtime", "legacy"] as const).map((source) => {
+            const latest =
+              result[source === "runtime" ? "runtimeAt" : "legacyAt"];
+            const recent =
+              result[source === "runtime" ? "runtimeRecent" : "legacyRecent"];
+            return (
+              <p key={source}>
+                {source === "runtime" ? "Runtime" : "Legacy"} ·{" "}
+                {latest
+                  ? (recent ? "Na janela" : "Antes da janela") +
+                    " · " +
+                    timestamp(latest)
+                  : "Sem dados retidos"}
+              </p>
+            );
+          })}
+          <p>
+            A falta de eventos pode indicar ausência de visitas. A consulta não
+            verifica se a página está no ar.
+          </p>
+        </div>
+      )}
+    </div>
   );
 }

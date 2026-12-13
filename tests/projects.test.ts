@@ -289,9 +289,54 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
     ).toBe(409);
     const card = page.getByRole("article").filter({ hasText: "Oferta" });
     expect(await card.innerText()).toContain("Cobertura · Não verificada");
+    const activityPath = installPath + "/" + saved.id + "/activity";
+    expect((await api.inject(activityPath + "?hours=24")).statusCode).toBe(404);
+    for (const query of [
+      "",
+      "hours=7",
+      "hours=01",
+      "hours=24&hours=1",
+      "hours=24&extra=1",
+    ])
+      expect(
+        (await request.get(url + activityPath + "?" + query)).status(),
+      ).toBe(400);
+    expect(
+      (
+        await request.get(
+          projects +
+            "/" +
+            legacy +
+            "/installations/" +
+            saved.id +
+            "/activity?hours=24",
+        )
+      ).status(),
+    ).toBe(404);
+    const activity = card.getByText("Consultar atividade");
+    await activity.click();
+    await card.getByText("Sem histórico disponível").waitFor({ timeout: 4000 });
     const verify = card.getByText("Verificar recebimentos");
     await verify.click();
     await card.getByText("Runtime · Sem registro").waitFor({ timeout: 4000 });
+    await db.query(
+      "INSERT INTO observations(installation_id,source,event_id,payload,received_at) VALUES($1,'legacy',gen_random_uuid(),'{\"test\":true}',now()-interval '2 hours')",
+      [saved.id],
+    );
+    await card.getByLabel("Janela de atividade").selectOption("1");
+    await activity.click();
+    await card.getByText("Inativa na janela").waitFor({ timeout: 4000 });
+    await card.getByLabel("Janela de atividade").selectOption("24");
+    await activity.click();
+    await card.getByText("Comunicação recente").waitFor({ timeout: 4000 });
+    await card.getByText(/Legacy · Na janela/).waitFor({ timeout: 4000 });
+    await db.query(
+      "DELETE FROM observations WHERE installation_id=$1 AND payload ? 'test'",
+      [saved.id],
+    );
+    await card.getByLabel("Janela de atividade").selectOption("168");
+    await activity.click();
+    await card.getByText("Sem histórico disponível").waitFor({ timeout: 4000 });
     await db.query(
       `INSERT INTO observations(installation_id,source,event_id,payload,received_at)
       VALUES ($1,'legacy',gen_random_uuid(),'{"context":"http","origin":"http://127.0.0.1:4550","artifactVersion":"1.1.0"}','2026-01-02'),
