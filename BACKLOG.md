@@ -165,3 +165,9 @@ Cada ID é branch ac/<id> e unidade de rastreio em issue, PR, commit, teste e re
 - Painel75 ac/m4-painel75 • apps/web/queue-health.tsx, QueueHealthPanel({busy,request,run}) sob demanda, região Saúde da fila local, botões Consultar saúde da fila / Atualizar saúde da fila, time UTC, sem inferir entrega.
 - Frontend ac/m4-painel-ux • tests/queue-health-flow.test.ts T4 HTTP 401/400/200, teclado, Configurações, 360 px.
 - Ingestao75 ac/m4-ingestao75 • tests/queue-health.test.ts T4 PG17, elegibilidade, reconciliação, horários e jobs, isolar via baseline ou transação.
+
+### #116 • B8–9/B17.3 • Contextos retidos por instalação
+- Maestro ac/m4a-contextos116 • apps/admin/installation-contexts.ts e server.ts, installations.tsx. listInstallationContexts(db: Pool, projectId: string, installationId: string) retorna Promise<ContextSummary[] | null> para GET privado /projects/:id/installations/:installation/contexts sem parâmetros. null se ausente, [] se vazio, arquivado legível. ContextSummary = {source: "runtime"|"legacy", context: "http"|"https"|"file"|"srcdoc"|"unknown", originState: "absent"|"null"|"empty"|"present", count: number, lastReceivedAt: string}. Ordem source, context, originState ASC. Apenas agregados dos registros retidos, sem payload, sem origem bruta ou nova coleta.
+- Painel75 ac/m4-painel75 • apps/web/installation-contexts.tsx, InstallationContexts({path,busy,request,run}) com path incluindo /contexts, região Contextos retidos, botões Consultar contextos / Atualizar contextos, time UTC, estado vazio Nenhum contexto retido. Sem inferir publicação.
+- Frontend ac/m4-painel-ux • tests/installation-contexts-flow.test.ts T4 HTTP 401/400/404, Chromium 360 px por teclado no projeto do laboratório.
+- Ingestao75 ac/m4-ingestao75 • tests/installation-contexts.test.ts T4 PG17, fontes, estados da origem, isolamento, arquivo e expurgo.

@@ -1,3 +1,4 @@
+import { listInstallationContexts } from "./installation-contexts.js";
 import { getQueueHealth } from "./queue-health.js";
 import {
   validNotificationQuery,
@@ -462,6 +463,20 @@ export async function startAdmin(
             return reply.code(400).send({ error: "invalid_installation" });
           throw error;
         }
+      },
+    );
+    privateApi.get<{
+      Params: { id: string; installation: string };
+      Querystring: Record<string, unknown>;
+    }>(
+      "/projects/:id/installations/:installation/contexts",
+      async (req, reply) => {
+        if (Object.keys(req.query).length) return reply.code(400).send();
+        const { id, installation } = req.params;
+        return (
+          (await listInstallationContexts(db, id, installation)) ??
+          reply.code(404).send()
+        );
       },
     );
     for (const route of [

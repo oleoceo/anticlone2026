@@ -141,3 +141,8 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 #114 em desenvolvimento no andar Fila114. Diagnóstico privado sob demanda, sem reenvio ou mutação.
 #112 • CI da main 49147812921 aprovada.
 #114 • Consulta e T4 integrados. Primeira execução com 181 unitários e 179 testes em tests/ aprovada. Revisão independente aplicada para registros sem instalação, recibos, rejeições acumuladas e tarefas futuras. Revalidação integral em andamento.
+
+#114 integrada em 74fed2c pelo PR #115. 181 unitários e 179 testes com PG17 e Chromium aprovados após ajustes, CI 49148201814 aprovada. Consulta no preview validada via teclado em 360, 860 e 1440 px. Iniciar via /usr/bin/env bash scripts/preview.sh no systemd-run para preservar argv esperado pelo controle.
+#116 em desenvolvimento no andar Contextos116. Sem nova coleta.
+#114 • CI da main 49148450084 aprovada.
+#116 • Consulta privada aprovada em revisão independente e T4 PG17 de isolamento e expurgo. Cobertura adicional para registros legados fora do contrato e no-store.
