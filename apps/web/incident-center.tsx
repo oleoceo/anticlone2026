@@ -11,29 +11,38 @@ import { IncidentView } from "./activity.js";
 
 export function IncidentCenter({
   initial,
+  initialFilters,
+  initialProject,
   busy,
   projects,
   request,
   run,
 }: {
   initial: IncidentPage;
+  initialFilters?: IncidentFilterValues;
+  initialProject?: string;
   busy: boolean;
   projects: ListedProject[];
   request: (path: string) => Promise<unknown>;
   run: (action: () => Promise<void>) => Promise<void>;
 }) {
-  const [filters, setFilters] = useState<IncidentFilterValues>({
-    status: "all",
-    domain: "",
-    from: "",
-    to: "",
-  });
-  const [project, setProject] = useState("");
+  const [filters, setFilters] = useState<IncidentFilterValues>(
+    initialFilters ?? {
+      status: "all",
+      domain: "",
+      from: "",
+      to: "",
+    },
+  );
+  const [project, setProject] = useState(initialProject ?? "");
   const [page, setPage] = useState(initial);
   const [history, setHistory] = useState<string[]>([""]);
   const [dirty, setDirty] = useState(false);
+  const [detailProject, setDetailProject] = useState("");
   const [detail, setDetail] = useState<IncidentDetails | null>(null);
-  const focusTarget = useRef<string | null>(null);
+  const focusTarget = useRef<string | null>(
+    initialProject ? "center-results" : null,
+  );
   useEffect(() => {
     if (busy || !focusTarget.current) return;
     document.getElementById(focusTarget.current)?.focus();
@@ -66,6 +75,10 @@ export function IncidentCenter({
             Projeto · {page.items.find((i) => i.id === detail.id)?.projectName}
           </p>
           <IncidentView
+            key={detail.id}
+            projectId={detailProject}
+            run={run}
+            request={request}
             detail={detail}
             busy={busy}
             back={() => {
@@ -136,6 +149,7 @@ export function IncidentCenter({
                       "/projects/" + projectId + "/incidents/" + id,
                     )) as IncidentDetails;
                     focusTarget.current = "back-to-incidents";
+                    setDetailProject(projectId);
                     setDetail(data);
                   })
                 }

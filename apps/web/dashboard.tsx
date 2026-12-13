@@ -20,6 +20,7 @@ export function Dashboard({
   request: (path: string) => Promise<unknown>;
   open: (id: string) => void;
 }) {
+  const [detailProject, setDetailProject] = useState("");
   const [detail, setDetail] = useState<IncidentDetails | null>(null);
   const focus = useRef<string | null>(null);
   useEffect(() => {
@@ -57,6 +58,10 @@ export function Dashboard({
     return (
       <section className="activity" aria-label="Detalhe do incidente">
         <IncidentView
+          key={detail.id}
+          projectId={detailProject}
+          run={run}
+          request={request}
           detail={detail}
           busy={busy}
           back={() => {
@@ -190,6 +195,7 @@ export function Dashboard({
                           "/projects/" + i.projectId + "/incidents/" + i.id,
                         );
                         focus.current = "back-to-incidents";
+                        setDetailProject(i.projectId);
                         setDetail(item as IncidentDetails);
                       })
                     }

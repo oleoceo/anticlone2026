@@ -136,6 +136,7 @@ test("T4 • incidentes privados, limites, entrega e expurgo", async () => {
       expect(item.pagePath).toBeNull();
     }
     expect(detail?.evidence[0]).toEqual({
+      installationId: installation,
       source: "legacy",
       artifactVersion: "1.2.3",
       origin: "http://127.0.0.1:5050",
@@ -214,6 +215,7 @@ test("T4 • incidentes privados, limites, entrega e expurgo", async () => {
       ),
       routes: [],
       evidence: [],
+      nextEvidenceCursor: null,
     });
   } finally {
     await db.end();

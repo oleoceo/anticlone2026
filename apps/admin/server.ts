@@ -43,7 +43,11 @@ import {
   verifyInstallation,
 } from "./installations.js";
 import { projectSummary } from "./summary.js";
-import { incidentDetails, listIncidents } from "./incidents.js";
+import {
+  incidentDetails,
+  listIncidents,
+  parseEvidenceCursor,
+} from "./incidents.js";
 import type { Pool } from "pg";
 import { readFile } from "node:fs/promises";
 import {
@@ -395,10 +399,19 @@ export async function startAdmin(
     privateApi.get<{ Params: { id: string; incident: string } }>(
       "/projects/:id/incidents/:incident",
       async (req, reply) => {
+        const { cursor, ...extra } = req.query as Record<string, unknown>;
+        if (
+          Object.keys(extra).length ||
+          (cursor !== undefined &&
+            (typeof cursor !== "string" ||
+              !parseEvidenceCursor(cursor, req.params.id, req.params.incident)))
+        )
+          return reply.code(400).send();
         const result = await incidentDetails(
           db,
           req.params.id,
           req.params.incident,
+          cursor,
         );
         if (!result) return reply.code(404).send();
         return result;

@@ -1,3 +1,4 @@
+import { parseOverviewPeriod } from "./overview-period.js";
 import { displayVersion } from "../../packages/contracts/index.js";
 import type { Pool } from "pg";
 
@@ -22,6 +23,7 @@ export type Incident = {
 };
 
 type Evidence = {
+  installationId: string;
   source: "runtime" | "legacy";
   artifactVersion: string | null;
   origin: string | null;
@@ -72,6 +74,7 @@ function buildTimeline(
 export type IncidentDetails = Incident & {
   timeline: TimelineEvent[];
   evidence: Evidence[];
+  nextEvidenceCursor: string | null;
   routes: { pagePath: Evidence["pagePath"]; runtime: number; legacy: number }[];
 };
 
@@ -140,10 +143,38 @@ export async function listIncidents(
   return rows[0]?.incidents ?? null;
 }
 
+export function parseEvidenceCursor(
+  value: unknown,
+  projectId: string,
+  incidentId: string,
+) {
+  if (typeof value !== "string" || !value || value.length > 256) return null;
+  const raw = Buffer.from(value, "base64url").toString("utf8");
+  if (Buffer.from(raw).toString("base64url") !== value) return null;
+  const parts = raw.split("|");
+  const [project, incident, stamp, installation, source, event] = parts;
+  if (
+    parts.length !== 6 ||
+    project !== projectId.toLowerCase() ||
+    incident !== incidentId.toLowerCase() ||
+    !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d\.\d{6}Z$/.test(
+      stamp,
+    ) ||
+    !uuid.test(installation) ||
+    (source !== "runtime" && source !== "legacy") ||
+    !uuid.test(event)
+  )
+    return null;
+  const day = stamp.slice(0, 10);
+  if (!parseOverviewPeriod({ from: day, to: day })) return null;
+  return [stamp, installation, source, event];
+}
+
 export async function incidentDetails(
   db: Pool,
   projectId: string,
   incidentId: string,
+  cursor?: string,
 ): Promise<IncidentDetails | null> {
   if (
     ![projectId, incidentId].every(
@@ -152,10 +183,17 @@ export async function incidentDetails(
   )
     return null;
 
+  const position =
+    cursor === undefined
+      ? [null, null, null, null]
+      : parseEvidenceCursor(cursor, projectId, incidentId);
+  if (!position) return null;
+
   const { rows } = await db.query<
     AlertTimes & {
       incident: Incident;
       evidence: Evidence[];
+      position: string | null;
       routes: IncidentDetails["routes"];
     }
   >(
@@ -184,6 +222,12 @@ export async function incidentDetails(
                 CASE WHEN origin IS NOT NULL AND version='1.1.0'
                        AND path IN ('/','/vendas') THEN path END AS page_path
          FROM validated
+       ), batch AS (
+         SELECT * FROM classified
+         WHERE $3::timestamptz IS NULL OR received_at < $3
+            OR (received_at = $3 AND (installation_id,source,event_id) > ($4::uuid,$5::text,$6::uuid))
+         ORDER BY received_at DESC, installation_id, source, event_id
+         LIMIT 51
        )
        SELECT ARRAY(
          SELECT json_build_object(
@@ -196,6 +240,7 @@ export async function incidentDetails(
          ORDER BY CASE page_path WHEN '/' THEN 1 WHEN '/vendas' THEN 2 ELSE 3 END
        ) AS routes, ARRAY(
          SELECT json_build_object(
+           'installationId', e.installation_id,
            'source', e.source,
            'artifactVersion', e.version,
            'origin', e.origin,
@@ -212,14 +257,22 @@ export async function incidentDetails(
            'observedAt', e.observed_at,
            'receivedAt', to_char(e.received_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
          )
-         FROM classified e
+         FROM batch e
          LEFT JOIN public.pages page ON page.project_id=p.id AND page.path=e.page_path
          ORDER BY e.received_at DESC, e.installation_id, e.source, e.event_id
          LIMIT 50
-       ) AS evidence
+       ) AS evidence,
+       CASE WHEN (SELECT count(*) FROM batch) > 50 THEN (
+         SELECT concat_ws('|',p.id,s.id,
+           to_char(received_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+           installation_id,source,event_id)
+         FROM batch
+         ORDER BY received_at DESC, installation_id, source, event_id
+         OFFSET 49 LIMIT 1
+       ) END AS position
      ) details
      WHERE p.id=$1`,
-    [projectId, incidentId],
+    [projectId, incidentId, ...position],
   );
   const row = rows[0];
   for (const evidence of row?.evidence ?? [])
@@ -230,6 +283,9 @@ export async function incidentDetails(
         timeline: buildTimeline(row.incident, row),
         routes: row.routes,
         evidence: row.evidence,
+        nextEvidenceCursor: row.position
+          ? Buffer.from(row.position).toString("base64url")
+          : null,
       }
     : null;
 }
