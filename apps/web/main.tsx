@@ -1,3 +1,4 @@
+import { NotificationHistory } from "./notification-history.js";
 import { PrimaryNav, type Area } from "./primary-nav.js";
 import { IncidentCenter } from "./incident-center.js";
 import type { IncidentPage } from "../admin/incident-center.js";
@@ -186,6 +187,8 @@ function Admin() {
       throw Error(
         "Confira o período em UTC e o domínio. Use apenas o nome do domínio, sem endereço completo ou porta.",
       );
+    if (res.status === 400 && path.startsWith("/notifications"))
+      throw Error("Confira os filtros de notificações e aplique novamente.");
     if (res.status === 400)
       throw Error(
         "Confira o nome, a origem local e a descrição de até 500 caracteres.",
@@ -358,6 +361,12 @@ function Admin() {
                         headers: { "X-CSRF-Token": report.csrf },
                       })
                     }
+                  />
+                  <NotificationHistory
+                    projects={projects}
+                    busy={busy}
+                    request={request}
+                    run={run}
                   />
                   <h2>Diagnóstico da cópia</h2>
                   <p>Dados sintéticos do laboratório inicial</p>

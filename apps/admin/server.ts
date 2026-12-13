@@ -1,3 +1,7 @@
+import {
+  validNotificationQuery,
+  listNotifications,
+} from "./notification-history.js";
 import { parseIncidentQuery, listIncidentCenter } from "./incident-center.js";
 import { parseOverviewDomain } from "./overview-domain.js";
 import { parseOverviewPeriod } from "./overview-period.js";
@@ -167,6 +171,13 @@ export async function startAdmin(
         if (req.body !== undefined || Object.keys(req.query as object).length)
           return reply.code(400).send();
         return inspectEndpoints();
+      },
+    );
+    privateApi.get<{ Querystring: Record<string, unknown> }>(
+      "/notifications",
+      async (req, reply) => {
+        if (!validNotificationQuery(req.query)) return reply.code(400).send();
+        return listNotifications(db, req.query);
       },
     );
     privateApi.get<{

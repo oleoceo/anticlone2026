@@ -17,7 +17,7 @@ type Entry = Incident & {
 };
 export type IncidentPage = { items: Entry[]; nextCursor: string | null };
 
-function validCursor(value: unknown): value is string {
+export function validCursor(value: unknown): value is string {
   if (typeof value !== "string" || value.length !== 64) return false;
   const [stamp, id] = value.split("|");
   if (
