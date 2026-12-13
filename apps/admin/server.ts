@@ -78,7 +78,7 @@ export async function startAdmin(
   labInstallation?: string,
   kit?: ReturnType<typeof createKitReader>,
 ) {
-  const app = Fastify({ bodyLimit: 1024 });
+  const app = Fastify({ forceCloseConnections: true, bodyLimit: 1024 });
   const sessions = createAdminSessions({ now });
   const key = randomBytes(32).toString("base64url");
   const cookie = "__Host-anticlone";
