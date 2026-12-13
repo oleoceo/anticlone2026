@@ -126,7 +126,7 @@ Cada ID é branch ac/<id> e unidade de rastreio em issue, PR, commit, teste e re
 - [X] Maestro • ac/m4a-project101 • ID na lista, controles e transferência dos filtros aplicados após #100.
 
 ### #102 • B5.5 • Tendência de aberturas
-- [  ] Ingestao75 • ac/m4-ingestao75 • tests/overview-trend.test.ts. Somas, limites UTC, filtros e períodos extensos.
-- [  ] Painel75 • ac/m4-painel75 • apps/web/opening-trend.tsx e opening-trend.css. Gráfico acessível e tabela de dados em 360 px.
-- [  ] Frontend • ac/m4-painel-ux • tests/overview-trend-flow.test.ts. Dashboard, período personalizado e largura.
-- [  ] Maestro • ac/m4a-trend102 • consulta e integração usando as mesmas aberturas do resumo.
+- [X] Ingestao75 • ac/m4-ingestao75 • tests/overview-trend.test.ts. Somas, limites UTC, filtros e períodos extensos.
+- [X] Painel75 • ac/m4-painel75 • apps/web/opening-trend.tsx e opening-trend.css. Gráfico acessível e tabela de dados em 360 px.
+- [X] Frontend • ac/m4-painel-ux • tests/overview-trend-flow.test.ts. Dashboard, período personalizado e largura.
+- [X] Maestro • ac/m4a-trend102 • consulta e integração usando as mesmas aberturas do resumo.

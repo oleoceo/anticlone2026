@@ -1,4 +1,4 @@
-# M4A • Diagnóstico SMTP local e acessibilidade
+# M4A • Incidentes e tendência de aberturas
 Referências locais preservadas em docs/Briefing anticlone.md e legacy/ (LEGACY-INTEGRACAO.md, script-referencia-legacy.md e V2anticlone-monitor.zip). Revisão estática integral confirmada pelo Arquiteto Maestri, incluindo 17 arquivos do ZIP. Sem execução histórica. Parecer incorporado em ARCHITECTURE. D3 definido. D4 exige visibilidade no detalhe, coleta e retenção pendentes. D5 aprovado para original e cópia controlada, com autorização de laboratório independente da lista de originais.
 WSL2, Node 24.24.0, Docker 29.8.0, Compose 5.5.1, Git 2.53 e gh 2.46 autenticado. Environment.md indisponível no caminho indicado. Repositório privado oleoceo/anticlone2026. MCP Hermes não localizado nesta sessão.
 M1 #1 integrado no PR #2 (644717e). CI 49052873072 validou lint, tipos, build, auditoria npm, 50 testes unitários, SQL repetível em banco vazio, concorrência e Chromium entre origens. Sem esquema anterior para upgrade. Revisão independente de API e banco pelo agente Contratos. Testes compilados excluídos da descoberta após falha na primeira CI.
@@ -110,3 +110,8 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 
 #101 • A lista do projeto mostra o ID após o domínio e o estado para preservar o nome acessível do botão. Abrir na Central usa os filtros aplicados e move o foco para o resumo de resultados. A execução inicial expôs regressão no nome acessível e usou o build anterior à correção do foco. Validar novamente com build completo.
 #101 • Validação limpa com 181 unitários e 164 integrados, lint, tipos, build e auditoria. Chromium confirmou foco no resumo nas três etapas da navegação 50 → 1 → 50.
+
+#100 e #101 integradas pelo PR #103 em f4cf1c2 com CI aprovada. Paginação por instalação nas três entradas do detalhe e atalho do projeto à Central.
+
+#102 • Revisão independente da agregação e três testes focados de PostgreSQL aprovados, incluindo o intervalo de 0001 a 9999. A escala do gráfico é proporcional ao pico. Intervalos sem abertura têm altura zero.
+#102 • scripts/check.sh aprovado com 181 unitários e 166 testes integrados, incluindo 360 px com a tabela aberta e fechada e a data de 29/02 sem aberturas.
