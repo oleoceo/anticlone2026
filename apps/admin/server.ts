@@ -1,3 +1,8 @@
+import {
+  readProjectPercentages,
+  saveProjectPercentages,
+  PercentageConflictError,
+} from "./project-percentages.js";
 import { deletePage } from "./delete-page.js";
 import { deleteProject } from "./delete-project.js";
 import type { createKitReader } from "../lab/kit.js";
@@ -540,6 +545,36 @@ export async function startAdmin(
         );
         if (!result) return reply.code(404).send();
         return result;
+      },
+    );
+    privateApi.get<{ Params: { id: string } }>(
+      "/projects/:id/percentages",
+      async (req, reply) => {
+        if (Object.keys(req.query as object).length)
+          return reply.code(400).send();
+        const result = await readProjectPercentages(db, req.params.id);
+        return result ?? reply.code(404).send();
+      },
+    );
+    privateApi.post<{ Params: { id: string } }>(
+      "/projects/:id/percentages",
+      { bodyLimit: 1024 },
+      async (req, reply) => {
+        if (Object.keys(req.query as object).length)
+          return reply.code(400).send();
+        try {
+          const result = await saveProjectPercentages(
+            db,
+            req.params.id,
+            req.body,
+          );
+          return result ?? reply.code(404).send();
+        } catch (err) {
+          if (err instanceof PercentageConflictError)
+            return reply.code(409).send();
+          if (err instanceof TypeError) return reply.code(400).send();
+          throw err;
+        }
       },
     );
     privateApi.post<{ Params: { id: string } }>(

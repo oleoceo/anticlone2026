@@ -39,3 +39,8 @@ packages/analytics/traffic.ts avalia um conjunto JSON de sinais sintéticos já 
 
 ### M4B • Percentuais (#147)
 packages/analytics/percentages.ts valida a matriz completa antes de produzir uma cópia imutável. percentageFor consulta a ação e a categoria da classificação B13. O teste de integração entre funções cobre ausência de medição, conflito, plataforma isolada e categorias atribuídas. Persistência, configuração na interface, seleção percentual estável e execução são etapas posteriores.
+
+### M4B • Percentuais privados por projeto (#149)
+GET e POST /projects/:id/percentages usam a sessão administrativa, sem parâmetros de consulta. O POST exige origem local, CSRF e corpo {revision, percentages}. Leitura e escrita usam a mesma representação. Projetos externos e inexistentes devolvem 404. Arquivados admitem somente leitura. O servidor valida a matriz antes de gravar e verifica a revisão após bloquear o projeto. Uma edição concorrente devolve 409. Escrita idêntica com revisão atual preserva a revisão.
+
+A migração 022 armazena oito valores smallint em projects. Cada grupo de quatro segue pago, orgânico, referência e direto ou desconhecido. Página precede conversão. A revisão da matriz é independente do cadastro. Ao excluir o projeto, a mesma linha leva os percentuais. O painel exige recarga explícita após conflito.

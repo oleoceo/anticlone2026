@@ -61,3 +61,6 @@ Sem medição, a categoria fica indisponível. Com medição vazia ou somente um
 
 ### #147 • B13.4 • Percentuais de abrangência
 Uma configuração tem oito valores obrigatórios. Página e conversão têm percentuais próprios para pago, orgânico, referência e direto ou desconhecido. Cada valor varia de 0 a 100 em passos de 10. Adotamos 0 para desativar apenas aquela combinação. As porcentagens são independentes e não precisam somar 100. Medição ausente não usa a coluna de desconhecidos. A consulta devolve null nesse caso. Consultar o valor configurado não autoriza a ação.
+
+### #149 • Persistência independente por projeto
+A matriz inicial é toda zero, inclusive nos projetos existentes. Guardamos os oito valores com a linha do projeto para compartilhar arquivo, exclusão e bloqueio transacional. O controle de versão é próprio para evitar conflitos com alterações de nome. Alterações de percentuais não ativam proteção. Recarregar descarta o rascunho após aviso. Um conflito mantém o rascunho visível e bloqueado até a leitura da versão atual.
