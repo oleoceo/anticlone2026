@@ -216,3 +216,9 @@ Contrato #118 • GET privado /projects/:id/installations/:installation/kit sem 
 ### #133 • B17.6 • Restauração de homônimos
 - Frontend ac/m4-painel-ux • tests/storage-homonyms-flow.test.ts. Cancelar A, restaurar B e conferir identidades, revisões e incidentes em 360 px.
 - Ingestao75 • revisão independente. Maestro ac/m4a-homonimos133 • associar Cancelar ao resumo em apps/web/storage.tsx e testar os três controles com nome e origem iguais no PG17 e Chromium.
+
+### #135 • B6.5 e B17.6 • Exclusão definitiva sem retenção
+- [X] Decisão do proprietário #106. Impacto alto e irreversível. Arquivamento permanece reversível.
+- [ ] Ingestao75 em ac/m4-ingestao75 • especificar casos T4 para ocorrências compartilhadas entre páginas, registros sem vínculo e isolamento. Frontend em ac/m4-painel-ux • verificar cópias em memória e no navegador. Revisões somente leitura.
+- [ ] Maestro • separar página e projeto, definir tratamento dos vínculos compartilhados, filas em curso, cópias de segurança e restauração sem reintrodução. Se o expurgo integral e isolado não for garantido, impedir a operação antes da escrita.
+- [ ] T4 com fixtures sintéticas • confirmação por alvo e revisão, cancelamento sem efeito, conflito sem repetição, concorrência, rollback, ausência de dados do alvo e preservação dos demais. Nenhuma exclusão em ambiente real.
