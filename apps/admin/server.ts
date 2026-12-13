@@ -1,3 +1,4 @@
+import { parseOverviewDomain } from "./overview-domain.js";
 import { parseOverviewPeriod } from "./overview-period.js";
 import {
   getEndpointSelection,
@@ -168,15 +169,24 @@ export async function startAdmin(
     );
     privateApi.get<{
       Querystring: {
+        domain?: string;
         days?: string;
         project?: string;
         from?: string;
         to?: string;
       };
     }>("/overview", async (req, reply) => {
-      const period = parseOverviewPeriod(req.query);
+      const { domain: rawDomain, ...filters } = req.query;
+      const domain = parseOverviewDomain(rawDomain);
+      if (domain === null) return reply.code(400).send();
+      const period = parseOverviewPeriod(filters);
       if (period === null) return reply.code(400).send();
-      const result = await overview(db, req.query.project ?? null, period);
+      const result = await overview(
+        db,
+        req.query.project ?? null,
+        period,
+        domain,
+      );
       if (!result) return reply.code(404).send();
       return result;
     });

@@ -1,3 +1,4 @@
+import { OverviewDomain } from "./overview-domain.js";
 import { CustomPeriod } from "./custom-period.js";
 import { CoverageSummary } from "./coverage.js";
 import { useEffect, useState } from "react";
@@ -24,10 +25,12 @@ export function Dashboard({
   const [project, setProject] = useState("");
   const [days, setDays] = useState("7");
   const [range, setRange] = useState({ from: "", to: "" });
+  const [domain, setDomain] = useState("");
   function refresh() {
     void run(async () => {
       setResult("loading");
       const params = new URLSearchParams(days === "custom" ? range : { days });
+      if (domain) params.set("domain", domain);
       if (project) params.set("project", project);
       try {
         setResult(await request("/overview?" + params));
@@ -88,6 +91,14 @@ export function Dashboard({
             onChange={(from, to) => setRange({ from, to })}
           />
         )}
+        <OverviewDomain
+          value={domain}
+          disabled={busy}
+          onChange={(v) => {
+            setDomain(v);
+            setResult("dirty");
+          }}
+        />
         <button className="primary" disabled={busy}>
           Atualizar visão geral
         </button>

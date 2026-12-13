@@ -272,12 +272,14 @@ b {
   grid-template-columns: minmax(0, 1fr) 200px auto;
   margin: 16px 0;
 }
+.dashboard form.range > .domain-filter,
 .dashboard form.range > fieldset {
   grid-column: 1 / -2;
   min-width: 0;
   margin: 0;
 }
 @media (max-width: 48rem) {
+  .dashboard form.range > .domain-filter,
   .dashboard form.range > fieldset {
     grid-column: 1;
   }
@@ -478,4 +480,8 @@ input:not([type="checkbox"]) {
   .overview-details > section {
     padding: 16px;
   }
+}
+
+.dashboard form.range > fieldset {
+  grid-column: 1 / -1;
 }

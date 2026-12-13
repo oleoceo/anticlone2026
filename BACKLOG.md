@@ -40,3 +40,9 @@ Cada ID é branch ac/<id> e unidade de rastreio em issue, PR, commit, teste e re
 - [X] Painel75 • ac/m4-painel75 • custom-period.tsx, datas obrigatórias com limites inclusivos.
 - [X] Frontend • ac/m4-painel-ux • custom-period-flow.test.ts, limites UTC, isolamento e 360 px.
 - [X] Maestro • ac/m4a-period78 • dashboard, API privada, consulta e validação integrada T4.
+
+### #80 B3 • Domínio de incidente após #79
+- [X] Ingestao75 • ac/m4-ingestao75 • overview-domain.ts e validação de nomes ASCII.
+- [X] Painel75 • ac/m4-painel75 • overview-domain.tsx e limpeza acessível.
+- [X] Frontend • ac/m4-painel-ux • overview-domain-flow.test.ts em 360 px.
+- [X] Maestro • ac/m4a-domain80 • consulta parametrizada, API privada e painel. Revisão independente sobre isolamento e entradas inválidas.
