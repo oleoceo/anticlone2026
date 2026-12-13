@@ -178,3 +178,9 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 #130 • Dashboard devolve foco ao status após consulta manual. T4 em 520 × 296 cobre sucesso, 503 e recuperação, com navegação de retorno já coberta em navigation-flow. Revisão independente e 376 testes locais aprovados (181 + 195).
 
 #130 • Primeira CI 49154128389 com timeout no 404 interceptado do histórico de alertas. Interceptação mantida até fechar a página isolada e foco e disponibilidade conferidos imediatamente antes do Enter. Seis execuções consecutivas do T4 passaram. Causa exata não reproduzida localmente.
+
+## M4A • Verificação após PR #131
+- [X] #130 integrada em 99c7aff. Após o timeout inicial, os 376 testes locais passaram. CI do PR 49154520993 e pós-merge 49154814463 aprovadas. Preview validado em 360, 860 e 1440 px. Em 520 × 296, Enter em Atualizar visão geral transferiu o foco para overview-status.
+- [X] Preparação T5 • Conferência de B5, B13 e B14 com o contrato v1. A categoria de tráfego direto ou desconhecido descreve atribuição insuficiente. Sem vínculo de sessão confiável, a contagem de sessões permanece desconhecida. Não usar o total de eventos como substituto.
+- [  ] M4B • Definir duração, renovação, escopo entre abas e páginas, cortes de período e autorização de identificadores efêmeros antes de ampliar o contrato.
+- [  ] #106 • B6.5 exige confirmação explícita para excluir. O destino das evidências e do histórico associado continua pendente de decisão. Arquivamento e restauração seguem disponíveis.
