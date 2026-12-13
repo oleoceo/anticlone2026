@@ -209,3 +209,6 @@ Contrato #118 • GET privado /projects/:id/installations/:installation/kit sem 
 - Ingestao75 ac/m4-ingestao75 • apenas tests/close-resources.ts. export async function closeResources(actions: Array<()=>Promise<unknown>>):Promise<void>. Percorrer na ordem fornecida, aguardar cada ação mesmo após falhas, reportar AggregateError com todas as falhas.
 - Frontend ac/m4-painel-ux • apenas tests/close-resources.test.ts. T4 sem serviços, conferir sequência, continuidade, falha síncrona e assíncrona, AggregateError e sucesso. Importar de ./close-resources.js.
 - Maestro ac/m4a-recursos128 • integrar nos dois testes kit-isolation, navegador antes dos laboratórios, pool por último, validar T4.
+
+### #130 • B5 • Foco após atualização da visão geral
+- Perda de foco reproduzida em 520 × 296 ao usar Enter. Painel75 em ac/m4-painel75 corrige dashboard.tsx. Frontend em ac/m4-painel-ux cobre sucesso, 503 e nova tentativa em dashboard-focus-flow.test.ts. Maestro integra em ac/m4a-foco130 e valida PG17 e Chromium. Preservar foco na carga inicial e retorno do detalhe.

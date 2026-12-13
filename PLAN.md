@@ -42,6 +42,7 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Contextos retidos sem exposição da origem bruta • #116
 - [X] Kit manual do laboratório ativo • #118
 - [X] Disponibilidade do kit por vínculo e arquivo • #126
+- [X] Foco após atualizar a visão geral pelo teclado • #130
 - [X] Encerramento sequencial dos recursos de teste • #128
 - [X] Isolamento dos kits de dois laboratórios simultâneos • #120
 - [X] Catálogo manual de páginas originais do laboratório • #43

@@ -24,21 +24,21 @@ export function Dashboard({
   const [detailProject, setDetailProject] = useState("");
   const [detail, setDetail] = useState<IncidentDetails | null>(null);
   const focus = useRef<string | null>(null);
+  const [result, setResult] = useState<
+    Overview | "loading" | "dirty" | "failed"
+  >("loading");
   useEffect(() => {
     if (!busy && focus.current) {
       document.getElementById(focus.current)?.focus();
       focus.current = null;
     }
-  }, [detail, busy]);
-  const [result, setResult] = useState<
-    Overview | "loading" | "dirty" | "failed"
-  >("loading");
+  }, [detail, busy, result]);
   const data = typeof result === "object" ? result : null;
   const [project, setProject] = useState("");
   const [days, setDays] = useState("7");
   const [range, setRange] = useState({ from: "", to: "" });
   const [domain, setDomain] = useState("");
-  function refresh() {
+  function refresh(manual = false) {
     void run(async () => {
       setResult("loading");
       const params = new URLSearchParams(days === "custom" ? range : { days });
@@ -49,6 +49,8 @@ export function Dashboard({
       } catch (error) {
         setResult("failed");
         throw error;
+      } finally {
+        if (manual) focus.current = "overview-status";
       }
     });
   }
@@ -80,7 +82,7 @@ export function Dashboard({
         onChange={() => setResult("dirty")}
         onSubmit={(event) => {
           event.preventDefault();
-          refresh();
+          refresh(true);
         }}
       >
         <label>
@@ -133,6 +135,8 @@ export function Dashboard({
         </button>
       </form>
       <p
+        id="overview-status"
+        tabIndex={-1}
         role="status"
         aria-live="polite"
         aria-atomic="true"
