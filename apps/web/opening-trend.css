@@ -1,0 +1,126 @@
+.opening-trend {
+  margin-top: 24px;
+  padding: 20px;
+  background: #142137;
+  border: 1px solid #354966;
+  border-radius: 16px;
+}
+
+.opening-trend h2 {
+  margin: 0 0 8px;
+}
+
+.opening-trend-summary {
+  margin: 0 0 14px;
+  font-size: 0.9375rem;
+}
+
+.opening-trend-figure {
+  margin: 0;
+  padding: 12px 12px 8px;
+  background: var(--panel);
+  border: 1px solid #354966;
+  border-radius: 12px;
+}
+
+.opening-trend-scale {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.opening-trend-chart {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+.opening-trend-grid {
+  stroke: #2a3e5c;
+  stroke-width: 1;
+}
+
+.opening-trend-bar {
+  fill: var(--accent);
+}
+
+.opening-trend-bar-zero {
+  fill: #354966;
+}
+
+.opening-trend-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.opening-trend-details {
+  margin-top: 14px;
+}
+
+.opening-trend-details summary {
+  cursor: pointer;
+  padding: 10px 0;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--accent);
+  border-top: 1px solid #354966;
+}
+
+.opening-trend-details summary:focus-visible {
+  outline: 3px solid #ffca75;
+  outline-offset: 2px;
+}
+
+.opening-trend-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.opening-trend-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.opening-trend-table th,
+.opening-trend-table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid #2a3e5c;
+}
+
+.opening-trend-table th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.opening-trend-table th:last-child,
+.opening-trend-table td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 32rem) {
+  .opening-trend {
+    padding: 16px;
+  }
+
+  .opening-trend-table th,
+  .opening-trend-table td {
+    padding: 8px 6px;
+  }
+}

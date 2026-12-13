@@ -1,3 +1,4 @@
+import { OpeningTrend } from "./opening-trend.js";
 import { IncidentView } from "./activity.js";
 import type { IncidentDetails } from "../admin/incidents.js";
 import { OverviewDomain } from "./overview-domain.js";
@@ -158,6 +159,7 @@ export function Dashboard({
               Abertos no período<strong>{data.opened}</strong>
             </div>
           </div>
+          <OpeningTrend trend={data.trend} />
           <div className="overview-details">
             <CoverageSummary coverage={data.coverage} />
             <section aria-label="Incidentes recentes">

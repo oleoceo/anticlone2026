@@ -31,6 +31,7 @@ test("T4 • visão geral por projeto, estado e período móvel em UTC", async (
       [project, other],
     );
     expect(await overview(db, project, 7)).toEqual({
+      trend: expect.any(Array),
       projects: 1,
       active: 0,
       opened: 0,
@@ -69,6 +70,7 @@ test("T4 • visão geral por projeto, estado e período móvel em UTC", async (
     const edge = await insert(project, 7 * day);
     const latest = await insert(project, 0, true);
     expect(await overview(db, project, 7)).toEqual({
+      trend: expect.any(Array),
       projects: 1,
       active: 2,
       opened: 2,
@@ -89,6 +91,7 @@ test("T4 • visão geral por projeto, estado e período móvel em UTC", async (
     tied.sort((a, b) => b.id.localeCompare(a.id));
     const first = await insert(other, 1);
     expect(await overview(db, other, 7)).toEqual({
+      trend: expect.any(Array),
       projects: 1,
       active: 6,
       opened: 6,
