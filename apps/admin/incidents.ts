@@ -6,6 +6,8 @@ export type Incident = {
   hostname: string;
   openedAt: string;
   closedAt: string | null;
+  firstReceivedAt: string | null;
+  lastReceivedAt: string | null;
   delivery:
     | "Sem alerta"
     | "Pausado na abertura"
@@ -47,14 +49,18 @@ const summary = `
               WHEN a.sent_at IS NOT NULL THEN 'Entregue localmente'
               WHEN a.attempted_at IS NOT NULL THEN 'Sem confirmação'
               WHEN p.alerts_paused OR p.archived THEN 'Fila pausada' ELSE 'Na fila' END AS delivery,
-         totals.runtime, totals.legacy
+         totals.runtime, totals.legacy,
+         to_char(totals.first_received AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "firstReceivedAt",
+         to_char(totals.last_received AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "lastReceivedAt"
   FROM public.incidents i
   LEFT JOIN public.outbox a ON a.incident_id=i.id AND a.type='initial'
   CROSS JOIN LATERAL (
     SELECT count(*) FILTER (WHERE source='runtime') AS runtime,
-           count(*) FILTER (WHERE source='legacy') AS legacy
-    FROM public.incident_evidence
-    WHERE project_id=i.project_id AND incident_id=i.id
+           count(*) FILTER (WHERE source='legacy') AS legacy,
+           min(o.received_at) AS first_received, max(o.received_at) AS last_received
+    FROM public.incident_evidence e
+    JOIN public.observations o USING (installation_id, source, event_id)
+    WHERE e.project_id=i.project_id AND e.incident_id=i.id
   ) totals
   WHERE i.project_id=p.id`;
 

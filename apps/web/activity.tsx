@@ -1,3 +1,4 @@
+import { IncidentReceipts } from "./incident-receipts.js";
 import {
   IncidentFilters,
   type IncidentFilterValues,
@@ -196,6 +197,10 @@ export function ProjectActivity({
               <br />
               Alerta · {detail.delivery}
             </p>
+            <IncidentReceipts
+              firstReceivedAt={detail.firstReceivedAt}
+              lastReceivedAt={detail.lastReceivedAt}
+            />
             {detail.routes.length > 0 && (
               <section aria-label="Caminhos do incidente">
                 <h3>Caminhos do incidente</h3>
@@ -321,6 +326,10 @@ export function ProjectActivity({
                     <code>
                       {time(i.openedAt)} · {i.delivery}
                     </code>
+                    <IncidentReceipts
+                      firstReceivedAt={i.firstReceivedAt}
+                      lastReceivedAt={i.lastReceivedAt}
+                    />
                     <small>
                       Runtime {i.runtime} · Legacy {i.legacy}
                     </small>

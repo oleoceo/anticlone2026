@@ -52,3 +52,9 @@ Cada ID é branch ac/<id> e unidade de rastreio em issue, PR, commit, teste e re
 - [X] Painel75 • ac/m4-painel75 • incident-filters.tsx com datas opcionais em conjunto.
 - [X] Frontend • ac/m4-painel-ux • incident-filter-flow.test.ts e revisão independente.
 - [X] Maestro • ac/m4a-filters82 • integração do painel e consulta antes do limite de 50. Relevância e sessões continuam dependentes das métricas do motor.
+
+### #84 B15.3 • Recebimentos após #83
+- [X] Ingestao75 • ac/m4-ingestao75 • tests/incident-receipts.test.ts, retenção e isolamento.
+- [X] Painel75 • ac/m4-painel75 • apps/web/incident-receipts.tsx com horários UTC ou estado vazio.
+- [X] Frontend • ac/m4-painel-ux • tests/incident-receipts-flow.test.ts, lista, detalhe e teclado no Chromium.
+- [X] Maestro • ac/m4a-receipts84 • agregar primeiro e último received_at das evidências retidas antes do limite, integrar painel e validar T4.
