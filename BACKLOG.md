@@ -3,7 +3,7 @@ Cada ID é branch ac/<id> e unidade de rastreio em issue, PR, commit, teste e re
 
 |ID e fonte|Depende|Responsável e arquivos|Aceite|
 |---|---|---|---|
-|D5 B11–14|Bloqueado em M0|Maestro, escopo do motor|Requisito integral em DECISIONS. M4C isolado não satisfaz D5.|
+|D5 B11–14|Aprovado para laboratório|Maestro, escopo do motor|Validar original intacto e políticas na cópia controlada.|
 |M1 B1–2,8,18–19 L3 D2|M0|Maestro packages/contracts, db, raiz e .github|v1, CI, banco vazio e upgrade passam T1|
 |M2A B8–9,11 L5|M1|Navegador packages/bootstrap e runtime|manifesto v1, carga única e falha segura T2|
 |M2B B8 L1–7 D1|M1|Legacy packages/legacy|artefato v1 independente T2|

@@ -1,4 +1,4 @@
-# AntiClone Personal • proposta M0
+# AntiClone Personal • referência M1
 Uso pessoal, um proprietário, vários projetos. Monorepo npm workspaces, Node 24 e TypeScript estrito. esbuild produz JS de navegador auditável e minificado. Fastify serve duas aplicações separadas. PostgreSQL com migrações SQL mantém estado e fila transacional. Worker independente. React e Vite no painel após M3. Docker Compose isola ambientes. Um monólito modular reduz operação na VPS e mantém atomicidade sem broker adicional.
 
 ## Fluxo
@@ -8,7 +8,7 @@ Uso pessoal, um proprietário, vários projetos. Monorepo npm workspaces, Node 2
 4. API valida esquema, tamanho, taxa e vínculo instalação/projeto. Identificadores públicos e relatos são sinais não confiáveis. Gravar evento e trabalho atomicamente. Worker classifica, correlaciona e grava evidências, métricas e intenção de alerta na mesma transação. Painel desligado não interrompe processamento.
 5. Administração em rede privada, listener e credenciais de banco separados. Sem rotas administrativas no ingresso público. Senha inicial gerada localmente, Argon2id, MFA, sessão revogável em cookie seguro HttpOnly SameSite, proteção CSRF, recuperação por código único e auditoria. Escapar dados observados ao exibir.
 
-## Contrato v1 proposto para M1
+## Contrato v1 e evolução prevista
 GET /v1/installations/{id}/manifest retorna versão do artefato, URL validada e revisão de política pública. POST /v1/observations aceita JSON com schemaVersion, eventId, installationId, source (runtime ou legacy), artifactVersion, context (http, https, file, srcdoc, unknown), observedAt opcional e campos permitidos. Servidor resolve projectId, página legítima e receivedAt UTC. Distinguir omitido, vazio e desconhecido (null). Preservar origem e caminho sanitizados, referência reduzida e agente resumido. Sem caminhos locais, cookies, conteúdo de formulários ou query bruta. IP de conexão só com finalidade e autorização definidas e proxy confiável. Nunca inferir identidade ou hospedagem dele.
 202 após persistência, inclusive repetição idêntica. 409 se mesma chave mudar conteúdo, 400/413 para entrada inválida, 429 para limite, 503 para indisponibilidade. Retentar apenas falhas transitórias com limite e atraso crescente. Mudança incompatível exige nova versão e testes de convivência.
 
@@ -19,3 +19,6 @@ sessions e traffic_attributions admitem associação desconhecida. Não contar e
 ## Restrições após revisão
 Em VPS, painel e API administrativa vinculados exclusivamente ao loopback, acessíveis por túnel SSH antes do login. Testar que nenhum alias público alcança o listener.
 Em página autorizada com permissão para medição, cada fonte pode reutilizar um nonce aleatório efêmero da página, criado pela primeira fonte disponível, sem persistência entre sites. Agrupar a mesma visualização apenas dentro da mesma instalação, contexto consistente e nonce coincidente. Sessão exige identificador efêmero de sessão autorizado em comum. Sem vínculo confiável preservar eventos separados e métrica desconhecida. Horário, IP e agente não bastam. Nonce não autentica nem confirma clonagem.
+
+## Limites da primeira fatia M1
+O esquema executável em packages/contracts/index.ts cobre a ingestão mínima. Caminho, referrer, agente, sessão, manifesto e políticas são extensões futuras. CORS só libera o navegador local nas portas do laboratório. A validação de CORS não comprova autenticidade ou publicação. Uma observação aceita fica pendente de processamento. Nenhuma observação isolada aciona política comercial.
