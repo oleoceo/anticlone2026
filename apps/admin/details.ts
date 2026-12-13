@@ -4,6 +4,7 @@ export type ProjectDetails = {
   id: string;
   name: string;
   originalOrigin: string;
+  description: string | null;
   installations: Array<{
     id: string;
     name: string | null;
@@ -24,7 +25,7 @@ export async function projectDetails(
   if (typeof id !== "string" || !uuid.test(id)) return null;
 
   const result = await db.query<ProjectDetails>(
-    `SELECT p.id, p.name, p.original_origin AS "originalOrigin",
+    `SELECT p.id, p.name, p.description, p.original_origin AS "originalOrigin",
             ARRAY(
               SELECT json_build_object(
                 'id', i.id, 'name', i.name,

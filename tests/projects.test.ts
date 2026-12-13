@@ -73,6 +73,10 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
       { name: "   " },
       { name: "x".repeat(81) },
       { id: legacy },
+      { description: 42 },
+      { description: null },
+      { description: "a".repeat(501) },
+      { description: "a\0b" },
       ...[
         "http://127.0.0.1:0",
         "http://127.0.0.1:80",
@@ -91,7 +95,16 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
       ).toBe(400);
     }
     await page.getByLabel("Nome do projeto").fill(data.name);
-    await page.getByLabel("Origem original").fill(data.originalOrigin);
+    const originField = page.getByLabel("Origem original");
+    const description = "Campanha <teste> & verão";
+    const descriptionField = page.getByLabel(/Descrição/);
+    await originField.fill("127.0.0.1:4567/path");
+    await page.getByText("Cadastrar projeto").click();
+    await page
+      .getByText("Confira a origem local e a porta.")
+      .waitFor({ timeout: 4000 });
+    await originField.fill("127.0.0.1:4567/");
+    await descriptionField.fill("  " + description + "  ");
     const response = page.waitForResponse(
       (r) => r.url() === projects && r.request().method() === "POST",
     );
@@ -99,6 +112,15 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
     const created = await response;
     expect(created.status()).toBe(201);
     const { id } = await created.json();
+    expect(await created.json()).toMatchObject({
+      description,
+      originalOrigin: data.originalOrigin,
+    });
+    expect(
+      (await (await request.get(projects)).json()).find(
+        (p: { id: string }) => p.id === id,
+      ),
+    ).not.toHaveProperty("description");
     await page
       .getByText("Nenhuma instalação vinculada.")
       .waitFor({ timeout: 4000 });
@@ -120,6 +142,8 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
     await page.getByRole("button", { name: /Projeto T4/ }).click();
     await page.getByText("Runtime 0 · Legacy 1").waitFor({ timeout: 4000 });
     expect(await page.locator("code").allTextContents()).toEqual([id, own]);
+    expect(await page.locator(".description").textContent()).toBe(description);
+    expect(await page.locator(".description *").count()).toBe(0);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -129,6 +153,7 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
       await (await request.get(projects + "/" + legacy)).json(),
     ).toMatchObject({
       name: "Projeto sem nome",
+      description: null,
       installations: [{ id: foreign, runtime: 1, legacy: 0 }],
     });
     for (const unknown of ["bad-id", crypto.randomUUID()])
@@ -356,7 +381,13 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
     );
     const named = { ...data, name: "a".repeat(80) };
     const first = await request.post(projects, { headers: auth, data: named });
-    const second = await request.post(projects, { headers: auth, data: named });
+    const full = "🌱".repeat(500);
+    const second = await request.post(projects, {
+      headers: auth,
+      data: { ...named, description: full },
+    });
+    expect((await second.json()).description).toBe(full);
+    expect((await first.json()).description).toBeNull();
     expect([first.status(), second.status()]).toEqual([201, 201]);
     expect((await first.json()).id).not.toBe((await second.json()).id);
     now += 30 * 60_000;

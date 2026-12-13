@@ -24,6 +24,8 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Histórico, modelo e teste de notificação local • #22, #24 e #26
 - [X] Visão geral de projetos e incidentes com filtros • #28
 - [X] Cobertura histórica por fonte e última comunicação • #30
+- [X] Descrição opcional e cadastro simplificado no laboratório • #32
+- [  ] Edição de projetos, ticket médio e taxa de conversão
 - [  ] Diagnóstico de inatividade com evidência suficiente
 - [  ] Gestão de páginas, origens autorizadas e regras de correspondência
 - [  ] Configuração de endpoints, aliases e distribuição versionada

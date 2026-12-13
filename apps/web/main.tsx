@@ -1,3 +1,4 @@
+import { normalizeLabOrigin } from "../../packages/admin/project-form.js";
 import { Dashboard } from "./dashboard.js";
 import { NotificationPanel } from "./notifications.js";
 import { EndpointPanel } from "./endpoints.js";
@@ -5,7 +6,7 @@ import { Installations } from "./installations.js";
 import { ProjectActivity } from "./activity.js";
 import { useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
-import type { Project } from "../admin/projects.js";
+import type { Project, CreatedProject } from "../admin/projects.js";
 import type { ProjectDetails } from "../admin/details.js";
 import "./style.css";
 
@@ -53,7 +54,7 @@ function Admin() {
       throw Error("Confira o nome da instalação e tente novamente.");
     if (res.status === 400)
       throw Error(
-        "Informe um nome de 1 a 80 caracteres e uma origem local válida, sem caminho ou barra final.",
+        "Confira o nome, a origem local e a descrição de até 500 caracteres.",
       );
     if (res.status === 429)
       throw Error("Limite de tentativas atingido. Aguarde um minuto.");
@@ -109,11 +110,23 @@ function Admin() {
   }
   function create(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const body = JSON.stringify(
-      Object.fromEntries(new FormData(e.currentTarget)),
-    );
+    const fields = new FormData(e.currentTarget);
+    try {
+      fields.set(
+        "originalOrigin",
+        normalizeLabOrigin(String(fields.get("originalOrigin"))),
+      );
+    } catch {
+      setMessage("Confira a origem local e a porta.");
+      return;
+    }
+    if ([...String(fields.get("description")).trim()].length > 500) {
+      setMessage("Use até 500 caracteres na descrição.");
+      return;
+    }
+    const body = JSON.stringify(Object.fromEntries(fields));
     void run(async () => {
-      const saved: Project = await request("/projects", {
+      const saved: CreatedProject = await request("/projects", {
         method: "POST",
         headers: { ...json, "X-CSRF-Token": report!.csrf },
         body,
@@ -247,16 +260,21 @@ function Admin() {
                   Origem original
                   <input
                     name="originalOrigin"
-                    type="url"
+                    type="text"
+                    inputMode="url"
                     required
                     placeholder="http://127.0.0.1:4330"
                     aria-describedby="hint"
                   />
                 </label>
                 <p id="hint">
-                  Use http://127.0.0.1 e uma porta de 1 a 65535, exceto 80. Não
-                  inclua caminho ou barra final.
+                  Use 127.0.0.1 e uma porta de 1 a 65535, exceto 80. O prefixo
+                  http:// e a barra final são opcionais.
                 </p>
+                <label>
+                  Descrição (opcional, até 500 caracteres)
+                  <textarea rows={3} name="description" disabled={busy} />
+                </label>
                 <div className="row">
                   <button type="button" disabled={busy} onClick={back}>
                     Cancelar
@@ -273,6 +291,9 @@ function Admin() {
                 </button>
                 <h1>{selected.name}</h1>
                 <p>{selected.originalOrigin}</p>
+                {selected.description && (
+                  <p className="description">{selected.description}</p>
+                )}
                 <small>ID DO PROJETO</small>
                 <code>{selected.id}</code>
                 <ProjectActivity
