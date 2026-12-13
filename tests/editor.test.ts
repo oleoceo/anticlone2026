@@ -204,7 +204,34 @@ test("T4 • edição privada, rascunho concorrente e parâmetros comerciais", a
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    const editPageUrl = pages + "/" + entry.id + "/edit";
+    const changePage = { name: "Sessão vizinha", revision: entry.revision };
+    expect(
+      (
+        await request.post(editPageUrl, { headers: origin, data: changePage })
+      ).status(),
+    ).toBe(403);
+    expect(
+      (await api.inject({ url: new URL(editPageUrl).pathname, method: "POST" }))
+        .statusCode,
+    ).toBe(404);
+    await button("Editar nome").click();
+    const pageName = catalog.getByLabel("Nome da página");
+    await pageName.fill("  Oferta especial  ");
+    expect(
+      (await request.post(editPageUrl, { headers, data: changePage })).status(),
+    ).toBe(200);
+    await button("Salvar nome").click();
+    await page.getByText(/O nome mudou em outra sessão/).waitFor();
+    await button("Atualizar páginas").click();
+    await catalog.getByText("Nome atual · Sessão vizinha").waitFor();
+    expect(await pageName.inputValue()).toBe("  Oferta especial  ");
+    await button("Manter meu rascunho").click();
+    await button("Salvar nome").click();
+    await catalog.getByText("Oferta especial", { exact: true }).waitFor();
     const search = catalog.getByLabel("Buscar páginas");
+    await search.fill("ESPECIAL");
+    await catalog.getByText(entry.id).waitFor();
     const filter = catalog.getByLabel("Filtrar páginas");
     const clear = button("Limpar filtros de páginas");
     const articles = catalog.getByRole("article");
@@ -254,6 +281,8 @@ test("T4 • edição privada, rascunho concorrente e parâmetros comerciais", a
     await button("Ver páginas").click();
     await catalog.getByText(entry.id).waitFor();
     expect(await field.count()).toBe(0);
+    expect(await button("Editar nome").count()).toBe(0);
+    await catalog.getByText("Oferta especial", { exact: true }).waitFor();
     expect(await filter.inputValue()).toBe("all");
     await search.fill(entry.id.toUpperCase());
     expect(await articles.count()).toBe(1);

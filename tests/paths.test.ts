@@ -133,6 +133,8 @@ test("T1 T3 T4 • rotas sintéticas, aliases e instalações anteriores", async
       {
         id: expect.any(String),
         path: "/vendas",
+        name: null,
+        revision: expect.any(String),
         served: {
           first: expect.stringMatching(/Z$/),
           last: expect.stringMatching(/Z$/),

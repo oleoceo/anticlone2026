@@ -70,6 +70,15 @@ function Admin() {
           : "Sessão expirada. Entre novamente.",
       );
     }
+    if (path.includes("/pages/") && path.endsWith("/edit")) {
+      if (res.status === 400)
+        throw Error("Confira o nome da página. Use até 80 caracteres.");
+      if (res.status === 404) throw Error("Página indisponível para edição.");
+      if (res.status === 409)
+        throw Error(
+          "O nome mudou em outra sessão. Atualize as páginas para comparar as versões.",
+        );
+    }
     if (res.status === 409 && path.endsWith("/archive"))
       throw Error("O projeto mudou. Reabra os detalhes antes de continuar.");
     if (res.status === 409 && path.endsWith("/edit")) throw new EditConflict();

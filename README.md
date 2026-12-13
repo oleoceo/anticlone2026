@@ -117,3 +117,9 @@ Nos detalhes de um incidente, cada evidência recente indica se o caminho coinci
 Em **Caminhos do incidente**, os totais por fonte incluem todas as evidências retidas. Uma rota pode aparecer no resumo mesmo que nenhuma das últimas 50 evidências a mencione. As instalações antigas sem caminho entram no grupo de caminho não informado ou inválido. O expurgo reduz esses totais.
 
 Em **Ver páginas**, pesquise pelo caminho, URL original ou UUID, inclusive no arquivo. Combine a pesquisa com **Cadastro manual** para ver páginas ainda sem resposta registrada ou **Resposta do original** para ver as já servidas pelo laboratório. A busca ignora diferenças entre maiúsculas e minúsculas. A correspondência nos incidentes continua exata. Atualizar a lista preserva os filtros do projeto aberto.
+
+### Nome de página
+
+Aplique a migração 012 antes de iniciar o painel. Na lista de páginas, selecione **Editar nome**. O nome é opcional, permite até 80 caracteres e participa da pesquisa. Salvar em branco remove o nome. O caminho, o UUID e as datas de descoberta permanecem os mesmos.
+
+Se outra sessão alterar a página, selecione **Atualizar páginas** para comparar o nome atual com o rascunho. **Cancelar edição de nome** conserva a versão do servidor. Para aplicar sua versão, selecione **Manter meu rascunho** e depois **Salvar nome**. Projetos arquivados permanecem disponíveis para consulta.
