@@ -36,7 +36,7 @@ const summary = `
          CASE WHEN i.alert_suppressed THEN 'Pausado na abertura' WHEN a.id IS NULL THEN 'Sem alerta'
               WHEN a.sent_at IS NOT NULL THEN 'Entregue localmente'
               WHEN a.attempted_at IS NOT NULL THEN 'Sem confirmação'
-              WHEN p.alerts_paused THEN 'Fila pausada' ELSE 'Na fila' END AS delivery,
+              WHEN p.alerts_paused OR p.archived THEN 'Fila pausada' ELSE 'Na fila' END AS delivery,
          totals.runtime, totals.legacy
   FROM public.incidents i
   LEFT JOIN public.outbox a ON a.incident_id=i.id AND a.type='initial'

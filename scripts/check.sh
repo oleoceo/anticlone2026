@@ -38,6 +38,7 @@ for pass in 1 2; do
   docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/006.sql
   docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/007.sql
   docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/008.sql
+  docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/009.sql
 done
 docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
 DO $$
@@ -45,7 +46,7 @@ BEGIN
  IF NOT EXISTS (SELECT FROM installations WHERE id='20000000-0000-4000-8000-000000000000' AND project_id='10000000-0000-4000-8000-000000000000' AND request_id IS NULL AND name IS NULL) THEN
    RAISE EXCEPTION 'Instalação M4A perdida';
  END IF;
- IF NOT EXISTS (SELECT FROM projects WHERE id='10000000-0000-4000-8000-000000000000' AND description IS NULL AND revision IS NOT NULL AND ticket_cents IS NULL AND conversion_bps IS NULL AND NOT alerts_paused) THEN
+ IF NOT EXISTS (SELECT FROM projects WHERE id='10000000-0000-4000-8000-000000000000' AND description IS NULL AND revision IS NOT NULL AND ticket_cents IS NULL AND conversion_bps IS NULL AND NOT alerts_paused AND NOT archived) THEN
    RAISE EXCEPTION 'Projeto anterior alterado';
  END IF;
  BEGIN

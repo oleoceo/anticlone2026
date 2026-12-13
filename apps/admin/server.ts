@@ -1,3 +1,4 @@
+import { setArchived } from "./archive.js";
 import { overview } from "./overview.js";
 import { recipient } from "../lab/smtp.js";
 import { listAlerts } from "./alerts.js";
@@ -226,6 +227,21 @@ export async function startAdmin(
         );
         if (!result) return reply.code(404).send();
         return result;
+      },
+    );
+    privateApi.post<{ Params: { id: string } }>(
+      "/projects/:id/archive",
+      async (req, reply) => {
+        try {
+          const result = await setArchived(db, req.params.id, req.body);
+          if (!result) return reply.code(404).send();
+          return result;
+        } catch (err) {
+          if (err instanceof ProjectConflictError)
+            return reply.code(409).send();
+          if (err instanceof TypeError) return reply.code(400).send();
+          throw err;
+        }
       },
     );
     privateApi.post<{ Params: { id: string } }>(

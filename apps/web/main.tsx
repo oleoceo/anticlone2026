@@ -1,3 +1,4 @@
+import { ArchiveControl } from "./archive-control.js";
 import { ProjectList } from "./project-list.js";
 import {
   ProjectEditor,
@@ -36,6 +37,7 @@ function projectOrder(a: Project, b: Project) {
 }
 function Admin() {
   const [report, setReport] = useState<Report | null>(null);
+  const [archived, setArchived] = useState(false);
   const [search, setSearch] = useState("");
   const [coverage, setCoverage] = useState("all");
   const [stale, setStale] = useState(false);
@@ -50,6 +52,7 @@ function Admin() {
     setReport(null);
     setSelected(null);
     setProjects([]);
+    setArchived(false);
     setSearch("");
     setCoverage("all");
     setStale(false);
@@ -66,6 +69,8 @@ function Admin() {
           : "Sessão expirada. Entre novamente.",
       );
     }
+    if (res.status === 409 && path.endsWith("/archive"))
+      throw Error("O projeto mudou. Reabra os detalhes antes de continuar.");
     if (res.status === 409 && path.endsWith("/edit")) throw new EditConflict();
     if (res.status === 409)
       throw Error(
@@ -327,34 +332,62 @@ function Admin() {
                 )}
                 <small>ID DO PROJETO</small>
                 <code>{selected.id}</code>
-                <ProjectEditor
-                  key={"edit-" + selected.id}
-                  project={selected}
+                {selected.archived ? (
+                  <p className="warning">
+                    Projeto arquivado. Histórico disponível para consulta.
+                  </p>
+                ) : (
+                  <ProjectEditor
+                    key={"edit-" + selected.id}
+                    project={selected}
+                    busy={busy}
+                    run={run}
+                    reload={async () =>
+                      reflectEdit(await request("/projects/" + selected.id))
+                    }
+                    save={async (body) => {
+                      reflectEdit(
+                        await request("/projects/" + selected.id + "/edit", {
+                          method: "POST",
+                          headers: { ...json, "X-CSRF-Token": report.csrf },
+                          body,
+                        }),
+                      );
+                      setMessage("Projeto atualizado.");
+                    }}
+                  />
+                )}
+                <ArchiveControl
+                  key={selected.revision}
+                  archived={selected.archived}
                   busy={busy}
-                  run={run}
-                  reload={async () =>
-                    reflectEdit(await request("/projects/" + selected.id))
+                  change={() =>
+                    run(async () => {
+                      const updated = await request(
+                        "/projects/" + selected.id + "/archive",
+                        {
+                          method: "POST",
+                          headers: { ...json, "X-CSRF-Token": report.csrf },
+                          body: JSON.stringify({
+                            revision: selected.revision,
+                            archived: !selected.archived,
+                          }),
+                        },
+                      );
+                      setSelected({ ...selected, ...updated });
+                      setArchived(updated.archived);
+                    })
                   }
-                  save={async (body) => {
-                    reflectEdit(
-                      await request("/projects/" + selected.id + "/edit", {
-                        method: "POST",
-                        headers: { ...json, "X-CSRF-Token": report.csrf },
-                        body,
-                      }),
-                    );
-                    setMessage("Projeto atualizado.");
-                  }}
                 />
                 <ProjectActivity
-                  key={selected.id}
+                  key={selected.id + selected.archived + selected.alertsPaused}
                   projectId={selected.id}
                   busy={busy}
                   run={run}
                   request={request}
                 />
                 <Installations
-                  key={"inst-" + selected.id}
+                  key={"inst-" + selected.id + selected.archived}
                   project={selected}
                   csrf={report.csrf}
                   busy={busy}
@@ -422,7 +455,7 @@ function Admin() {
                 </div>
                 <Dashboard
                   busy={busy}
-                  projects={projects}
+                  projects={projects.filter((p) => !p.archived)}
                   run={run}
                   request={request}
                   open={(id) =>
@@ -440,6 +473,8 @@ function Admin() {
                   </p>
                 )}
                 <ProjectList
+                  archived={archived}
+                  setArchived={setArchived}
                   search={search}
                   setSearch={setSearch}
                   coverage={coverage}

@@ -87,3 +87,9 @@ Em **Editar projeto**, marque **Pausar alertas locais** e salve. Desmarque e sal
 - Tentativas reservadas antes da pausa podem terminar. Tentativas sem confirmação continuam sujeitas a reconciliação.
 
 A migração 008 deve preceder a atualização do worker e do painel. Ela mantém os alertas ativos por padrão nos projetos existentes.
+
+### Arquivar e restaurar
+
+Em um projeto, selecione **Arquivar projeto** e confirme. Salve os rascunhos antes de confirmar. O projeto sai da visão geral e da lista padrão. A coleta e o histórico permanecem disponíveis, enquanto edições, novas instalações e alertas automáticos ficam suspensos. Envios já reservados podem terminar. Incidentes abertos durante o arquivamento não geram alerta retroativo.
+
+Em **Meus projetos**, escolha **Situação do projeto → Arquivados** para consultar o histórico ou restaurar. A restauração mantém o ID e recupera a preferência de alertas anterior. Se ativos, alertas pendentes anteriores ao arquivamento voltam à fila de envio. Aplique a migração 009 antes de atualizar a aplicação.

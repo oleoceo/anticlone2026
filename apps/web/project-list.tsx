@@ -13,6 +13,8 @@ function normalize(value: string) {
 
 export function ProjectList({
   projects,
+  archived,
+  setArchived,
   search,
   setSearch,
   coverage,
@@ -21,6 +23,8 @@ export function ProjectList({
   open,
 }: {
   projects: ListedProject[];
+  archived: boolean;
+  setArchived: (value: boolean) => void;
   search: string;
   setSearch: (s: string) => void;
   coverage: string;
@@ -29,7 +33,8 @@ export function ProjectList({
   open: (id: string) => void;
 }) {
   const query = normalize(search.trim());
-  const results = projects.filter(
+  const scoped = projects.filter((p) => p.archived === archived);
+  const results = scoped.filter(
     (project) =>
       (coverage === "all" || project.coverage === coverage) &&
       (!query ||
@@ -41,6 +46,17 @@ export function ProjectList({
   return (
     <section aria-label="Lista de projetos">
       <h2>Projetos cadastrados</h2>
+      <label>
+        Situação do projeto
+        <select
+          disabled={busy}
+          value={archived ? "archived" : "current"}
+          onChange={(e) => setArchived(e.target.value === "archived")}
+        >
+          <option value="current">Não arquivados</option>
+          <option value="archived">Arquivados</option>
+        </select>
+      </label>
       <p>
         O cadastro local não instala scripts. Os dados são descartados ao
         reiniciar o laboratório.
@@ -79,17 +95,18 @@ export function ProjectList({
           onClick={() => {
             setSearch("");
             setCoverage("all");
+            setArchived(false);
           }}
         >
           Limpar filtros
         </button>
       </div>
       <p role="status">
-        {!projects.length
-          ? "Nenhum projeto cadastrado."
+        {!scoped.length
+          ? "Nenhum projeto nesta lista."
           : !results.length
             ? "Nenhum projeto encontrado com esses filtros."
-            : `Projetos exibidos · ${results.length} de ${projects.length}.`}
+            : `Projetos exibidos · ${results.length} de ${scoped.length}.`}
       </p>
       {results.map((project) => (
         <button

@@ -54,7 +54,7 @@ export async function createInstallation(
   }>(
     `WITH eligible AS (
        SELECT id FROM public.projects
-       WHERE id = $1
+       WHERE id = $1 AND NOT archived
          AND original_origin ~ '^http://127[.]0[.]0[.]1:[1-9][0-9]{0,4}$'
          AND original_origin <> 'http://127.0.0.1:80'
          AND substring(original_origin FROM ':([0-9]{1,5})$')::int BETWEEN 1 AND 65535

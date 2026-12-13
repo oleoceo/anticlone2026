@@ -29,13 +29,13 @@ export function Installations({
     <section aria-label="Instalações do projeto">
       <div className="row">
         <h2>Instalações</h2>
-        {!key && (
+        {!project.archived && !key && (
           <button disabled={busy} onClick={() => setKey(crypto.randomUUID())}>
             Nova instalação
           </button>
         )}
       </div>
-      {key && (
+      {!project.archived && key && (
         <form
           onSubmit={(event) => {
             event.preventDefault();

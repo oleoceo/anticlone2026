@@ -39,7 +39,7 @@ export async function overview(
   const result = await db.query<Overview>(
     `WITH selected AS (
        SELECT id, name FROM public.projects
-       WHERE $1::uuid IS NULL OR id = $1
+       WHERE ($1::uuid IS NULL AND NOT archived) OR id = $1
      ), per_installation AS (
        SELECT i.id,
               max(o.received_at) FILTER (WHERE o.source = 'runtime') AS runtime_at,

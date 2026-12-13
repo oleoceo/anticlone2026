@@ -22,7 +22,7 @@ export async function diagnostic(
      count(*) FILTER (WHERE e.source='runtime')::int AS runtime,
      CASE WHEN i.alert_suppressed THEN 'Pausado na abertura' WHEN a.id IS NULL THEN 'Sem alerta' WHEN a.sent_at IS NOT NULL THEN 'Entregue localmente'
           WHEN a.attempted_at IS NOT NULL THEN 'Sem confirmação'
-          WHEN p.alerts_paused THEN 'Fila pausada' ELSE 'Na fila' END AS delivery
+          WHEN p.alerts_paused OR p.archived THEN 'Fila pausada' ELSE 'Na fila' END AS delivery
    FROM installations ins JOIN projects p ON p.id=ins.project_id JOIN incidents i ON ins.project_id=i.project_id
    LEFT JOIN incident_evidence e ON e.incident_id=i.id AND e.installation_id=ins.id
    LEFT JOIN outbox a ON a.incident_id=i.id AND a.type='initial'
