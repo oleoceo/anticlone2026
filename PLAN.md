@@ -45,6 +45,7 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Origens adicionais exatas no laboratório • #61
 - [X] Caminhos exatos autorizados no laboratório • #63
 - [  ] Domínios próprios em ambiente autorizado
+- [X] Integridade de aliases e versões contra o build • #67
 - [  ] Configuração de endpoints, aliases e distribuição versionada
 - [  ] Notificações externas e gestão de credenciais em ambiente autorizado
 - [  ] Acesso privado por túnel SSH e MFA

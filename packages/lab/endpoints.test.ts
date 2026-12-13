@@ -14,6 +14,8 @@ it("checks only the fixed routes and compares bytes independently", async () => 
   const urls = [4330, 4331].flatMap((port) =>
     [
       "/bootstrap.js",
+      "/assets/bootstrap/v1.0.0.js",
+      "/assets/legacy/v1.0.0.js",
       "/assets/bootstrap/v1.1.0.js",
       "/legacy.js",
       "/assets/legacy/v1.1.0.js",
