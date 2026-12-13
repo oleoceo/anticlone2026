@@ -203,6 +203,14 @@ function Panel({
       end(expiredMessage);
       throw new SessionExpired(expiredMessage);
     }
+    if (path.endsWith("/delete") && !res.ok) {
+      if (res.status === 404) throw new ProjectChanged();
+      if (res.status === 409)
+        throw Error(
+          "Exclusão bloqueada. Verifique a revisão, o vínculo com o laboratório e as entregas pendentes. Recarregue os projetos.",
+        );
+      throw Error("Exclusão não confirmada. Recarregue os projetos.");
+    }
     if (path.includes("/pages/") && path.endsWith("/edit")) {
       if (res.status === 400)
         throw Error("Confira o nome da página. Use até 80 caracteres.");
@@ -354,6 +362,24 @@ function Panel({
       snapshot = project;
     });
     return snapshot;
+  }
+  async function removeProject(id: string, revision: string) {
+    let removed = false;
+    await run(async () => {
+      await storageRequest("/projects/" + id + "/delete", {
+        method: "POST",
+        headers: { ...json, "X-CSRF-Token": report!.csrf },
+        body: JSON.stringify({ revision, confirmId: id }),
+      });
+      setProjects((old) => old.filter((p) => p.id !== id));
+      setSearch("");
+      setPageChange(null);
+      returnId.current = null;
+      setNavVersion((n) => n + 1);
+      removed = true;
+      setMessage("Projeto excluído definitivamente.");
+    });
+    return removed;
   }
   async function restoreProject(id: string, revision: string) {
     let restored = false;
@@ -559,6 +585,7 @@ function Panel({
                   />
                   <QueueHealthPanel busy={busy} request={request} run={run} />
                   <NotificationHistory
+                    key={navVersion}
                     projects={projects}
                     busy={busy}
                     request={request}
@@ -569,6 +596,7 @@ function Panel({
                     busy={busy}
                     prepare={prepareRestore}
                     restore={restoreProject}
+                    remove={removeProject}
                     reload={() => run(reloadProjects)}
                   />
                   <section aria-label="Diagnóstico da cópia">

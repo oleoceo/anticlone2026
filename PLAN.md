@@ -36,7 +36,8 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Invalidar confirmações de arquivo após conflito • #108
 - [X] Dependências de exclusão e histórico • #106
 - [X] Decisão de retenção zero após exclusão definitiva • #106
-- [  ] Exclusão definitiva com confirmação explícita, sem retenção • #135
+- [X] Exclusão de projeto local arquivado com confirmação por UUID • #135
+- [  ] Exclusão de página, isolamento de incidentes compartilhados e verificação de cópias • #135
 - [X] Diagnóstico de inatividade por janela de observação • #65
 - [X] Resumo da inatividade por projeto • #110
 - [X] Histórico de destinos locais por instalação • #112

@@ -222,3 +222,9 @@ Contrato #118 • GET privado /projects/:id/installations/:installation/kit sem 
 - [ ] Ingestao75 em ac/m4-ingestao75 • especificar casos T4 para ocorrências compartilhadas entre páginas, registros sem vínculo e isolamento. Frontend em ac/m4-painel-ux • verificar cópias em memória e no navegador. Revisões somente leitura.
 - [ ] Maestro • separar página e projeto, definir tratamento dos vínculos compartilhados, filas em curso, cópias de segurança e restauração sem reintrodução. Se o expurgo integral e isolado não for garantido, impedir a operação antes da escrita.
 - [ ] T4 com fixtures sintéticas • confirmação por alvo e revisão, cancelamento sem efeito, conflito sem repetição, concorrência, rollback, ausência de dados do alvo e preservação dos demais. Nenhuma exclusão em ambiente real.
+
+#### #135 • Primeira etapa • Projetos arquivados
+- [X] Maestro em ac/m4a-projeto135 • apps/admin/delete-project.ts, server.ts, apps/web/main.tsx e storage.tsx. POST privado /projects/:id/delete com CSRF e {revision, confirmId}. Sucesso 204, entrada inválida 400, ausente 404 e conflito 409. Bloquear projeto ativo, vínculo ao laboratório em execução e referências cruzadas.
+- [X] Ingestao75 em ac/m4-ingestao75 • tests/delete-project.test.ts para isolamento, conflitos e rollback em PG17.
+- [X] Painel75 em ac/m4-painel75 • apps/web/delete-project.tsx para confirmação por UUID, aviso irreversível e cancelamento.
+- [X] Frontend em ac/m4-painel-ux • tests/delete-project-flow.test.ts para teclado, homônimos e envio único em Chromium a 360 px.

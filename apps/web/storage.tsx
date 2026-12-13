@@ -1,3 +1,4 @@
+import { DeleteProject } from "./delete-project.js";
 import { useEffect, useId, useRef, useState } from "react";
 import type { CreatedProject, ListedProject } from "../admin/projects.js";
 
@@ -6,11 +7,13 @@ export function Storage({
   busy,
   prepare,
   restore,
+  remove,
   reload,
 }: {
   projects: ListedProject[];
   busy: boolean;
   prepare: (id: string) => Promise<CreatedProject | null>;
+  remove: (id: string, revision: string) => Promise<boolean>;
   restore: (id: string, revision: string) => Promise<boolean>;
   reload: () => Promise<void>;
 }) {
@@ -20,6 +23,8 @@ export function Storage({
   const [focusTick, setFocusTick] = useState(0);
   const [pending, setPending] = useState<CreatedProject | null>(null);
 
+  const [generation, resetConfirmation] = useState(0);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const archived = projects.filter((project) => project.archived);
   const activePending =
     pending && archived.some((project) => project.id === pending.id)
@@ -73,6 +78,8 @@ export function Storage({
 
   async function handleReload() {
     if (busy) return;
+    resetConfirmation((n) => n + 1);
+    setDeleting(null);
     setPending(null);
     try {
       await reload();
@@ -130,7 +137,7 @@ export function Storage({
                   <p className="warning">Alertas locais pausados</p>
                 )}
               </div>
-              {current ? (
+              {deleting ? null : current ? (
                 <div aria-live="polite">
                   <p>
                     Confirmar restauração de “{current.name}”? O projeto volta à
@@ -177,6 +184,18 @@ export function Storage({
                 >
                   Restaurar projeto
                 </button>
+              )}
+              {!activePending && (!deleting || deleting === project.id) && (
+                <DeleteProject
+                  key={generation}
+                  project={project}
+                  busy={busy}
+                  prepare={prepare}
+                  remove={remove}
+                  description={summaryId}
+                  onPending={setDeleting}
+                  onRemoved={() => requestFocus("heading")}
+                />
               )}
             </article>
           );

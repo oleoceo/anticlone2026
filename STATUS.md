@@ -187,3 +187,7 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [  ] #135 • Implementar e validar a exclusão integral com confirmação explícita. Arquivamento e restauração seguem disponíveis. Nenhuma exclusão executada.
 
 #133 • B17.6 • O T4 em 360 px verifica os três controles por descrição acessível, cancelamento sem POST e restauração de um único UUID com nome e origem iguais. Revisões e incidentes conferidos no PG17. Revisão e nova conferência independente aprovadas. 377 testes locais passaram (181 + 196). Nenhuma exclusão.
+
+#135 • Primeira etapa validada em banco sintético isolado. Exclusão de projeto arquivado em Configurações, Armazenamento. Confirmação por UUID e revisão, sessão privada e CSRF. Bloqueio de laboratório vinculado, dados cruzados, tarefas reservadas e envios incertos. Limpeza transacional dos registros relacionais das 13 tabelas. Não há garantia de eliminação física de WAL, backups ou cópias externas nesta etapa.
+- [X] Correções após lint e revisão • rota de arquivo preservada, confirmação invalidada ao recarregar e transação abortada diante de disputa com worker. Reavaliações independentes aprovadas. 380 testes locais (181 + 199), PG17 e Chromium em 360 px. Sem exclusão de dados do proprietário.
+- [  ] Página, incidentes compartilhados, outras sessões abertas e política operacional de backup e recuperação seguem em #135.
