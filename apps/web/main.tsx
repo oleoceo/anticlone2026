@@ -1,3 +1,4 @@
+import { Storage } from "./storage.js";
 import type { IncidentFilterValues } from "./incident-filters.js";
 import { NotificationHistory } from "./notification-history.js";
 import { PrimaryNav, type Area } from "./primary-nav.js";
@@ -43,6 +44,7 @@ const json = { "Content-Type": "application/json" };
 function projectOrder(a: Project, b: Project) {
   return a.name.localeCompare(b.name, "pt-BR") || a.id.localeCompare(b.id);
 }
+class ProjectChanged extends Error {}
 class SessionExpired extends Error {}
 function Admin() {
   const [report, setReport] = useState<Report | null>(null);
@@ -168,8 +170,12 @@ function Admin() {
       throw Error(
         "A distribuição mudou em outra sessão. Recarregue as versões antes de salvar.",
       );
+    if (res.status === 404 && /^\/projects\/[^/]+(?:\/archive)?$/.test(path))
+      throw new ProjectChanged("Projeto indisponível. Atualize a lista.");
     if (res.status === 409 && path.endsWith("/archive"))
-      throw Error("O projeto mudou. Reabra os detalhes antes de continuar.");
+      throw new ProjectChanged(
+        "O projeto mudou. Reabra os detalhes antes de continuar.",
+      );
     if (res.status === 409 && path.endsWith("/edit")) throw new EditConflict();
     if (res.status === 409)
       throw Error(
@@ -237,6 +243,64 @@ function Admin() {
       setBusy(false);
     }
   }
+  async function reloadProjects() {
+    const list: ListedProject[] = await request("/projects");
+    setProjects(list.sort(projectOrder));
+    setStale(false);
+  }
+  async function refreshArchive(reason: string) {
+    try {
+      await reloadProjects();
+    } catch (error) {
+      if (error instanceof SessionExpired) throw error;
+      setStale(true);
+      throw Error(
+        reason + " A lista pode estar desatualizada. Recarregue os projetos.",
+      );
+    }
+    throw Error(reason + " A lista foi atualizada.");
+  }
+  async function storageRequest(path: string, options?: RequestInit) {
+    try {
+      return await request(path, options);
+    } catch (error) {
+      if (error instanceof ProjectChanged) {
+        return refreshArchive("O projeto mudou ou ficou indisponível.");
+      }
+      throw error;
+    }
+  }
+  async function prepareRestore(id: string): Promise<CreatedProject | null> {
+    let snapshot: CreatedProject | null = null;
+    await run(async () => {
+      const project: CreatedProject = await storageRequest("/projects/" + id);
+      if (project.id !== id)
+        throw Error("Projeto divergente. Recarregue a lista.");
+      if (!project.archived) {
+        return refreshArchive("O projeto já está ativo.");
+      }
+      snapshot = project;
+    });
+    return snapshot;
+  }
+  async function restoreProject(id: string, revision: string) {
+    let restored = false;
+    await run(async () => {
+      await storageRequest("/projects/" + id + "/archive", {
+        method: "POST",
+        headers: { ...json, "X-CSRF-Token": report!.csrf },
+        body: JSON.stringify({ revision, archived: false }),
+      });
+      restored = true;
+      setProjects((old) =>
+        old
+          .map((p) => (p.id === id ? { ...p, archived: false } : p))
+          .sort(projectOrder),
+      );
+      setMessage("Projeto restaurado.");
+    });
+    return restored;
+  }
   async function load() {
     const response = await fetch("/report");
     if (response.status === 401) {
@@ -245,8 +309,7 @@ function Admin() {
     }
     if (!response.ok) throw Error("Serviço indisponível");
     const data = await response.json();
-    setProjects((await request("/projects")).sort(projectOrder));
-    setStale(false);
+    await reloadProjects();
     setReport(data);
     return true;
   }
@@ -392,32 +455,41 @@ function Admin() {
                     request={request}
                     run={run}
                   />
-                  <h2>Diagnóstico da cópia</h2>
-                  <p>Dados sintéticos do laboratório inicial</p>
-                  <EndpointPanel
+                  <Storage
+                    projects={projects}
                     busy={busy}
-                    run={run}
-                    inspect={() =>
-                      request("/lab/endpoints", {
-                        method: "POST",
-                        headers: { "X-CSRF-Token": report.csrf },
-                      })
-                    }
+                    prepare={prepareRestore}
+                    restore={restoreProject}
+                    reload={() => run(reloadProjects)}
                   />
-                  {report.data.sources.map((s) => (
-                    <article key={s.source}>
-                      {s.source} · v{s.version} · {s.total} registros
-                    </article>
-                  ))}
-                  {report.data.incidents.length === 0 && (
-                    <p>Nenhum incidente registrado.</p>
-                  )}
-                  {report.data.incidents.map((i) => (
-                    <article key={i.id}>
-                      {i.delivery}
-                      <code>{i.id}</code>
-                    </article>
-                  ))}
+                  <section aria-label="Diagnóstico da cópia">
+                    <h2>Diagnóstico da cópia</h2>
+                    <p>Dados sintéticos do laboratório inicial</p>
+                    <EndpointPanel
+                      busy={busy}
+                      run={run}
+                      inspect={() =>
+                        request("/lab/endpoints", {
+                          method: "POST",
+                          headers: { "X-CSRF-Token": report.csrf },
+                        })
+                      }
+                    />
+                    {report.data.sources.map((s) => (
+                      <article key={s.source}>
+                        {s.source} · v{s.version} · {s.total} registros
+                      </article>
+                    ))}
+                    {report.data.incidents.length === 0 && (
+                      <p>Nenhum incidente registrado.</p>
+                    )}
+                    {report.data.incidents.map((i) => (
+                      <article key={i.id}>
+                        {i.delivery}
+                        <code>{i.id}</code>
+                      </article>
+                    ))}
+                  </section>
                 </>
               ) : area === "dashboard" ? (
                 <>

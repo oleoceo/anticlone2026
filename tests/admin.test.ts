@@ -35,7 +35,12 @@ test("T4 • listener separado, origem, login, CSRF e revogação", async () => 
     await page
       .getByRole("heading", { name: "Diagnóstico da cópia" })
       .waitFor({ timeout: 4000 });
-    expect(await page.locator("article").textContent()).toContain("legacy");
+    expect(
+      await page
+        .getByRole("region", { name: "Diagnóstico da cópia" })
+        .getByRole("article")
+        .textContent(),
+    ).toContain("legacy");
     const [cookie] = await page.context().cookies();
     expect(cookie).toMatchObject({
       httpOnly: true,

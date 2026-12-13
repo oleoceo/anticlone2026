@@ -130,3 +130,14 @@ Cada ID é branch ac/<id> e unidade de rastreio em issue, PR, commit, teste e re
 - [X] Painel75 • ac/m4-painel75 • apps/web/opening-trend.tsx e opening-trend.css. Gráfico acessível e tabela de dados em 360 px.
 - [X] Frontend • ac/m4-painel-ux • tests/overview-trend-flow.test.ts. Dashboard, período personalizado e largura.
 - [X] Maestro • ac/m4a-trend102 • consulta e integração usando as mesmas aberturas do resumo.
+
+### #105 • B17.6 • Armazenamento
+- [X] Ingestao75 • ac/m4-ingestao75 • revisão do contrato de restauração e conflito, somente leitura.
+- [X] Frontend • ac/m4-painel-ux • tests/storage-flow.test.ts. Arquivado, confirmação, conflito e foco a 360 px.
+- [X] Painel75 • ac/m4-painel75 • apps/web/storage.tsx. Lista, confirmação e atualização em Configurações.
+- [X] Maestro • ac/m4a-storage105 • integração privada com revisão, CSRF e recarga. Exclusão definitiva em tarefa separada.
+
+### #106 • B6.5 e B17.6 • Revisão das dependências de exclusão
+- [X] Ingestao75 • mapa de vínculos PostgreSQL e concorrência em leitura.
+- [X] Frontend • revisão de confirmação, estado e acessibilidade em leitura.
+- [X] Maestro • consolidar critérios, impacto no histórico e decisões de produto. Nenhuma exclusão nesta tarefa.

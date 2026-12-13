@@ -30,6 +30,8 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Pesquisa e filtros de projetos • #36
 - [X] Pausa e reativação de alertas locais por projeto • #38
 - [X] Arquivamento e restauração de projetos • #41
+- [X] Armazenamento e restauração em Configurações • #105
+- [X] Dependências de exclusão e histórico • #106
 - [  ] Exclusão definitiva com confirmação explícita
 - [X] Diagnóstico de inatividade por janela de observação • #65
 - [X] Catálogo manual de páginas originais do laboratório • #43

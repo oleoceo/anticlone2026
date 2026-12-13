@@ -115,3 +115,7 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 
 #102 • Revisão independente da agregação e três testes focados de PostgreSQL aprovados, incluindo o intervalo de 0001 a 9999. A escala do gráfico é proporcional ao pico. Intervalos sem abertura têm altura zero.
 #102 • scripts/check.sh aprovado com 181 unitários e 166 testes integrados, incluindo 360 px com a tabela aberta e fechada e a data de 29/02 sem aberturas.
+
+#102 integrada pelo PR #104 em 77b3688 com CI aprovada. #105 em integração sobre o mesmo contrato privado de arquivamento. A revisão motivou aviso explícito se a atualização da lista falhar após conflito.
+#106 • Levantamento concluído, decisão de retenção pendente. Nenhuma exclusão implementada ou executada. #105 passou no T4 de restauração. O teste administrativo passou a buscar o cartão apenas na região Diagnóstico da cópia após encontrar também cartões de arquivo.
+#105 • 348 testes locais aprovados, incluindo cancelamento, projeto já ativo, conflito de revisão, recarga, nova confirmação e foco após restauração em Chromium.
