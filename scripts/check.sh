@@ -35,6 +35,7 @@ INSERT INTO installations VALUES ('20000000-0000-4000-8000-000000000000','100000
 SQL
 for pass in 1 2; do
   docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/005.sql
+  docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/006.sql
 done
 docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
 DO $$
@@ -42,6 +43,14 @@ BEGIN
  IF NOT EXISTS (SELECT FROM installations WHERE id='20000000-0000-4000-8000-000000000000' AND project_id='10000000-0000-4000-8000-000000000000' AND request_id IS NULL AND name IS NULL) THEN
    RAISE EXCEPTION 'Instalação M4A perdida';
  END IF;
+ IF NOT EXISTS (SELECT FROM projects WHERE id='10000000-0000-4000-8000-000000000000' AND description IS NULL) THEN
+   RAISE EXCEPTION 'Projeto anterior alterado';
+ END IF;
+ BEGIN
+   UPDATE projects SET description=repeat('x',501) WHERE id='10000000-0000-4000-8000-000000000000';
+   RAISE EXCEPTION 'Descrição inválida aceita';
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
 END $$;
 SQL
 port=$(docker port "$id" 5432/tcp | cut -d: -f2)

@@ -81,6 +81,7 @@ code {
   font-weight: 400;
 }
 button,
+textarea,
 input {
   background: #10192b;
   border: 1px solid #637994;
@@ -113,11 +114,13 @@ button.primary:hover {
   outline: 3px solid #ffca75;
   outline-offset: 3px;
 }
+textarea,
 input,
 .login button,
 .project {
   width: 100%;
 }
+textarea,
 input {
   margin: 7px 0 18px;
 }
@@ -265,4 +268,10 @@ b {
   color: #b9cae1;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
+}
+textarea {
+  resize: vertical;
+}
+.description {
+  white-space: pre-wrap;
 }

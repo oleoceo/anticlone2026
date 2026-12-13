@@ -223,7 +223,7 @@ export async function startAdmin(
         return result;
       },
     );
-    privateApi.post("/projects", async (req, reply) => {
+    privateApi.post("/projects", { bodyLimit: 8192 }, async (req, reply) => {
       try {
         const project = await createProject(db, req.body);
         return reply.code(201).send(project);

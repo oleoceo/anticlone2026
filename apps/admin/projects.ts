@@ -5,6 +5,7 @@ export type Project = {
   name: string;
   originalOrigin: string;
 };
+export type CreatedProject = Project & { description: string | null };
 
 export async function listProjects(db: Pool): Promise<Project[]> {
   const result = await db.query<Project>(
@@ -16,12 +17,14 @@ export async function listProjects(db: Pool): Promise<Project[]> {
 export async function createProject(
   db: Pool,
   input: unknown,
-): Promise<Project> {
+): Promise<CreatedProject> {
   if (
     !input ||
     typeof input !== "object" ||
     Array.isArray(input) ||
-    Object.keys(input).length !== 2 ||
+    Object.keys(input).some(
+      (k) => !["name", "originalOrigin", "description"].includes(k),
+    ) ||
     !Object.hasOwn(input, "name") ||
     !Object.hasOwn(input, "originalOrigin") ||
     !("name" in input) ||
@@ -31,6 +34,15 @@ export async function createProject(
   }
 
   const { name: rawName, originalOrigin } = input;
+  const rawDescription =
+    Object.hasOwn(input, "description") && "description" in input
+      ? input.description
+      : "";
+  if (typeof rawDescription !== "string" || rawDescription.includes("\0"))
+    throw new TypeError("Descrição inválida");
+  const description = rawDescription.trim() || null;
+  if (description && [...description].length > 500)
+    throw new TypeError("Descrição inválida");
   const name = typeof rawName === "string" ? rawName.trim() : "";
   if (!name || [...name].length > 80 || name.includes("\0")) {
     throw new TypeError("Nome inválido");
@@ -45,11 +57,11 @@ export async function createProject(
     throw new TypeError("Origem inválida");
   }
 
-  const result = await db.query<Project>(
-    `INSERT INTO public.projects (id, name, original_origin)
-     VALUES (gen_random_uuid(), $1, $2)
-     RETURNING id, name, original_origin AS "originalOrigin"`,
-    [name, originalOrigin],
+  const result = await db.query<CreatedProject>(
+    `INSERT INTO public.projects (id, name, original_origin, description)
+     VALUES (gen_random_uuid(), $1, $2, $3)
+     RETURNING id, name, description, original_origin AS "originalOrigin"`,
+    [name, originalOrigin, description],
   );
   return result.rows[0];
 }
