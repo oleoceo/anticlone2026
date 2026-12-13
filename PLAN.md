@@ -18,6 +18,7 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 ## Etapas de M4A
 
 - [X] Sessão local, CSRF, revogação e diagnóstico • #8
+- [X] Expiração automática do painel e descarte de respostas antigas • #124
 - [X] Cadastro e detalhes de projetos e instalações • #11–12 e #17–18
 - [X] Incidentes, evidências e resumo por projeto • #14–15
 - [X] Verificação de endpoints e aliases fixos • #20
@@ -40,6 +41,7 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Saúde das filas de tarefas e notificações • #114
 - [X] Contextos retidos sem exposição da origem bruta • #116
 - [X] Kit manual do laboratório ativo • #118
+- [X] Disponibilidade do kit por vínculo e arquivo • #126
 - [X] Isolamento dos kits de dois laboratórios simultâneos • #120
 - [X] Catálogo manual de páginas originais do laboratório • #43
 - [X] Caminho sintético nas evidências • #45

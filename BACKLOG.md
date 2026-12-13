@@ -199,3 +199,8 @@ Contrato #118 • GET privado /projects/:id/installations/:installation/kit sem 
 - Ingestao75 ac/m4-ingestao75 • apenas tests/report-expiry.test.ts T4 HTTP de prazo restante, não renovação, expiração e revogação durante relatório pendente, relógio injetado.
 - Frontend ac/m4-painel-ux • apenas tests/idle-session-flow.test.ts T4 Chromium com page.clock e relógio injetado. Conferir expiração sem clique, login limpo e descarte de resposta antiga de projeto retida até novo login.
 - Painel75 ac/m4-painel75 • revisar acessibilidade da expiração e foco no login, leitura apenas.
+
+### #126 • B9 • Explicar disponibilidade do kit
+- Painel75 ac/m4-painel75 • apenas apps/web/installation-link.tsx, componente InstallationLink({linked,archived}) booleanos. Se !linked, explicar “Instalação sem vínculo com o laboratório ativo.” e ausência do kit. Se linked e archived, “Kit indisponível enquanto o projeto estiver arquivado.” Se ativo e vinculado retornar null. Sem CSS global.
+- Frontend ac/m4-painel-ux • apenas tests/installation-link-flow.test.ts. T4 360 px, confirmar kit ativo no laboratório, criar instalação irmã, aviso e ausência do botão nela, arquivar e verificar aviso do vínculo arquivado. Conferir largura.
+- Maestro ac/m4a-vinculo126 • integrar em installations.tsx e validar T4 em PG17 e Chromium.

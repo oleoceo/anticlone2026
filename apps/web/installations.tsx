@@ -1,3 +1,4 @@
+import { InstallationLink } from "./installation-link.js";
 import { InstallationKitPanel } from "./installation-kit.js";
 import { InstallationContexts } from "./installation-contexts.js";
 import { ProjectActivitySummary } from "./project-activity.js";
@@ -144,6 +145,10 @@ export function Installations({
         <article key={i.id}>
           <strong>{i.name || "Instalação sem nome"}</strong>
           <code>{i.id}</code>
+          <InstallationLink
+            linked={labInstallation === i.id}
+            archived={project.archived}
+          />
           <InstallationCoverage runtimeAt={i.runtimeAt} legacyAt={i.legacyAt} />
           <p>
             Runtime {i.runtime} · Legacy {i.legacy}
