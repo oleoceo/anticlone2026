@@ -284,3 +284,5 @@ Contrato #118 • GET privado /projects/:id/installations/:installation/kit sem 
 
 - Maestro em Politicas153, ac/m4c-politicas153. packages/policies/evaluate.ts e evaluate.test.ts. Dependências #146, #149, #151, #154.
 - Frontend revisa somente leitura. T5 cobre original, escopo, autorização, pausas, prazo, destino, sessão e percentuais independentes. A execução no navegador e a persistência das políticas seguem pendentes.
+
+- Continuação #153 no andar Politicas153, branch ac/m4c-vinculo153. Maestro integra apps/lab/incident-session.ts e compartilha o cálculo do hash de apps/public/session-links.ts. Frontend revisa a leitura. T5 em tests/incident-session.test.ts com ingestão HTTP, worker e PostgreSQL.

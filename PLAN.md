@@ -110,3 +110,5 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 
 - [X] #153 • Avaliador puro e testes de elegibilidade.
 - [ ] #153 • Integrar configuração versionada, leitura de vínculo ativo, avaliação e confirmação no laboratório.
+
+- [X] #153 • Consulta interna de sessão por ocorrência, instalação e rota. A integração com as políticas permanece pendente.
