@@ -64,3 +64,6 @@ Uma configuração tem oito valores obrigatórios. Página e conversão têm per
 
 ### #149 • Persistência independente por projeto
 A matriz inicial é toda zero, inclusive nos projetos existentes. Guardamos os oito valores com a linha do projeto para compartilhar arquivo, exclusão e bloqueio transacional. O controle de versão é próprio para evitar conflitos com alterações de nome. Alterações de percentuais não ativam proteção. Recarregar descarta o rascunho após aviso. Um conflito mantém o rascunho visível e bloqueado até a leitura da versão atual.
+
+### #151 • Seleção percentual estável
+Para testes determinísticos, calcular um bucket uniforme de 0–99 por hash de projeto, instalação, origem, sessão autorizada, ação e categoria. A porcentagem inclui buckets abaixo do limiar. Alterar o percentual preserva a posição do mesmo escopo e produz inclusão monotônica. Percentuais diferentes para página e conversão não compartilham amostra. Ausência de medição ou vínculo não produz seleção. Esta saída não demonstra elegibilidade, autorização nem mitigação e não aciona políticas.
