@@ -37,7 +37,7 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Descoberta de páginas no original • #46
 - [X] Comparação por evidência com o catálogo atual • #49
 - [X] Resumo de todas as rotas do incidente • #51
-- [  ] Atribuição histórica a páginas
+- [X] Correspondência de página ao processar a evidência • #59
 - [X] Pesquisa e filtros de páginas • #53
 - [X] Edição de nome de página • #55
 - [X] Arquivo reversível de páginas • #57

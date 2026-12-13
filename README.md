@@ -127,3 +127,7 @@ Se outra sessão alterar a página, selecione **Atualizar páginas** para compar
 ### Arquivar uma página
 
 A migração 013 habilita **Arquivar página** e **Restaurar página**. As duas ações pedem confirmação. O filtro **Arquivadas** mostra as páginas nesse estado. A lista completa continua incluindo o arquivo. Arquivar suspende a edição da página e a atualização das datas de descoberta, preservando nome, caminho e evidências. A coleta de incidentes continua. Para restaurar uma página de um projeto arquivado, restaure o projeto primeiro.
+
+### Histórico do catálogo
+
+A partir da migração 014 e da atualização do worker, cada nova evidência com rota válida informa se o projeto já tinha aquela página no processamento. O painel distingue página manual, original servido, arquivo e caminho sem correspondência. O horário corresponde ao processamento da evidência. Não é a hora da visita. O registro histórico expira junto com a evidência. O cadastro posterior só altera a seção **Catálogo atual**.

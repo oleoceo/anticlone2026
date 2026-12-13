@@ -205,6 +205,35 @@ export function ProjectActivity({
                 </small>
                 <code>{e.origin ?? "Origem indisponível"}</code>
                 <p>Caminho informado · {e.pagePath ?? "Não informado"}</p>
+                {e.pagePath &&
+                  (e.atProcessing ? (
+                    <div>
+                      <small>
+                        Ao processar · {time(e.atProcessing.checkedAt)}
+                      </small>
+                      {e.atProcessing.page ? (
+                        <>
+                          <p>
+                            {e.atProcessing.page.served
+                              ? "Original já servido"
+                              : "Cadastro manual na ocasião"}{" "}
+                            ·{" "}
+                            {e.atProcessing.page.archived
+                              ? "Arquivada"
+                              : "Ativa"}
+                          </p>
+                          <code>
+                            Página na ocasião · {e.atProcessing.page.id}
+                          </code>
+                        </>
+                      ) : (
+                        <p>Sem página correspondente na ocasião</p>
+                      )}
+                    </div>
+                  ) : (
+                    <p>Sem registro histórico do catálogo</p>
+                  ))}
+                {e.pagePath && <small>Catálogo atual</small>}
                 {e.catalogPage ? (
                   <div>
                     <p>

@@ -22,6 +22,10 @@ type Evidence = {
   origin: string | null;
   pagePath: "/" | "/vendas" | null;
   catalogPage: { id: string; archived: boolean; served: boolean } | null;
+  atProcessing: {
+    checkedAt: string;
+    page: { id: string; archived: boolean; served: boolean } | null;
+  } | null;
   observedAt: string | null;
   receivedAt: string;
 };
@@ -91,7 +95,7 @@ export async function incidentDetails(
      CROSS JOIN LATERAL (${summary} AND i.id=$2) s
      CROSS JOIN LATERAL (
        WITH validated AS (
-         SELECT e.installation_id, e.source, e.event_id, o.received_at,
+         SELECT e.installation_id, e.source, e.event_id, o.received_at,e.page_checked_at,e.page_id,e.page_archived,e.page_served,
                 o.payload->>'artifactVersion' AS version,
                 o.payload->>'observedAt' AS observed_at,
                 o.payload->>'pagePath' AS path,
@@ -126,6 +130,12 @@ export async function incidentDetails(
            'artifactVersion', e.version,
            'origin', e.origin,
            'pagePath', e.page_path,
+           'atProcessing', CASE WHEN e.page_path IS NOT NULL AND e.page_checked_at IS NOT NULL THEN
+             json_build_object('checkedAt', to_char(e.page_checked_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+               'page',CASE WHEN e.page_id IS NOT NULL THEN
+                 json_build_object('id',e.page_id,'archived',e.page_archived,'served',e.page_served)
+               END)
+           END,
            'catalogPage', CASE WHEN page.id IS NOT NULL THEN
              json_build_object('id', page.id, 'archived',page.archived, 'served', page.first_served_at IS NOT NULL)
            END,
