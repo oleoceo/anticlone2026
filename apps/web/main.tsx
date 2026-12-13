@@ -49,16 +49,23 @@ class ProjectChanged extends Error {}
 class SessionExpired extends Error {}
 const expiredMessage = "Sessão expirada. Entre novamente.";
 function Admin() {
-  const [session, setSession] = useState({ generation: 0, notice: "" });
+  const [session, setSession] = useState({
+    generation: 0,
+    notice: "",
+    refresh: false,
+    settings: false,
+  });
   return (
     <Panel
       key={session.generation}
-      initial={session.generation === 0}
+      initial={session.generation === 0 || session.refresh}
+      refreshing={session.refresh}
+      settings={session.settings}
       notice={session.notice}
-      reset={(notice) =>
+      reset={(notice, refresh = false, settings = false) =>
         setSession((current) =>
           current.generation === session.generation
-            ? { generation: current.generation + 1, notice }
+            ? { generation: current.generation + 1, notice, refresh, settings }
             : current,
         )
       }
@@ -68,12 +75,16 @@ function Admin() {
 
 function Panel({
   initial,
+  refreshing,
+  settings,
   notice,
   reset,
 }: {
   initial: boolean;
+  refreshing: boolean;
+  settings: boolean;
   notice: string;
-  reset: (message: string) => void;
+  reset: (message: string, refresh?: boolean, settings?: boolean) => void;
 }) {
   const keyField = useRef<HTMLInputElement>(null);
   const controller = useRef(new AbortController());
@@ -127,7 +138,49 @@ function Panel({
     project?: string;
   } | null>(null);
   const [navVersion, setNavVersion] = useState(0);
-  const [area, setArea] = useState<Area>("dashboard");
+  const [area, setArea] = useState<Area>(settings ? "settings" : "dashboard");
+  const changes = useRef<BroadcastChannel | null>(null);
+  const deletion = useRef<"idle" | "sending" | "refresh">("idle");
+  const restoring = useRef(settings);
+  useEffect(() => {
+    if (!report && !busy) return;
+    function invalidate() {
+      if (controller.current.signal.aborted) return;
+      checkDeadline();
+      if (controller.current.signal.aborted) return;
+      // A exclusão em curso precisa comunicar seu resultado antes da remontagem.
+      if (deletion.current !== "idle") {
+        deletion.current = "refresh";
+        return;
+      }
+      controller.current.abort();
+      reset("", true, area === "settings");
+    }
+    function resume(event: PageTransitionEvent) {
+      if (event.persisted) invalidate();
+    }
+    window.addEventListener("pageshow", resume);
+    const channel =
+      typeof BroadcastChannel !== "undefined"
+        ? new BroadcastChannel("anticlone-admin")
+        : null;
+    changes.current = channel;
+    if (channel)
+      channel.onmessage = (event) => {
+        if (event.data === "projects-changed") invalidate();
+      };
+    return () => {
+      window.removeEventListener("pageshow", resume);
+      channel?.close();
+      changes.current = null;
+    };
+  }, [area, report, !!report || busy]);
+  useEffect(() => {
+    if (restoring.current && !busy && report) {
+      restoring.current = false;
+      document.getElementById("storage-heading")?.focus();
+    }
+  }, [report, busy]);
   const returnId = useRef<string | null>(null);
   useEffect(() => {
     if (!busy && !selected && area === "projects" && returnId.current) {
@@ -363,7 +416,12 @@ function Panel({
     });
     return snapshot;
   }
+  function refreshQueued() {
+    return deletion.current === "refresh";
+  }
   async function removeProject(id: string, revision: string) {
+    if (deletion.current !== "idle") return false;
+    deletion.current = "sending";
     let removed = false;
     await run(async () => {
       await storageRequest("/projects/" + id + "/delete", {
@@ -377,8 +435,14 @@ function Panel({
       returnId.current = null;
       setNavVersion((n) => n + 1);
       removed = true;
+      changes.current?.postMessage("projects-changed");
       setMessage("Projeto excluído definitivamente.");
     });
+    if (refreshQueued() && !controller.current.signal.aborted) {
+      controller.current.abort();
+      reset("", true, true);
+    }
+    deletion.current = "idle";
     return removed;
   }
   async function restoreProject(id: string, revision: string) {
@@ -407,7 +471,7 @@ function Panel({
     });
     ensureActive();
     if (response.status === 401) {
-      if (report) end(expiredMessage);
+      if (report || refreshing) end(expiredMessage);
       return false;
     }
     if (!response.ok) throw Error("Serviço indisponível");

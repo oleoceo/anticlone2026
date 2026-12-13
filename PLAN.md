@@ -37,6 +37,7 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Dependências de exclusão e histórico • #106
 - [X] Decisão de retenção zero após exclusão definitiva • #106
 - [X] Exclusão de projeto local arquivado com confirmação por UUID • #135
+- [X] Invalidar abas conectadas da mesma origem após exclusão de projeto • #135
 - [  ] Exclusão de página, isolamento de incidentes compartilhados e verificação de cópias • #135
 - [X] Diagnóstico de inatividade por janela de observação • #65
 - [X] Resumo da inatividade por projeto • #110

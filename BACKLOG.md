@@ -228,3 +228,6 @@ Contrato #118 • GET privado /projects/:id/installations/:installation/kit sem 
 - [X] Ingestao75 em ac/m4-ingestao75 • tests/delete-project.test.ts para isolamento, conflitos e rollback em PG17.
 - [X] Painel75 em ac/m4-painel75 • apps/web/delete-project.tsx para confirmação por UUID, aviso irreversível e cancelamento.
 - [X] Frontend em ac/m4-painel-ux • tests/delete-project-flow.test.ts para teclado, homônimos e envio único em Chromium a 360 px.
+
+#### #135 • Abas da mesma origem
+- [X] Frontend em ac/m4-painel-ux • tests/delete-project-tabs.test.ts. Maestro em ac/m4a-abas135 • main.tsx e storage.tsx. Ingestao75 revisou sessão e concorrência. Testado no Chromium com duas abas, confirmações concorrentes, retomada e 401.
