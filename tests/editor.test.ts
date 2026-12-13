@@ -204,6 +204,37 @@ test("T4 • edição privada, rascunho concorrente e parâmetros comerciais", a
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    const search = catalog.getByLabel("Buscar páginas");
+    const filter = catalog.getByLabel("Filtrar páginas");
+    const clear = button("Limpar filtros de páginas");
+    const articles = catalog.getByRole("article");
+    await search.fill("  /OFERTA ");
+    await filter.selectOption("manual");
+    await db.query(
+      "INSERT INTO pages(project_id,path,first_served_at,last_served_at) VALUES ($1,'/inicio',now(),now())",
+      [id],
+    );
+    await button("Atualizar páginas").click();
+    await catalog.getByText("Páginas exibidas · 1 de 2").waitFor();
+    expect(await search.inputValue()).toBe("  /OFERTA ");
+    expect(await filter.inputValue()).toBe("manual");
+    await articles.getByText(entry.id).waitFor();
+    await filter.selectOption("served");
+    await catalog.getByText("Páginas exibidas · 0 de 2").waitFor();
+    await catalog.getByText(/Nenhuma página encontrada/).waitFor();
+    expect(await catalog.getByText("Nenhuma página cadastrada.").count()).toBe(
+      0,
+    );
+    expect(await articles.count()).toBe(0);
+    await search.fill(before.originalOrigin + "/inicio");
+    await articles.getByText("Servida pelo original").waitFor();
+    await clear.click();
+    expect(await search.inputValue()).toBe("");
+    expect(await filter.inputValue()).toBe("all");
+    expect(await articles.count()).toBe(2);
+    await filter.selectOption("manual");
+    expect(await articles.count()).toBe(1);
+    await articles.getByText(entry.id).waitFor();
     const archive = project + "/archive";
     const current = await read();
     const change = { archived: true, revision: current.revision };
@@ -223,6 +254,19 @@ test("T4 • edição privada, rascunho concorrente e parâmetros comerciais", a
     await button("Ver páginas").click();
     await catalog.getByText(entry.id).waitFor();
     expect(await field.count()).toBe(0);
+    expect(await filter.inputValue()).toBe("all");
+    await search.fill(entry.id.toUpperCase());
+    expect(await articles.count()).toBe(1);
+    await articles.getByText(entry.id).waitFor();
+    await clear.click();
+    await filter.selectOption("served");
+    expect(await articles.count()).toBe(1);
+    await articles.getByText("/inicio", { exact: true }).waitFor();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
     expect(
       (
         await request.post(pages, { headers, data: { path: "/nova" } })
