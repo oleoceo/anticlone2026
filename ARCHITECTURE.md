@@ -26,3 +26,7 @@ O esquema executável em packages/contracts/index.ts cobre a ingestão mínima. 
 ## Extensão local de observações • #45
 
 O contrato v1 aceita `pagePath` opcional exclusivamente nas observações HTTP de loopback do artefato 1.1.0 com porta explícita e origem canônica. O laboratório verifica que serviu a combinação de origem e rota. A lista fechada contém `/` e `/vendas`. Não enviar query ou fragmento. O dado é declarado pelo navegador e não comprova a execução de uma visita individual. Servidores sem autorização de laboratório recusam o campo. O quarto argumento optativo habilita o envio nas instalações novas. Preservar os artefatos anteriores em releases/browser e os respectivos hashes em scripts/compat.mjs.
+
+## Descoberta local • #46
+
+Apenas o servidor original registra respostas GET 200 das duas rotas sintéticas no catálogo após conferir Host, instalação, origem e projeto ativo. A gravação após a resposta não bloqueia a página. Os horários extremos são preservados mesmo se houver inversão na ordem das gravações. O registro é de melhor esforço e não representa usuário ou sessão. Não há descoberta por observação recebida da API.

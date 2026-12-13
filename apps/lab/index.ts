@@ -1,3 +1,4 @@
+import { recordServedPage } from "./discovery.js";
 import { localReceipt, sendLocal } from "./smtp.js";
 import { version } from "./endpoints.js";
 import { diagnostic, diagnosticPanel } from "./diagnostic.js";
@@ -52,6 +53,23 @@ export async function lab(db: Pool, fixed = false) {
         site.get(asset, async (_, reply) =>
           reply.type("text/javascript").send(code),
         );
+    }
+    if (i === 0) {
+      site.addHook("onResponse", async (req, reply) => {
+        const path = req.routeOptions.url;
+        if (
+          req.method !== "GET" ||
+          reply.statusCode !== 200 ||
+          (path !== "/" && path !== "/vendas") ||
+          "http://" + req.headers.host !== urls[0]
+        )
+          return;
+        try {
+          await recordServedPage(db, id, urls[0], path);
+        } catch {
+          console.warn("Falha ao registrar página do laboratório");
+        }
+      });
     }
     site.get("/checkout", async () => "Checkout de teste");
     for (const path of ["/", "/vendas"])
