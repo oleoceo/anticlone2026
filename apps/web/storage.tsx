@@ -94,7 +94,7 @@ export function Storage({
   return (
     <section className="activity" aria-label="Armazenamento">
       <div className="row">
-        <h2 ref={headingRef} tabIndex={-1}>
+        <h2 id="storage-heading" ref={headingRef} tabIndex={-1}>
           Armazenamento
         </h2>
         <button
