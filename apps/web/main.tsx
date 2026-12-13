@@ -1,3 +1,4 @@
+import { Installations } from "./installations.js";
 import { ProjectActivity } from "./activity.js";
 import { useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
@@ -40,6 +41,12 @@ function Admin() {
           : "Sessão expirada. Entre novamente.",
       );
     }
+    if (res.status === 409)
+      throw Error(
+        "A solicitação já foi registrada com outro nome. Atualize o projeto.",
+      );
+    if (res.status === 400 && path.endsWith("/installations"))
+      throw Error("Confira o nome da instalação e tente novamente.");
     if (res.status === 400)
       throw Error(
         "Informe um nome de 1 a 80 caracteres e uma origem local válida, sem caminho ou barra final.",
@@ -248,15 +255,49 @@ function Admin() {
                   run={run}
                   request={request}
                 />
-                <h2>Instalações</h2>
-                {selected.installations.length === 0 && (
-                  <p>Nenhuma instalação vinculada.</p>
-                )}
-                {selected.installations.map((i) => (
-                  <article key={i.id}>
-                    <code>{i.id}</code>Runtime {i.runtime} · Legacy {i.legacy}
-                  </article>
-                ))}
+                <Installations
+                  key={"inst-" + selected.id}
+                  project={selected}
+                  csrf={report.csrf}
+                  busy={busy}
+                  request={request}
+                  run={run}
+                  onVerify={(id, rows) =>
+                    setSelected({
+                      ...selected,
+                      installations: selected.installations.map((item) =>
+                        item.id !== id
+                          ? item
+                          : {
+                              ...item,
+                              runtime:
+                                rows.find((r) => r.source === "runtime")
+                                  ?.total ?? 0,
+                              legacy:
+                                rows.find((r) => r.source === "legacy")
+                                  ?.total ?? 0,
+                            },
+                      ),
+                    })
+                  }
+                  onCreate={(entry) => {
+                    setSelected({
+                      ...selected,
+                      installations: [
+                        {
+                          id: entry.id,
+                          name: entry.name,
+                          runtime: 0,
+                          legacy: 0,
+                        },
+                        ...selected.installations.filter(
+                          (i) => i.id !== entry.id,
+                        ),
+                      ],
+                    });
+                    setMessage("Instalação cadastrada.");
+                  }}
+                />
               </>
             ) : (
               <>

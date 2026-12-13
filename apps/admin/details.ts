@@ -4,7 +4,12 @@ export type ProjectDetails = {
   id: string;
   name: string;
   originalOrigin: string;
-  installations: Array<{ id: string; runtime: number; legacy: number }>;
+  installations: Array<{
+    id: string;
+    name: string | null;
+    runtime: number;
+    legacy: number;
+  }>;
 };
 
 const uuid =
@@ -20,7 +25,7 @@ export async function projectDetails(
     `SELECT p.id, p.name, p.original_origin AS "originalOrigin",
             ARRAY(
               SELECT json_build_object(
-                'id', i.id,
+                'id', i.id, 'name', i.name,
                 'runtime', count(*) FILTER (WHERE o.source = 'runtime'),
                 'legacy', count(*) FILTER (WHERE o.source = 'legacy')
               )
