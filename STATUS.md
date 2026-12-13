@@ -207,4 +207,7 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 
 ## M4B • Indicadores
 - [X] #142 • Contrato de métricas e painel privado. Revisão independente sem bloqueios. scripts/check.sh passou com lint, tipos, build, auditoria, 200 testes unitários e 208 de integração, incluindo PostgreSQL 17 e Chromium em 360 e 520 px. A v1 mede evidências sem vínculo. Sessões e taxa seguem indisponíveis no preview até existir medição autorizada.
-- [  ] #143 • Agrupamento sintético com identificador compartilhado explícito. Sem alteração no protocolo público.
+- [X] #143 • Agrupamento sintético com identificador compartilhado explícito. Sem alteração no protocolo público.
+- [X] #142 integrada pelo PR #144 em 9329d77. CI 49170275592 aprovada. Preview conferido em 360, 860 e 1440 px e Portal Admin com duas evidências sintéticas sem vínculo.
+- [X] #143 • Revisão independente e scripts/check.sh aprovados com 217 testes unitários e 208 de integração. O agregador é puro e depende de entradas autorizadas, sem replays, da mesma janela. Sem acoplamento à coleta.
+- [  ] Próxima frente M4B • Atribuição de tráfego sintético e tratamento de sinais desconhecidos antes de aplicar políticas.

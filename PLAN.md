@@ -96,5 +96,5 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 
 ## M4B • Motor em laboratório
 - [X] #142 • Distinguir contagens observáveis, ausência de vínculo e taxa calculável na visão geral.
-- [  ] T5 • Validar deduplicação de fontes com vínculos sintéticos explícitos e isolamento por instalação e contexto.
+- [X] #143 • Validar deduplicação de fontes com vínculos sintéticos explícitos e isolamento por instalação e contexto.
 - [  ] Definir autorização, duração e retenção antes de medir sessões. Validar atribuição, elegibilidade, percentuais e políticas antes das ações M4C.

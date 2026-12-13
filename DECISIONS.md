@@ -52,3 +52,6 @@ O servidor revalida a sessão após gerar o relatório e informa o tempo restant
 
 ### #142 • Cobertura de sessões e taxa de mitigação
 O período filtra a hora de recebimento UTC das evidências ainda retidas, inclusive para incidentes abertos antes da janela. Mantemos os filtros de projeto e domínio da visão geral. Ausência de medição autorizada gera valores nulos mesmo com zero evidências. Na cobertura parcial exibimos apenas contagens qualificadas. Por cautela, a taxa só aparece com cobertura completa e pelo menos uma sessão elegível. A razão é mitigadas / elegíveis. A versão 1 não estabelece vínculo entre fontes.
+
+### #143 • Sessões sintéticas compartilhadas
+Dentro de uma janela previamente filtrada e sem replays, uma sessão vinculada conta uma vez por instalação, origem HTTP local canônica e UUID de sessão autorizado, independentemente da fonte. A instalação identifica um único projeto. A origem é obrigatória para agrupar. Cada evidência sem UUID conta separadamente mesmo se faltar a origem. Não somar sessões com evidências ou entre janelas sobrepostas. O contrato não estabelece autorização, elegibilidade nem duração. Não alimenta a API v1.
