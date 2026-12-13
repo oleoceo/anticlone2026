@@ -1,3 +1,4 @@
+import { diagnostic, diagnosticPanel } from "./diagnostic.js";
 import Fastify from "fastify";
 import { readFile } from "node:fs/promises";
 import { SMTPServer } from "smtp-server";
@@ -31,9 +32,13 @@ export async function lab(db: Pool, fixed = false) {
   for (const [i, site] of [originalSite, copySite].entries()) {
     for (const part of ["bootstrap", "legacy"]) {
       const code = await readFile("dist/browser/" + part + "/v1.0.0.js");
-      site.get("/" + part + ".js", async (_, reply) =>
-        reply.type("text/javascript").send(code),
-      );
+      for (const asset of [
+        "/" + part + ".js",
+        "/assets/" + part + "/v1.0.0.js",
+      ])
+        site.get(asset, async (_, reply) =>
+          reply.type("text/javascript").send(code),
+        );
     }
     site.get("/checkout", async () => "Checkout de teste");
     site.get("/", async (req, reply) => {
@@ -56,9 +61,11 @@ export async function lab(db: Pool, fixed = false) {
    <p>Dados sintéticos. O envio de e-mail fica restrito à caixa local.</p>
    <section><small>TOTAIS DAS DUAS PÁGINAS</small><p id="stats">Consultando o banco…</p><a href="/checkout">Checkout de teste →</a></section>
    <p>Recarregue para gerar uma nova visita.</p><nav><a href="${urls[1 - i]}">Abrir ${i ? "original" : "cópia"}</a><a href="/?mode=legacy">Só Legacy</a><a href="/?mode=runtime">Só Runtime</a></nav>
+   ${diagnosticPanel}
    <script>async function refresh(){try{const s=await (await fetch('/stats')).json();document.querySelector('#stats').textContent='Runtime '+s.runtime+' · Legacy '+s.legacy+' · Incidentes '+s.incidents+' · E-mails locais '+s.emails}catch{document.querySelector('#stats').textContent='Dados indisponíveis'}}refresh();setInterval(refresh,2000)</script>
    ${parts.map((p) => `<script type=module>import {${p}} from '/${p}.js';const args=${config};${p}(...args);${p}(...args)</script>`).join("")}`);
     });
+    site.get("/diagnostic", async () => diagnostic(db, id, urls[i]));
     site.get("/stats", async () => ({
       ...(
         await db.query(

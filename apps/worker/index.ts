@@ -5,6 +5,8 @@ const loopback = "127.0.0.1";
 
 interface Job {
   id: string;
+  source: string;
+  event_id: string;
   project_id: string;
   original_origin: string;
   payload: { context?: unknown; origin?: unknown };
@@ -38,7 +40,7 @@ export async function processOne(
     const {
       rows: [job],
     } = await client.query<Job>(
-      `SELECT j.id, i.project_id, p.original_origin, o.payload
+      `SELECT j.id, j.source, j.event_id, i.project_id, p.original_origin, o.payload
        FROM jobs j
        JOIN observations o USING (installation_id, source, event_id)
        JOIN installations i ON i.id = j.installation_id
@@ -53,16 +55,25 @@ export async function processOne(
     if (job && isVerifiedCopy(job, verifiedCopyOrigin)) {
       await client.query(
         `WITH active AS (
-           INSERT INTO incidents (project_id, hostname) VALUES ($1, $2)
+           INSERT INTO incidents (project_id, hostname)
+           SELECT $1::uuid, $2::text
+           WHERE NOT EXISTS (
+             SELECT 1 FROM incident_evidence
+             WHERE installation_id = $3 AND source = $4 AND event_id = $5
+           )
            ON CONFLICT (project_id, lower(rtrim(hostname, '.') COLLATE "C"))
              WHERE closed_at IS NULL
            DO UPDATE SET hostname = incidents.hostname
            RETURNING id
+         ), evidence AS (
+           INSERT INTO incident_evidence (project_id, incident_id, installation_id, source, event_id)
+           SELECT $1, id, $3, $4, $5 FROM active
+           RETURNING incident_id
          )
          INSERT INTO outbox (incident_id, type, installation_id)
-         SELECT id, 'initial', $3 FROM active
+         SELECT incident_id, 'initial', $3 FROM evidence
          ON CONFLICT (incident_id, type) DO NOTHING`,
-        [job.project_id, loopback, installationId],
+        [job.project_id, loopback, installationId, job.source, job.event_id],
       );
     }
     if (job) {
