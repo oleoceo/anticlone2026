@@ -171,3 +171,14 @@ Cada ID é branch ac/<id> e unidade de rastreio em issue, PR, commit, teste e re
 - Painel75 ac/m4-painel75 • apps/web/installation-contexts.tsx, InstallationContexts({path,busy,request,run}) com path incluindo /contexts, região Contextos retidos, botões Consultar contextos / Atualizar contextos, time UTC, estado vazio Nenhum contexto retido. Sem inferir publicação.
 - Frontend ac/m4-painel-ux • tests/installation-contexts-flow.test.ts T4 HTTP 401/400/404, Chromium 360 px por teclado no projeto do laboratório.
 - Ingestao75 ac/m4-ingestao75 • tests/installation-contexts.test.ts T4 PG17, fontes, estados da origem, isolamento, arquivo e expurgo.
+
+### #118 • B9 • Kit manual local
+- Maestro ac/m4a-kit118 • contrato e integração privada. Usar a configuração salva e URLs reais, sem credenciais. Testar isolamento e ausência de coleta ao consultar.
+- Ingestao75 ac/m4-ingestao75 • revisão de leitura do snapshot em apps/lab/index.ts, contrato, disponibilidade e isolamento entre revisões. Sem edições.
+- Painel75 ac/m4-painel75 • revisão de acessibilidade da cópia e invalidação de blocos nas telas existentes. Sem edições.
+- Frontend ac/m4-painel-ux • parecer #90 recebido. T4 após definição do contrato. Validar modo manual isolado sem injeção automática, em Chromium.
+
+Contrato #118 • GET privado /projects/:id/installations/:installation/kit sem query. startAdmin recebe local.kit como 7º argumento opcional. local.kit(projectId,installationId) retorna Promise<InstallationKit | null> (null 404, falha 503). Tipo InstallationKit exportado por apps/lab/kit.ts = {projectId:string,installationId:string,distributionRevision:string,endpointRevision:string,mode:"shared"|"individual",bootstrap:string,legacy:string}. Blocos completos <script type="module">...</script> com imports relativos e destinos reais. Apenas projeto ativo do laboratório. Modo ?mode=manual em / e /vendas sem injeção.
+- Painel75 ac/m4-painel75 • só apps/web/installation-kit.tsx, InstallationKitPanel({path,busy,request,run}) como InstallationContexts. Região Kit de instalação, Gerar kit / Atualizar kit, textarea readonly Bloco Bootstrap e Bloco Legacy, Copiar Bootstrap / Copiar Legacy com fallback. Sem execução. Maestro cuida de desmontar ao salvar.
+- Frontend ac/m4-painel-ux • só tests/installation-kit-flow.test.ts T4 360 px login, 401/404, abrir e obter blocos por teclado sem tráfego, executar apenas os blocos gerados pelo servidor em páginas do laboratório local ?mode=manual com Playwright, validar um POST por fonte por página. Sem HTML externo.
+- Ingestao75 ac/m4-ingestao75 • só tests/installation-kit.test.ts T4 PG17 local.kit, isolamento, mudança de cada revisão, alias/fixa e alternativo, arquivo, erro de banco sem cache se viável. Sem mock de URLs.

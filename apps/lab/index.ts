@@ -1,3 +1,4 @@
+import { createKitReader, modulePath } from "./kit.js";
 import { recordReceipt, reconcileReceipts } from "../worker/attempts.js";
 import { createServer } from "node:http";
 import { labOrigin } from "../admin/origin-access.js";
@@ -125,20 +126,20 @@ export async function lab(db: Pool, fixed = false) {
         served.add(urls[i] + path);
         const mode = (req.query as { mode?: string }).mode;
         const parts =
-          mode === "legacy"
-            ? ["legacy"]
-            : mode === "runtime"
-              ? ["bootstrap"]
-              : mode === "reverse"
-                ? ["legacy", "bootstrap"]
-                : ["bootstrap", "legacy"];
-        const routes = await readRoutes();
+          mode === "manual"
+            ? []
+            : mode === "legacy"
+              ? ["legacy"]
+              : mode === "runtime"
+                ? ["bootstrap"]
+                : mode === "reverse"
+                  ? ["legacy", "bootstrap"]
+                  : ["bootstrap", "legacy"];
+        const routes = parts.length ? await readRoutes() : null;
         function asset(component: string) {
           const value =
             component === "legacy" ? routes?.legacy : routes?.bootstrap;
-          if (value === "1.0.0" || value === "1.1.0")
-            return "/assets/" + component + "/v" + value + ".js";
-          return "/" + component + ".js";
+          return modulePath(component, value);
         }
         const config = (part: string) =>
           JSON.stringify([
@@ -225,6 +226,7 @@ export async function lab(db: Pool, fixed = false) {
     project,
     endpoint,
     alternateEndpoint,
+    kit: createKitReader(db, project, id, urls, endpoint, alternateEndpoint),
     messages,
     async testNotification() {
       const token = crypto.randomUUID();

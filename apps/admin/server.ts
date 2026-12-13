@@ -1,3 +1,4 @@
+import type { createKitReader } from "../lab/kit.js";
 import { listInstallationContexts } from "./installation-contexts.js";
 import { getQueueHealth } from "./queue-health.js";
 import {
@@ -73,6 +74,7 @@ export async function startAdmin(
   now = Date.now,
   testNotification?: () => Promise<{ receivedAt: string }>,
   labInstallation?: string,
+  kit?: ReturnType<typeof createKitReader>,
 ) {
   const app = Fastify({ bodyLimit: 1024 });
   const sessions = createAdminSessions({ now });
@@ -313,6 +315,21 @@ export async function startAdmin(
     }
     const route = "/projects/:id/installations/:installation/distribution";
     type Target = { Params: { id: string; installation: string } };
+    privateApi.get<Target & { Querystring: Record<string, unknown> }>(
+      "/projects/:id/installations/:installation/kit",
+      { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } },
+      async (req, reply) => {
+        if (Object.keys(req.query).length) return reply.code(400).send();
+        const { id, installation } = req.params;
+        if (!kit || installation !== labInstallation)
+          return reply.code(404).send();
+        try {
+          return (await kit(id, installation)) ?? reply.code(404).send();
+        } catch {
+          return reply.code(503).send();
+        }
+      },
+    );
     privateApi.get<Target>(route + "/history", async (req, reply) => {
       const { id, installation } = req.params;
       if (installation !== labInstallation) return reply.code(404).send();

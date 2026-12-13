@@ -1,3 +1,4 @@
+import { InstallationKitPanel } from "./installation-kit.js";
 import { InstallationContexts } from "./installation-contexts.js";
 import { ProjectActivitySummary } from "./project-activity.js";
 import { EndpointEditor } from "./endpoint-editor.js";
@@ -31,6 +32,26 @@ export function Installations({
   onCreate: (entry: Installation) => void;
   onVerify: (id: string, rows: Receipt[]) => void;
 }) {
+  const [kitGeneration, setKitGeneration] = useState(0);
+  const [kitStatus, setKitStatus] = useState<"idle" | "loaded" | "invalidated">(
+    "idle",
+  );
+  async function readKit(url: string) {
+    setKitStatus("idle");
+    const result = await request(url);
+    setKitStatus("loaded");
+    return result;
+  }
+  function configurationRequest(url: string, options?: RequestInit) {
+    // A reload or attempted write can reveal a stale snapshot, even on conflict.
+    if (url.endsWith("/endpoints") || url.endsWith("/distribution")) {
+      setKitGeneration((value) => value + 1);
+      setKitStatus((previous) =>
+        previous === "loaded" ? "invalidated" : previous,
+      );
+    }
+    return request(url, options);
+  }
   const [key, setKey] = useState("");
   const [check, setCheck] = useState<{ id: string; rows: Receipt[] } | null>(
     null,
@@ -147,7 +168,7 @@ export function Installations({
               csrf={csrf}
               busy={busy}
               run={run}
-              request={request}
+              request={configurationRequest}
             />
           )}
           {labInstallation === i.id && (
@@ -157,8 +178,23 @@ export function Installations({
               csrf={csrf}
               busy={busy}
               run={run}
-              request={request}
+              request={configurationRequest}
             />
+          )}
+          {labInstallation === i.id && !project.archived && (
+            <>
+              <div role="status">
+                {kitStatus === "invalidated" &&
+                  "Kit anterior removido. Gere o kit novamente para conferir as configurações salvas."}
+              </div>
+              <InstallationKitPanel
+                key={kitGeneration}
+                path={path + "/" + i.id + "/kit"}
+                busy={busy}
+                run={run}
+                request={readKit}
+              />
+            </>
           )}
           <InstallationContexts
             path={path + "/" + i.id + "/contexts"}
