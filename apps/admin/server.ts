@@ -1,3 +1,4 @@
+import { parseIncidentQuery, listIncidentCenter } from "./incident-center.js";
 import { parseOverviewDomain } from "./overview-domain.js";
 import { parseOverviewPeriod } from "./overview-period.js";
 import {
@@ -364,33 +365,17 @@ export async function startAdmin(
         return result;
       },
     );
+    privateApi.get("/incidents", async (req, reply) => {
+      const filters = parseIncidentQuery(req.query, true);
+      if (!filters) return reply.code(400).send();
+      return listIncidentCenter(db, filters);
+    });
     privateApi.get<{ Params: { id: string } }>(
       "/projects/:id/incidents",
       async (req, reply) => {
-        const {
-          status,
-          domain: rawDomain,
-          from,
-          to,
-          ...extra
-        } = req.query as Record<string, unknown>;
-        const domain = parseOverviewDomain(rawDomain);
-        if (
-          Object.keys(extra).length ||
-          domain === null ||
-          (status !== undefined && status !== "active" && status !== "closed")
-        )
-          return reply.code(400).send();
-        const dates =
-          from === undefined && to === undefined
-            ? {}
-            : parseOverviewPeriod({ from, to });
-        if (!dates || typeof dates === "number") return reply.code(400).send();
-        const result = await listIncidents(db, req.params.id, {
-          ...dates,
-          ...(domain ? { domain } : {}),
-          ...(status ? { status } : {}),
-        });
+        const filters = parseIncidentQuery(req.query);
+        if (!filters) return reply.code(400).send();
+        const result = await listIncidents(db, req.params.id, filters);
         if (!result) return reply.code(404).send();
         return result;
       },

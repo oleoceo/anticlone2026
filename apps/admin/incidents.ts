@@ -41,7 +41,7 @@ export type IncidentDetails = Incident & {
 const uuid =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const summary = `
+export const incidentSummary = `
   SELECT i.id, i.hostname,
          to_char(i.opened_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "openedAt",
          to_char(i.closed_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "closedAt",
@@ -64,6 +64,11 @@ const summary = `
   ) totals
   WHERE i.project_id=p.id`;
 
+export const incidentConditions = `AND ($2::text IS NULL OR (i.closed_at IS NULL)=($2='active'))
+         AND ($3::text IS NULL OR lower(rtrim(i.hostname, '.') COLLATE "C")=$3)
+         AND ($4::date IS NULL OR i.opened_at>=($4::date::timestamp AT TIME ZONE 'UTC'))
+         AND ($5::date IS NULL OR i.opened_at<(($5::date+1)::timestamp AT TIME ZONE 'UTC'))`;
+
 export type IncidentFilters = {
   status?: "active" | "closed";
   domain?: string;
@@ -79,11 +84,8 @@ export async function listIncidents(
   const { rows } = await db.query<{ incidents: Incident[] }>(
     `SELECT ARRAY(
        SELECT row_to_json(s) FROM (
-         ${summary}
-         AND ($2::text IS NULL OR (i.closed_at IS NULL)=($2='active'))
-         AND ($3::text IS NULL OR lower(rtrim(i.hostname, '.') COLLATE "C")=$3)
-         AND ($4::date IS NULL OR i.opened_at>=($4::date::timestamp AT TIME ZONE 'UTC'))
-         AND ($5::date IS NULL OR i.opened_at<(($5::date+1)::timestamp AT TIME ZONE 'UTC'))
+         ${incidentSummary}
+         ${incidentConditions}
          ORDER BY i.opened_at DESC, i.id DESC LIMIT 50
        ) s
      ) AS incidents FROM public.projects p WHERE p.id=$1`,
@@ -117,7 +119,7 @@ export async function incidentDetails(
   }>(
     `SELECT row_to_json(s) AS incident, details.*
      FROM public.projects p
-     CROSS JOIN LATERAL (${summary} AND i.id=$2) s
+     CROSS JOIN LATERAL (${incidentSummary} AND i.id=$2) s
      CROSS JOIN LATERAL (
        WITH validated AS (
          SELECT e.installation_id, e.source, e.event_id, o.received_at,e.page_checked_at,e.page_id,e.page_archived,e.page_served,

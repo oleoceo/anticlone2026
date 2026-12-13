@@ -58,3 +58,9 @@ Cada ID é branch ac/<id> e unidade de rastreio em issue, PR, commit, teste e re
 - [X] Painel75 • ac/m4-painel75 • apps/web/incident-receipts.tsx com horários UTC ou estado vazio.
 - [X] Frontend • ac/m4-painel-ux • tests/incident-receipts-flow.test.ts, lista, detalhe e teclado no Chromium.
 - [X] Maestro • ac/m4a-receipts84 • agregar primeiro e último received_at das evidências retidas antes do limite, integrar painel e validar T4.
+
+### #86 B15.1–3 • Central de incidentes após #85
+- [X] Ingestao75 • ac/m4-ingestao75 • tests/incident-center.test.ts, paginação e isolamento PG17.
+- [X] Painel75 • ac/m4-painel75 • apps/web/incident-center-cards.tsx, identificação de projeto e horários.
+- [X] Frontend • ac/m4-painel-ux • tests/incident-center-flow.test.ts, navegação e filtros em 360 px.
+- [X] Maestro • ac/m4a-center86 • consulta paginada, GET privado /incidents e integração da lista e detalhe. Revisão e testes PostgreSQL e Chromium.

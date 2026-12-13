@@ -178,125 +178,11 @@ export function ProjectActivity({
           <p role="status">Atualize os incidentes para aplicar os filtros.</p>
         )}
         {detail ? (
-          <div>
-            <button disabled={busy} onClick={() => setDetail(null)}>
-              ← Lista de incidentes
-            </button>
-            <h3>
-              {detail.hostname} · {detail.closedAt ? "Encerrado" : "Confirmado"}
-            </h3>
-            <code>{detail.id}</code>
-            <p>
-              Abertura · {time(detail.openedAt)}
-              {detail.closedAt && (
-                <>
-                  <br />
-                  Encerramento · {time(detail.closedAt)}
-                </>
-              )}
-              <br />
-              Alerta · {detail.delivery}
-            </p>
-            <IncidentReceipts
-              firstReceivedAt={detail.firstReceivedAt}
-              lastReceivedAt={detail.lastReceivedAt}
-            />
-            {detail.routes.length > 0 && (
-              <section aria-label="Caminhos do incidente">
-                <h3>Caminhos do incidente</h3>
-                <p>
-                  Todas as evidências ainda disponíveis, inclusive as anteriores
-                  às 50 mais recentes. Uma visita pode gerar mais de uma
-                  evidência.
-                </p>
-                {detail.routes.map((route) => (
-                  <article key={route.pagePath ?? "unknown"}>
-                    <b>
-                      {route.pagePath ?? "Caminho não informado ou inválido"}
-                    </b>
-                    <p>
-                      Runtime {route.runtime} · Legacy {route.legacy}
-                    </p>
-                  </article>
-                ))}
-              </section>
-            )}
-            <h3>Evidências por fonte</h3>
-            <p>
-              Runtime {detail.runtime} · Legacy {detail.legacy} · até 50
-              registros recentes
-            </p>
-            {detail.evidence.length > 0 && (
-              <p>
-                O painel compara o caminho informado com o catálogo atual do
-                projeto. Caminhos iguais não comprovam que o conteúdo é o mesmo.
-              </p>
-            )}
-            {!detail.evidence.length && (
-              <p>Nenhuma evidência disponível. O incidente foi preservado.</p>
-            )}
-            {detail.evidence.map((e, index) => (
-              <article key={index}>
-                <small>
-                  {e.source === "legacy" ? "Legacy" : "Runtime"} ·{" "}
-                  {e.artifactVersion
-                    ? "v" + e.artifactVersion
-                    : "Versão ausente"}
-                </small>
-                <code>{e.origin ?? "Origem indisponível"}</code>
-                <p>Caminho informado · {e.pagePath ?? "Não informado"}</p>
-                {e.pagePath &&
-                  (e.atProcessing ? (
-                    <div>
-                      <small>
-                        Ao processar · {time(e.atProcessing.checkedAt)}
-                      </small>
-                      {e.atProcessing.page ? (
-                        <>
-                          <p>
-                            {e.atProcessing.page.served
-                              ? "Original já servido"
-                              : "Cadastro manual na ocasião"}{" "}
-                            ·{" "}
-                            {e.atProcessing.page.archived
-                              ? "Arquivada"
-                              : "Ativa"}
-                          </p>
-                          <code>
-                            Página na ocasião · {e.atProcessing.page.id}
-                          </code>
-                        </>
-                      ) : (
-                        <p>Sem página correspondente na ocasião</p>
-                      )}
-                    </div>
-                  ) : (
-                    <p>Sem registro histórico do catálogo</p>
-                  ))}
-                {e.pagePath && <small>Catálogo atual</small>}
-                {e.catalogPage ? (
-                  <div>
-                    <p>
-                      {e.catalogPage.served
-                        ? "Caminho servido pelo original"
-                        : "Mesmo caminho no cadastro manual"}
-                    </p>
-                    <code>Página · {e.catalogPage.id}</code>
-                    {e.catalogPage.archived && <p>Página arquivada</p>}
-                  </div>
-                ) : (
-                  <p>
-                    {e.pagePath
-                      ? "Caminho fora do catálogo"
-                      : "Sem caminho para comparar"}
-                  </p>
-                )}
-                Observado · {time(e.observedAt)}
-                <br />
-                Recebido · {time(e.receivedAt)}
-              </article>
-            ))}
-          </div>
+          <IncidentView
+            busy={busy}
+            detail={detail}
+            back={() => setDetail(null)}
+          />
         ) : (
           !dirty &&
           incidents && (
@@ -377,5 +263,125 @@ export function ProjectActivity({
         </div>
       </section>
     </>
+  );
+}
+
+export function IncidentView({
+  detail,
+  busy,
+  back,
+}: {
+  detail: IncidentDetails;
+  busy: boolean;
+  back: () => void;
+}) {
+  return (
+    <div>
+      <button id="back-to-incidents" disabled={busy} onClick={back}>
+        ← Lista de incidentes
+      </button>
+      <h3>
+        {detail.hostname} · {detail.closedAt ? "Encerrado" : "Confirmado"}
+      </h3>
+      <code>{detail.id}</code>
+      <p>
+        Abertura · {time(detail.openedAt)}
+        {detail.closedAt && (
+          <>
+            <br />
+            Encerramento · {time(detail.closedAt)}
+          </>
+        )}
+        <br />
+        Alerta · {detail.delivery}
+      </p>
+      <IncidentReceipts
+        firstReceivedAt={detail.firstReceivedAt}
+        lastReceivedAt={detail.lastReceivedAt}
+      />
+      {detail.routes.length > 0 && (
+        <section aria-label="Caminhos do incidente">
+          <h3>Caminhos do incidente</h3>
+          <p>
+            Todas as evidências ainda disponíveis, inclusive as anteriores às 50
+            mais recentes. Uma visita pode gerar mais de uma evidência.
+          </p>
+          {detail.routes.map((route) => (
+            <article key={route.pagePath ?? "unknown"}>
+              <b>{route.pagePath ?? "Caminho não informado ou inválido"}</b>
+              <p>
+                Runtime {route.runtime} · Legacy {route.legacy}
+              </p>
+            </article>
+          ))}
+        </section>
+      )}
+      <h3>Evidências por fonte</h3>
+      <p>
+        Runtime {detail.runtime} · Legacy {detail.legacy} · até 50 registros
+        recentes
+      </p>
+      {detail.evidence.length > 0 && (
+        <p>
+          O painel compara o caminho informado com o catálogo atual do projeto.
+          Caminhos iguais não comprovam que o conteúdo é o mesmo.
+        </p>
+      )}
+      {!detail.evidence.length && (
+        <p>Nenhuma evidência disponível. O incidente foi preservado.</p>
+      )}
+      {detail.evidence.map((e, index) => (
+        <article key={index}>
+          <small>
+            {e.source === "legacy" ? "Legacy" : "Runtime"} ·{" "}
+            {e.artifactVersion ? "v" + e.artifactVersion : "Versão ausente"}
+          </small>
+          <code>{e.origin ?? "Origem indisponível"}</code>
+          <p>Caminho informado · {e.pagePath ?? "Não informado"}</p>
+          {e.pagePath &&
+            (e.atProcessing ? (
+              <div>
+                <small>Ao processar · {time(e.atProcessing.checkedAt)}</small>
+                {e.atProcessing.page ? (
+                  <>
+                    <p>
+                      {e.atProcessing.page.served
+                        ? "Original já servido"
+                        : "Cadastro manual na ocasião"}{" "}
+                      · {e.atProcessing.page.archived ? "Arquivada" : "Ativa"}
+                    </p>
+                    <code>Página na ocasião · {e.atProcessing.page.id}</code>
+                  </>
+                ) : (
+                  <p>Sem página correspondente na ocasião</p>
+                )}
+              </div>
+            ) : (
+              <p>Sem registro histórico do catálogo</p>
+            ))}
+          {e.pagePath && <small>Catálogo atual</small>}
+          {e.catalogPage ? (
+            <div>
+              <p>
+                {e.catalogPage.served
+                  ? "Caminho servido pelo original"
+                  : "Mesmo caminho no cadastro manual"}
+              </p>
+              <code>Página · {e.catalogPage.id}</code>
+              {e.catalogPage.archived && <p>Página arquivada</p>}
+            </div>
+          ) : (
+            <p>
+              {e.pagePath
+                ? "Caminho fora do catálogo"
+                : "Sem caminho para comparar"}
+            </p>
+          )}
+          Observado · {time(e.observedAt)}
+          <br />
+          Recebido · {time(e.receivedAt)}
+        </article>
+      ))}
+    </div>
   );
 }

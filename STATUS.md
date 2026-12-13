@@ -1,4 +1,4 @@
-# M4A • Primeiro e último recebimento por incidente
+# M4A • Central privada de incidentes
 Referências locais preservadas em docs/Briefing anticlone.md e legacy/ (LEGACY-INTEGRACAO.md, script-referencia-legacy.md e V2anticlone-monitor.zip). Revisão estática integral confirmada pelo Arquiteto Maestri, incluindo 17 arquivos do ZIP. Sem execução histórica. Parecer incorporado em ARCHITECTURE. D3 definido. D4 exige visibilidade no detalhe, coleta e retenção pendentes. D5 aprovado para original e cópia controlada, com autorização de laboratório independente da lista de originais.
 WSL2, Node 24.24.0, Docker 29.8.0, Compose 5.5.1, Git 2.53 e gh 2.46 autenticado. Environment.md indisponível no caminho indicado. Repositório privado oleoceo/anticlone2026. MCP Hermes não localizado nesta sessão.
 M1 #1 integrado no PR #2 (644717e). CI 49052873072 validou lint, tipos, build, auditoria npm, 50 testes unitários, SQL repetível em banco vazio, concorrência e Chromium entre origens. Sem esquema anterior para upgrade. Revisão independente de API e banco pelo agente Contratos. Testes compilados excluídos da descoberta após falha na primeira CI.
@@ -66,3 +66,10 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 #82 integrada em 44bec74 pelo PR #83 com CI aprovada. Preview confirmou filtro, detalhe, retorno, limpeza, endpoints e períodos. #84 distribuída entre os três terminais do Maestri.
 
 #84 B15.3 • A lista e o detalhe exibem os extremos UTC de received_at sobre todas as evidências retidas, antes do limite de 50. Após expurgo total os campos voltam a nulo. Revisão independente sem bloqueio. scripts/check.sh passou com 181 testes unitários e 132 em tests/, incluindo PG17 e Chromium em 360 px.
+
+#84 integrada pelo PR #85 (d79d81a). CI do PR aprovada. Preview confirmou os dois horários UTC iguais na lista e nos detalhes. #86 distribuída nos três andares ativos.
+
+#84 • CI da main aprovada em 49135655802.
+#86 B15.1–3 • Central privada e GET /incidents, inclusive projetos arquivados. Lista paginada por horário e UUID, filtros antes do limite e detalhe compartilhado com a tela de projeto. A revisão identificou a necessidade de recarregar projetos, limpar a seleção e restabelecer o foco. Relevância, sessões e métricas comerciais permanecem pendentes.
+
+#86 • scripts/check.sh aprovado após revisão, com 181 unitários e 134 em tests/. T4 cobre cursor de microssegundos, 54 registros em duas páginas sem duplicação, filtros, estado arquivado, limpeza, foco, 400, 401 e 404 cruzado.
