@@ -212,3 +212,7 @@ Contrato #118 • GET privado /projects/:id/installations/:installation/kit sem 
 
 ### #130 • B5 • Foco após atualização da visão geral
 - Perda de foco reproduzida em 520 × 296 ao usar Enter. Painel75 em ac/m4-painel75 corrige dashboard.tsx. Frontend em ac/m4-painel-ux cobre sucesso, 503 e nova tentativa em dashboard-focus-flow.test.ts. Maestro integra em ac/m4a-foco130 e valida PG17 e Chromium. Preservar foco na carga inicial e retorno do detalhe.
+
+### #133 • B17.6 • Restauração de homônimos
+- Frontend ac/m4-painel-ux • tests/storage-homonyms-flow.test.ts. Cancelar A, restaurar B e conferir identidades, revisões e incidentes em 360 px.
+- Ingestao75 • revisão independente. Maestro ac/m4a-homonimos133 • associar Cancelar ao resumo em apps/web/storage.tsx e testar os três controles com nome e origem iguais no PG17 e Chromium.
