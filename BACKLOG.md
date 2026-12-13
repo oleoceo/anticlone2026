@@ -109,7 +109,7 @@ Cada ID é branch ac/<id> e unidade de rastreio em issue, PR, commit, teste e re
 - [X] Frontend • ac/m4-painel-ux • navigation-flow.test.ts. Medir botões em Chromium, inclusive a 360 px sem quebra.
 
 ### #97 • Histórico global em Configurações
-- [  ] Ingestao75 • ac/m4-ingestao75 • tests/notification-history.test.ts. T4 com cursor, filtros, legado e isolamento.
-- [  ] Frontend • ac/m4-painel-ux • tests/notification-history-flow.test.ts. T4 privado com navegação e 360 px.
-- [  ] Painel75 • ac/m4-painel75 • apps/web/notification-cards.tsx. Cartões acessíveis com destinatário somente se conhecido.
-- [  ] Maestro • ac/m4a-history97 • API, consulta, contratos e controles do painel após #92. Totais por estado e projeto antes da paginação.
+- [X] Ingestao75 • ac/m4-ingestao75 • tests/notification-history.test.ts. T4 com cursor, filtros, legado e isolamento.
+- [X] Frontend • ac/m4-painel-ux • tests/notification-history-flow.test.ts. T4 privado com navegação e 360 px.
+- [X] Painel75 • ac/m4-painel75 • apps/web/notification-cards.tsx. Cartões acessíveis com destinatário somente se conhecido.
+- [X] Maestro • ac/m4a-history97 • API, consulta, contratos e controles do painel após #92. Totais por estado e projeto antes da paginação.
