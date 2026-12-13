@@ -130,3 +130,9 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 
 #110 • Resumo por projeto em Instalações com janelas de 1, 24 e 168 horas. Consulta GET privada em /projects/:id/installations/activity?hours=24. Leitura também em projetos arquivados. O painel invalida o resultado ao alterar a janela ou cadastrar instalação. Os horários são os últimos recebimentos retidos por fonte.
 #110 • Revisão independente sem bloqueios. scripts/check.sh aprovado com 181 testes unitários e 171 em tests/, incluindo PG17, expurgo, limites de microssegundos e Chromium em 360 px.
+
+#110 integrada em 4a8bd02 pelo PR #111. CI 49145041439 e 49145347678 aprovadas. Preview validado em 360, 860 e 1440 px.
+#112 em desenvolvimento no andar Destinos112. Parecer de Painel75 revisado. A migração 021 registra apenas mudanças futuras. T4 e integração do editor em andamento. A decisão sobre retenção da #106 continua pendente.
+#112 • API, migração e editor integrados no andar. Lint, tipos, build, 181 unitários e 9 regressões com PG17 e Chromium aprovados. Aguardando T4 específicos do histórico antes da validação completa.
+#112 • Painel75 aprovou a revisão independente do backend sem bloqueios. Conferiu atomicidade, isolamento, reaplicação da migração e contrato do editor. Pendentes os T4 específicos e a execução integral de scripts/check.sh.
+#112 • T4 integrados. Quatro testes PG17 e um fluxo Chromium com verificação de modo e omissão do destino inalterado. Validação completa iniciada em scripts/check.sh.

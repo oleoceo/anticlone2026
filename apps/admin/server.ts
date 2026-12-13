@@ -7,6 +7,7 @@ import { parseOverviewDomain } from "./overview-domain.js";
 import { parseOverviewPeriod } from "./overview-period.js";
 import {
   getEndpointSelection,
+  listEndpointHistory,
   saveEndpointSelection,
   EndpointConflictError,
 } from "./endpoint-selection.js";
@@ -346,6 +347,14 @@ export async function startAdmin(
       if (installation !== labInstallation) return reply.code(404).send();
       return (
         (await getEndpointSelection(db, id, installation)) ??
+        reply.code(404).send()
+      );
+    });
+    privateApi.get<Target>(endpoints + "/history", async (req, reply) => {
+      const { id, installation } = req.params;
+      if (installation !== labInstallation) return reply.code(404).send();
+      return (
+        (await listEndpointHistory(db, id, installation)) ??
         reply.code(404).send()
       );
     });

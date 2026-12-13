@@ -32,3 +32,6 @@ M4A #106 • Retenção após exclusão definitiva aguarda decisão do propriet�
 M4A #108 • Cancelar e confirmar encerram a decisão de arquivo. Após conflito, obter o estado atual antes de nova ação. Atualizar uma revisão por leitura não autoriza salvar campos de um rascunho anterior. O formulário usa a revisão original e permite copiar o conteúdo antes de recarregar.
 
 M4A #110 • O resumo classifica cada instalação usando a consulta do diagnóstico individual e o mesmo instante do PostgreSQL. Comunicação por qualquer fonte dentro da janela conta uma instalação recente. As contagens por fonte podem se sobrepor. Eventos futuros são ignorados. Histórico ausente ou totalmente expurgado fica sem dados retidos. A consulta permanece disponível após arquivamento e não gera alerta.
+
+### #112 • Histórico dos destinos do laboratório
+O modo e os destinos usam revisão independente das versões dos scripts. A gravação da nova revisão e do histórico ocorre na mesma transação. Repetições idênticas preservam a revisão e conflitos não geram registros. Sem reconstrução de estados anteriores à migração 021. A consulta privada limita a resposta às últimas 25 mudanças da instalação do laboratório e preserva leitura após arquivamento. A FK acompanha o ciclo da instalação. Exclusão definitiva continua pendente na #106.

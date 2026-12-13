@@ -60,6 +60,61 @@ export async function getEndpointSelection(
   return { mode, runtime, legacy, revision };
 }
 
+export type EndpointChange = {
+  revision: string;
+  changedAt: string;
+  previous: Omit<EndpointSelection, "revision">;
+  current: Omit<EndpointSelection, "revision">;
+};
+
+export async function listEndpointHistory(
+  db: Pool,
+  projectId: string,
+  installationId: string,
+): Promise<EndpointChange[] | null> {
+  if (!validId(projectId) || !validId(installationId)) return null;
+  const { rows } = await db.query<{
+    original_origin: string;
+    revision: string | null;
+    changed_at: Date;
+    previous_mode: EndpointSelection["mode"];
+    previous_runtime: Endpoint;
+    previous_legacy: Endpoint;
+    current_mode: EndpointSelection["mode"];
+    current_runtime: Endpoint;
+    current_legacy: Endpoint;
+  }>(
+    `SELECT p.original_origin, h.revision, h.changed_at,
+            h.previous_mode, h.previous_runtime, h.previous_legacy, h.current_mode, h.current_runtime, h.current_legacy
+     FROM public.installations i JOIN public.projects p ON p.id = i.project_id
+     LEFT JOIN public.endpoint_history h
+       ON h.project_id = i.project_id AND h.installation_id = i.id
+     WHERE i.project_id = $1 AND i.id = $2
+     ORDER BY h.changed_at DESC, h.id DESC LIMIT 25`,
+    [projectId, installationId],
+  );
+  if (!labOrigin(rows[0]?.original_origin)) return null;
+  const changes: EndpointChange[] = [];
+  for (const row of rows) {
+    if (row.revision === null) continue;
+    changes.push({
+      revision: row.revision,
+      changedAt: row.changed_at.toISOString(),
+      previous: {
+        mode: row.previous_mode,
+        runtime: row.previous_runtime,
+        legacy: row.previous_legacy,
+      },
+      current: {
+        mode: row.current_mode,
+        runtime: row.current_runtime,
+        legacy: row.current_legacy,
+      },
+    });
+  }
+  return changes;
+}
+
 export async function saveEndpointSelection(
   db: Pool,
   projectId: string,
@@ -95,6 +150,23 @@ export async function saveEndpointSelection(
     );
     if (!rows.length)
       throw new EndpointConflictError("Seleção de endpoints já alterada");
-    return rows[0];
+    const saved = rows[0];
+    await client.query(
+      `INSERT INTO public.endpoint_history
+       (project_id, installation_id, revision, previous_mode, previous_runtime, previous_legacy,
+        current_mode, current_runtime, current_legacy)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      [
+        ...ids,
+        saved.revision,
+        previous.mode,
+        previous.runtime,
+        previous.legacy,
+        saved.mode,
+        saved.runtime,
+        saved.legacy,
+      ],
+    );
+    return saved;
   });
 }

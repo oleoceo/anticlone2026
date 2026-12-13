@@ -153,3 +153,9 @@ Cada ID é branch ac/<id> e unidade de rastreio em issue, PR, commit, teste e re
 - [X] Frontend • ac/m4-painel-ux • project-activity-flow.test.ts, sessão e teclado em 360 px.
 - [X] Ingestao75 • ac/m4-ingestao75 • project-activity.test.ts, isolamento e expurgo no PG17.
 - [X] Maestro • ac/m4a-inactivity110 • consulta, rota privada e integração. Classificar todas as instalações incluindo as sem histórico.
+
+### #112 • B9/B17.3 • Histórico de destinos locais após #110
+- Maestro ac/m4a-destinos112 • db/021.sql, scripts, endpoint-selection, server e integração. GET privado endpoints/history, 25 mudanças reais, inclusive arquivados. Revisão independente e check.sh.
+- Painel75 ac/m4-painel75 • endpoint-editor.tsx com base na main 4a8bd02, consulta sob demanda e horários UTC.
+- Frontend ac/m4-painel-ux • tests/endpoint-history-flow.test.ts, T4 privado e Chromium 360 px.
+- Ingestao75 ac/m4-ingestao75 • tests/endpoint-history.test.ts, T4 PG17, concorrência, isolamento e rollback.
