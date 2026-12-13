@@ -12,7 +12,7 @@ export async function createApp(
     origin?: string,
   ) => boolean,
 ) {
-  const app = Fastify({ bodyLimit: 4096 });
+  const app = Fastify({ forceCloseConnections: true, bodyLimit: 4096 });
   await app.register(cors, {
     origin: origins,
     methods: ["POST"],

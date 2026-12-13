@@ -1,3 +1,4 @@
+import { deletePage } from "./delete-page.js";
 import { deleteProject } from "./delete-project.js";
 import type { createKitReader } from "../lab/kit.js";
 import { listInstallationContexts } from "./installation-contexts.js";
@@ -77,7 +78,7 @@ export async function startAdmin(
   labInstallation?: string,
   kit?: ReturnType<typeof createKitReader>,
 ) {
-  const app = Fastify({ bodyLimit: 1024 });
+  const app = Fastify({ forceCloseConnections: true, bodyLimit: 1024 });
   const sessions = createAdminSessions({ now });
   const key = randomBytes(32).toString("base64url");
   const cookie = "__Host-anticlone";
@@ -548,6 +549,30 @@ export async function startAdmin(
           const result = await setArchived(db, req.params.id, req.body);
           if (!result) return reply.code(404).send();
           return result;
+        } catch (err) {
+          if (err instanceof ProjectConflictError)
+            return reply.code(409).send();
+          if (err instanceof TypeError) return reply.code(400).send();
+          throw err;
+        }
+      },
+    );
+    privateApi.post<{ Params: { id: string; pageId: string } }>(
+      "/projects/:id/pages/:pageId/delete",
+      async (req, reply) => {
+        try {
+          if (!labInstallation) return reply.code(404).send();
+          if (Object.keys(req.query as object).length)
+            return reply.code(400).send();
+          const result = await deletePage(
+            db,
+            req.params.id,
+            req.params.pageId,
+            req.body,
+            labInstallation,
+          );
+          if (!result) return reply.code(404).send();
+          return reply.code(204).send();
         } catch (err) {
           if (err instanceof ProjectConflictError)
             return reply.code(409).send();
