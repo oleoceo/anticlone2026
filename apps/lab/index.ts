@@ -1,3 +1,4 @@
+import { localReceipt, sendLocal } from "./smtp.js";
 import { version } from "./endpoints.js";
 import { diagnostic, diagnosticPanel } from "./diagnostic.js";
 import Fastify from "fastify";
@@ -15,6 +16,7 @@ export async function lab(db: Pool, fixed = false) {
   const project = crypto.randomUUID(),
     id = crypto.randomUUID();
   const messages: string[] = [];
+  const probes = new Map<string, string | null>();
   const smtp = new SMTPServer({
     disabledCommands: ["AUTH", "STARTTLS"],
     disableReverseLookup: true,
@@ -22,7 +24,11 @@ export async function lab(db: Pool, fixed = false) {
       let raw = "";
       stream.on("data", (chunk) => (raw += chunk));
       stream.on("end", () => {
-        messages.push(raw);
+        const receipt = localReceipt(raw);
+        if (!receipt || (receipt.test && !probes.has(receipt.id)))
+          return done(new Error("Unknown local message"));
+        if (receipt.test) probes.set(receipt.id, new Date().toISOString());
+        else messages.push(raw);
         done();
       });
     },
@@ -109,13 +115,11 @@ export async function lab(db: Pool, fixed = false) {
     // The isolated SMTP sink can confirm receipt even if the sender lost the acknowledgement.
     const sent = await deliverOne(db, id, port);
     for (const message of messages) {
-      const receipt = message.match(
-        /^Message-ID: <([a-f0-9-]{36})@example\.test>/im,
-      );
-      if (receipt)
+      const receipt = localReceipt(message);
+      if (receipt && !receipt.test)
         await db.query(
           "UPDATE outbox SET sent_at=now() WHERE id=$1 AND installation_id=$2 AND attempted_at IS NOT NULL AND sent_at IS NULL",
-          [receipt[1], id],
+          [receipt.id, id],
         );
     }
     return sent;
@@ -126,6 +130,22 @@ export async function lab(db: Pool, fixed = false) {
     project,
     endpoint,
     messages,
+    async testNotification() {
+      const token = crypto.randomUUID();
+      probes.set(token, null);
+      try {
+        await sendLocal(port, {
+          messageId: `<probe-${token}@example.test>`,
+          subject: "AntiClone • Teste local",
+          text: "Teste de entrega do laboratório AntiClone.",
+        });
+        const receivedAt = probes.get(token);
+        if (!receivedAt) throw Error("Missing SMTP receipt");
+        return { receivedAt };
+      } finally {
+        probes.delete(token);
+      }
+    },
     drain,
     close: async () => {
       await Promise.all([

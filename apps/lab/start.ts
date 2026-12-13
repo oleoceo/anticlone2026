@@ -11,6 +11,8 @@ const admin = await startAdmin(
   db,
   () => diagnostic(db, local.id, local.urls[1]),
   4340,
+  Date.now,
+  local.testNotification,
 );
 const keyPath = ".local/admin.key";
 await rm(keyPath, { force: true });
