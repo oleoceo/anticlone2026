@@ -71,3 +71,7 @@ Para testes determinísticos, calcular um bucket uniforme de 0–99 por hash de 
 ## #154 • Duração da sessão local
 
 O proprietário escolheu compartilhamento entre páginas e prazo de 24 horas. Adotamos 24 horas de inatividade por instalação e origem, inclusive entre abas do mesmo navegador. A sessão do painel privado continua independente. O UUID não identifica uma pessoa nem comprova autorização. A medição fica limitada às páginas locais controladas.
+
+## #153 • Avaliação das políticas locais
+
+0% desativa a ação para a categoria e exclui a sessão dos elegíveis dessa ação. A expiração é inclusiva no instante do vencimento. O prazo da página não afeta o CTA. Nesta primeira etapa os únicos destinos aceitos são / e /vendas da origem original da instância. O cadastro de outros destinos, as revisões e a aplicação no navegador seguem no escopo da #153.
