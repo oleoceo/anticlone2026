@@ -45,3 +45,7 @@ Abra **Meus projetos**, selecione um projeto e escolha **Nova instalação**. O 
 No painel autenticado, abra **Diagnóstico da cópia → Verificar endpoints**. O servidor consulta os aliases e as rotas versionadas do Bootstrap e do Legacy em 127.0.0.1 nas portas 4330 e 4331. Expanda cada origem para conferir endereços e SHA-256. O resultado reflete o instante da consulta.
 
 Uma rota disponível responde HTTP 200 com 1 byte a 1 MiB em até dois segundos. Redirecionamentos não são seguidos. A igualdade compara os quatro arquivos de cada componente entre si. Ela não atesta a autenticidade do código. Nenhum script recebido é executado pela verificação. As rotas são fixas e o painel não altera aliases. O diagnóstico exige sessão e CSRF e tem limite de dez requisições por minuto por IP.
+
+### Histórico de alertas do laboratório
+
+No painel privado, abra um projeto e selecione **Ver alertas**. A lista mostra até 50 alertas iniciais, do mais recente ao mais antigo, com o ID do incidente e os horários em UTC. **Atualizar alertas** consulta novamente o servidor. Se a conexão falhar, a última consulta permanece visível. “Sem confirmação” indica uma tentativa sem entrega registrada. “Entregue localmente” indica aceite pelo SMTP do laboratório. A consulta não reenvia mensagens.
