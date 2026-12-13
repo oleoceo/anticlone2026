@@ -2,3 +2,33 @@
 D5 desbloqueado para laboratório controlado.
 M0 termina com aprovação da arquitetura e D3–D5. M1 congela v1, fixtures, CI e migração inicial. M2 libera três frentes independentes conforme capacidade, começando com navegador e servidor. M3 exige fluxo integrado real e comparação das fontes. M4 libera administração privada e métricas. M5 ensaia restauração e homologação com Hermes. M6 depende de autorização de produção e release identificada por digest.
 Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal para andares e previews quando houver build. Um andar e worktree por frente ativa. Maestro mantém main validada e serializa contratos e integração. Revisor independente sem autoria do PR. Encerrar agentes ociosos. CI por push/PR sem duplicar execução na mesma revisão. Sem espera periódica entre tarefas. Ao receber a entrega pelo Maestri, revisar, validar e iniciar imediatamente a próxima tarefa liberada. Se houver bloqueio, avançar nas frentes independentes. Na retomada, conferir STATUS, issues, PRs e agentes ativos para não duplicar trabalho. GitHub via gh. MCP Hermes necessário na homologação.
+
+## Roadmap de entregas
+
+- [X] M0 • Arquitetura, decisões D1–D5 e repositório privado
+- [X] M1 • Ingestão v1, PostgreSQL, fila e CI • PR #2
+- [X] M2 • Bootstrap, Runtime, Legacy e worker local • PR #6
+- [X] M3 • Evidências, diagnóstico e recuperação local • PR #9
+- [  ] M4A • Administração privada em andamento
+- [  ] M4B • Atribuição, políticas, percentuais e métricas
+- [  ] M4C • Página, CTA individual e modo combinado no laboratório autorizado
+- [  ] M5 • Segurança, backup, restauração, rollback e homologação via Hermes
+- [  ] M6 • Aceite e produção com autorização do proprietário
+
+## Etapas de M4A
+
+- [X] Sessão local, CSRF, revogação e diagnóstico • #8
+- [X] Cadastro e detalhes de projetos e instalações • #11–12 e #17–18
+- [X] Incidentes, evidências e resumo por projeto • #14–15
+- [X] Verificação de endpoints e aliases fixos • #20
+- [X] Histórico, modelo e teste de notificação local • #22, #24 e #26
+- [X] Visão geral de projetos e incidentes com filtros • #28
+- [X] Cobertura histórica por fonte e última comunicação • #30
+- [  ] Diagnóstico de inatividade com evidência suficiente
+- [  ] Gestão de páginas, origens autorizadas e regras de correspondência
+- [  ] Configuração de endpoints, aliases e distribuição versionada
+- [  ] Notificações externas e gestão de credenciais em ambiente autorizado
+- [  ] Acesso privado por túnel SSH e MFA
+- [  ] Indicadores de sessões, ações e recuperação estimada após M4B e M4C
+
+M4A entrega a base do painel. Os indicadores dependentes do motor e a validação de infraestrutura entram após as respectivas dependências. O histórico de validação fica em STATUS.md.

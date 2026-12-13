@@ -1,3 +1,4 @@
+import { CoverageSummary } from "./coverage.js";
 import { useEffect, useState } from "react";
 import type { Overview } from "../admin/overview.js";
 import type { Project } from "../admin/projects.js";
@@ -90,6 +91,7 @@ export function Dashboard({
               Abertos no período<strong>{data.opened}</strong>
             </div>
           </div>
+          <CoverageSummary coverage={data.coverage} />
           <h2>Incidentes recentes</h2>
           {data.recent.length > 0 && (
             <p>

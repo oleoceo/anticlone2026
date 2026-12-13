@@ -59,3 +59,9 @@ Entre no painel privado e abra **Diagnóstico da cópia → Notificações locai
 ### Visão geral
 
 Ao entrar, a página **Meus projetos** consulta todos os projetos e os últimos sete dias. Escolha um projeto ou um intervalo de 7, 30 ou 90 dias e selecione **Atualizar visão geral**. O intervalo filtra as aberturas e a lista de até cinco incidentes recentes. O total ativo inclui incidentes ainda abertos de qualquer data. **Abrir projeto** leva aos detalhes do projeto correspondente. Projetos cadastrados incluem aqueles sem instalação.
+
+### Cobertura das instalações
+
+A visão geral agrupa as instalações do projeto selecionado ou de todos os projetos. **Completa** indica registros de Runtime e Legacy na mesma instalação. **Parcial** indica apenas uma das fontes. **Não verificada** indica ausência de registros preservados. Abra o projeto para conferir os horários de cada instalação e use **Verificar recebimentos** para atualizar o diagnóstico.
+
+Os horários UTC correspondem aos últimos recebimentos no servidor. Na visão geral, as duas datas podem vir de instalações diferentes. O filtro de período vale para as aberturas de incidentes. A cobertura pode mudar após expurgo e não comprova disponibilidade atual.

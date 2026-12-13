@@ -9,6 +9,8 @@ export type ProjectDetails = {
     name: string | null;
     runtime: number;
     legacy: number;
+    runtimeAt: string | null;
+    legacyAt: string | null;
   }>;
 };
 
@@ -27,6 +29,8 @@ export async function projectDetails(
               SELECT json_build_object(
                 'id', i.id, 'name', i.name,
                 'runtime', count(*) FILTER (WHERE o.source = 'runtime'),
+                'runtimeAt',to_char((max(o.received_at) FILTER(WHERE o.source='runtime')) AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+                'legacyAt',to_char((max(o.received_at) FILTER(WHERE o.source='legacy')) AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
                 'legacy', count(*) FILTER (WHERE o.source = 'legacy')
               )
               FROM public.installations i
