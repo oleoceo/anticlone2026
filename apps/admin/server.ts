@@ -1,3 +1,4 @@
+import { listAlerts } from "./alerts.js";
 import { inspectEndpoints } from "../lab/endpoints.js";
 import {
   createInstallation,
@@ -111,6 +112,14 @@ export async function startAdmin(
         const details = await projectDetails(db, req.params.id);
         if (!details) return reply.code(404).send();
         return details;
+      },
+    );
+    privateApi.get<{ Params: { id: string } }>(
+      "/projects/:id/alerts",
+      async (req, reply) => {
+        const result = await listAlerts(db, req.params.id);
+        if (!result) return reply.code(404).send();
+        return result;
       },
     );
     privateApi.get<{ Params: { id: string } }>(

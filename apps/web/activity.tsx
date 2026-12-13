@@ -1,3 +1,4 @@
+import type { Alert } from "../admin/alerts.js";
 import type { Summary } from "../admin/summary.js";
 import { useState } from "react";
 import type { Incident, IncidentDetails } from "../admin/incidents.js";
@@ -20,6 +21,7 @@ export function ProjectActivity({
 }: ActivityProps) {
   const [incidents, setIncidents] = useState<Incident[] | null>(null);
   const [detail, setDetail] = useState<IncidentDetails | null>(null);
+  const [alerts, setAlerts] = useState<Alert[] | null>(null);
   const [days, setDays] = useState("7");
   const [summary, setSummary] = useState<Summary | null>(null);
   const base = "/projects/" + projectId;
@@ -196,6 +198,41 @@ export function ProjectActivity({
             </>
           )
         )}
+      </section>
+      <section className="activity" aria-label="Histórico de alertas">
+        <div className="row">
+          <h2>Histórico de alertas</h2>
+          <button
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                setAlerts((await request(base + "/alerts")) as Alert[]);
+              })
+            }
+          >
+            {alerts ? "Atualizar alertas" : "Ver alertas"}
+          </button>
+        </div>
+        <p>
+          Até 50 alertas iniciais mais recentes. A entrega é confirmada pelo
+          servidor de e-mail local.
+        </p>
+        <div aria-live="polite">
+          {alerts?.length === 0 && <p>Nenhum alerta neste projeto.</p>}
+          {alerts?.map((a) => (
+            <article key={a.id}>
+              <strong>
+                {a.hostname} · {a.delivery}
+              </strong>
+              <code>Incidente {a.incidentId}</code>
+              Criação · {time(a.createdAt)}
+              <br />
+              Tentativa · {time(a.attemptedAt)}
+              <br />
+              Entrega · {time(a.sentAt)}
+            </article>
+          ))}
+        </div>
       </section>
     </>
   );

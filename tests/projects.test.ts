@@ -39,6 +39,7 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
       "/projects",
       "/projects/" + legacy,
       "/projects/" + legacy + "/summary",
+      "/projects/" + legacy + "/alerts",
     ]) {
       expect((await api.inject(path)).statusCode).toBe(404);
       expect((await request.get(url + path)).status()).toBe(401);
@@ -150,6 +151,15 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
       "0",
       "0",
     ]);
+    for (const invalid of ["invalid", crypto.randomUUID()])
+      expect(
+        (await request.get(projects + "/" + invalid + "/alerts")).status(),
+      ).toBe(404);
+    const history = page.getByRole("region", { name: "Histórico de alertas" });
+    await history.getByText("Ver alertas").click();
+    await history
+      .getByText("Nenhum alerta neste projeto.")
+      .waitFor({ timeout: 4000 });
     const incident = crypto.randomUUID();
     const incidentPath = "/projects/" + id + "/incidents";
     await page.getByRole("button", { name: "Ver incidentes" }).press("Enter");
@@ -160,6 +170,22 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
       "INSERT INTO incidents(id,project_id,hostname) VALUES($1,$2,'127.0.0.1')",
       [incident, id],
     );
+    await db.query(
+      "INSERT INTO outbox(incident_id,attempted_at,sent_at) VALUES($1,now(),now())",
+      [incident],
+    );
+    await history.getByText("Atualizar alertas").click();
+    await history.getByText(/Entregue localmente/).waitFor({ timeout: 4000 });
+    expect(await history.innerText()).toContain(incident);
+    await page.route("**/projects/*/alerts", (route) => route.abort(), {
+      times: 1,
+    });
+    await history.getByText("Atualizar alertas").click();
+    await page.getByText("Serviço indisponível").waitFor({ timeout: 4000 });
+    expect(await history.innerText()).toContain(incident);
+    expect(
+      await (await request.get(projects + "/" + legacy + "/alerts")).json(),
+    ).toEqual([]);
     await db.query(
       "INSERT INTO incident_evidence SELECT $1,$2,installation_id,source,event_id FROM observations WHERE installation_id=$3",
       [id, incident, own],
@@ -172,6 +198,9 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
     expect((await api.inject(incidentPath)).statusCode).toBe(404);
     await page.getByRole("button", { name: "Atualizar incidentes" }).click();
     await page.getByRole("button", { name: /127.0.0.1 · Confirmado/ }).click();
+    await page
+      .getByText("Alerta · Entregue localmente")
+      .waitFor({ timeout: 4000 });
     await page.getByText("Origem indisponível").waitFor({ timeout: 4000 });
     expect(
       await page
@@ -273,6 +302,7 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
       (await request.get(url + installPath + "/" + saved.id)).status(),
     ).toBe(401);
     for (const path of [
+      "/projects/" + id + "/alerts",
       incidentPath,
       incidentPath + "/" + incident,
       "/projects/" + id + "/summary",
