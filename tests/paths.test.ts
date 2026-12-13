@@ -128,26 +128,33 @@ test("T1 T3 T4 • rotas sintéticas, aliases e instalações anteriores", async
     await page.getByText("Nenhuma página cadastrada.").waitFor();
     await fetch(original + "/vendas?private=abc");
     const catalog = () => listPages(db, local.project);
-    await expect
-      .poll(catalog, { timeout: 5000 })
-      .toEqual([
-        {
-          id: expect.any(String),
-          path: "/vendas",
-          served: {
-            first: expect.stringMatching(/Z$/),
-            last: expect.stringMatching(/Z$/),
-          },
+    await expect.poll(catalog, { timeout: 5000 }).toEqual([
+      {
+        id: expect.any(String),
+        path: "/vendas",
+        served: {
+          first: expect.stringMatching(/Z$/),
+          last: expect.stringMatching(/Z$/),
         },
-      ]);
+      },
+    ]);
     await page.getByText("Atualizar páginas").click();
     const pages = page.getByRole("region", { name: "Páginas originais" });
     await pages.getByText("Servida pelo original", { exact: true }).waitFor();
     expect(await pages.locator("time").count()).toBe(2);
     expect(await pages.innerText()).not.toContain("private");
+    const [served] = (await catalog())!;
     await page.getByText("Ver incidentes").click();
     await page.getByRole("button", { name: /127.0.0.1 · Confirmado/ }).click();
     await page.getByText("Evidências por fonte").waitFor();
+    for (const [text, count] of [
+      ["Caminho servido pelo original", 2],
+      ["Página · " + served.id, 2],
+      ["Caminho fora do catálogo", 1],
+      ["Sem caminho para comparar", 2],
+    ] as const) {
+      expect(await page.getByText(text, { exact: true }).count()).toBe(count);
+    }
     expect(
       await page
         .getByText("Caminho informado · /vendas", { exact: true })

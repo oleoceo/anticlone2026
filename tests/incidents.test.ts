@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { expect, test } from "vitest";
 import { incidentDetails, listIncidents } from "../apps/admin/incidents.js";
+import { createPage } from "../apps/admin/pages.js";
 
 test("T4 • incidentes privados, limites, entrega e expurgo", async () => {
   if (!process.env.DATABASE_URL) throw Error("use bash scripts/check.sh");
@@ -53,9 +54,11 @@ test("T4 • incidentes privados, limites, entrega e expurgo", async () => {
       `WITH inserted AS (
          INSERT INTO observations (installation_id,source,event_id,payload,received_at)
          SELECT $1, CASE WHEN n%2=0 THEN 'runtime' ELSE 'legacy' END, gen_random_uuid(),
-           jsonb_build_object('context','http','artifactVersion','1.2.3','private','secret',
+           jsonb_strip_nulls(jsonb_build_object('context','http','private','secret',
+             'artifactVersion',CASE WHEN n BETWEEN 48 AND 50 THEN '1.1.0' ELSE '1.2.3' END,
+             'pagePath',CASE WHEN n<>48 THEN '/vendas' END,
              'origin',CASE WHEN n=50 THEN 'http://127.0.0.1:5050/?secret' ELSE 'http://127.0.0.1:5050' END,
-             'observedAt',CASE WHEN n=51 THEN $4::text END),
+             'observedAt',CASE WHEN n=51 THEN $4::text END)),
            timestamptz '2026-01-01 02:00:00+02' + n * interval '1 second'
          FROM generate_series(1,51) n RETURNING installation_id,source,event_id
        )
@@ -80,6 +83,7 @@ test("T4 • incidentes privados, limites, entrega e expurgo", async () => {
       artifactVersion: "1.2.3",
       origin: "http://127.0.0.1:5050",
       pagePath: null,
+      catalogPage: null,
       observedAt,
       receivedAt: "2026-01-01T00:00:51.000Z",
     });
@@ -89,6 +93,38 @@ test("T4 • incidentes privados, limites, entrega e expurgo", async () => {
     });
     expect(detail?.evidence[49].receivedAt).toBe("2026-01-01T00:00:02.000Z");
     expect(JSON.stringify(detail)).not.toContain("secret");
+    expect(detail?.evidence[2]).toMatchObject({
+      pagePath: "/vendas",
+      catalogPage: null,
+    });
+
+    const evidence = async () =>
+      (await incidentDetails(db, project, id))?.evidence;
+    expect(await createPage(db, other, { path: "/vendas" })).not.toBeNull();
+    await createPage(db, project, { path: "/vendas/" });
+    expect((await evidence())?.[2].catalogPage).toBeNull();
+
+    const page = await createPage(db, project, { path: "/vendas" });
+    expect(page).not.toBeNull();
+    const manual = await evidence();
+    expect(manual?.[2].catalogPage).toEqual({ id: page?.id, served: false });
+    expect(manual?.[0].catalogPage).toBeNull();
+    expect(manual?.[1]).toMatchObject({
+      origin: null,
+      pagePath: null,
+      catalogPage: null,
+    });
+    expect(manual?.[3]).toMatchObject({ pagePath: null, catalogPage: null });
+
+    await db.query(
+      "UPDATE pages SET first_served_at=now(), last_served_at=now() WHERE id=$1",
+      [page?.id],
+    );
+    const served = { id: page?.id, served: true };
+    expect((await evidence())?.[2].catalogPage).toEqual(served);
+    await db.query("UPDATE projects SET archived=true WHERE id=$1", [project]);
+    expect((await evidence())?.[2].catalogPage).toEqual(served);
+
     await db.query(
       "UPDATE outbox SET sent_at=now() WHERE incident_id=$1 AND type='initial'",
       [id],

@@ -21,6 +21,7 @@ type Evidence = {
   artifactVersion: string | null;
   origin: string | null;
   pagePath: "/" | "/vendas" | null;
+  catalogPage: { id: string; served: boolean } | null;
   observedAt: string | null;
   receivedAt: string;
 };
@@ -90,11 +91,16 @@ export async function incidentDetails(
                           AND s.hostname='127.0.0.1'
                         THEN o.payload->>'origin' END,
          'pagePath', CASE WHEN o.payload->>'artifactVersion'='1.1.0' AND o.payload->>'pagePath' IN ('/','/vendas') THEN o.payload->>'pagePath' END,
+         'catalogPage', CASE WHEN page.id IS NOT NULL THEN
+           json_build_object('id', page.id, 'served', page.first_served_at IS NOT NULL)
+         END,
          'observedAt', o.payload->>'observedAt',
          'receivedAt', to_char(o.received_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
        )
        FROM public.incident_evidence e
        JOIN public.observations o USING (installation_id, source, event_id)
+       LEFT JOIN public.pages page
+         ON page.project_id=e.project_id AND page.path=(o.payload->>'pagePath')
        WHERE e.project_id=p.id AND e.incident_id=s.id
        ORDER BY o.received_at DESC, e.installation_id, e.source, e.event_id
        LIMIT 50
@@ -117,6 +123,7 @@ export async function incidentDetails(
     )
       item.origin = null;
     if (!item.origin) item.pagePath = null;
+    if (!item.pagePath) item.catalogPage = null;
   }
   return { ...row.incident, evidence: row.evidence };
 }
