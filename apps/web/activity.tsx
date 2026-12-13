@@ -1,3 +1,4 @@
+import { EvidenceNavigation } from "./evidence-navigation.js";
 import { AttemptResult } from "./attempt-result.js";
 import { IncidentTimeline } from "./incident-timeline.js";
 import { IncidentReceipts } from "./incident-receipts.js";
@@ -36,26 +37,6 @@ export function ProjectActivity({
     document.getElementById(focusTarget.current)?.focus();
     focusTarget.current = null;
   }, [busy, detail]);
-  useEffect(() => {
-    if (pageChange)
-      setDetail(
-        (old) =>
-          old && {
-            ...old,
-            evidence: old.evidence.map((e) =>
-              e.catalogPage?.id === pageChange.id
-                ? {
-                    ...e,
-                    catalogPage: {
-                      ...e.catalogPage,
-                      archived: pageChange.archived,
-                    },
-                  }
-                : e,
-            ),
-          },
-      );
-  }, [pageChange]);
   const [alerts, setAlerts] = useState<Alert[] | null>(null);
   const [days, setDays] = useState("7");
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -191,6 +172,11 @@ export function ProjectActivity({
         )}
         {detail ? (
           <IncidentView
+            key={detail.id}
+            pageChange={pageChange}
+            projectId={projectId}
+            run={run}
+            request={request}
             busy={busy}
             detail={detail}
             back={() => {
@@ -288,14 +274,66 @@ export function ProjectActivity({
 }
 
 export function IncidentView({
-  detail,
+  detail: initial,
+  pageChange,
+  projectId,
+  run,
+  request,
   busy,
   back,
 }: {
   detail: IncidentDetails;
+  pageChange?: ActivityProps["pageChange"];
+  projectId: string;
+  run: ActivityProps["run"];
+  request: ActivityProps["request"];
   busy: boolean;
   back: () => void;
 }) {
+  const [detail, setDetail] = useState(initial);
+  const seen = useRef(pageChange);
+  useEffect(() => {
+    if (seen.current === pageChange) return;
+    seen.current = pageChange;
+    if (pageChange)
+      setDetail(
+        (old) =>
+          old && {
+            ...old,
+            evidence: old.evidence.map((e) =>
+              e.catalogPage?.id === pageChange.id
+                ? {
+                    ...e,
+                    catalogPage: {
+                      ...e.catalogPage,
+                      archived: pageChange.archived,
+                    },
+                  }
+                : e,
+            ),
+          },
+      );
+  }, [pageChange]);
+  const [stack, setStack] = useState([""]);
+  const firstStack = useRef(stack);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (stack !== firstStack.current) heading.current?.focus();
+  }, [stack]);
+  function paginate(next: string[]) {
+    void run(async () => {
+      const cursor = next.at(-1);
+      const data = await request(
+        "/projects/" +
+          projectId +
+          "/incidents/" +
+          initial.id +
+          (cursor ? "?cursor=" + encodeURIComponent(cursor) : ""),
+      );
+      setDetail(data as IncidentDetails);
+      setStack(next);
+    });
+  }
   return (
     <div>
       <button id="back-to-incidents" disabled={busy} onClick={back}>
@@ -338,10 +376,12 @@ export function IncidentView({
           ))}
         </section>
       )}
-      <h3>Evidências por fonte</h3>
-      <p>
-        Runtime {detail.runtime} · Legacy {detail.legacy} · até 50 registros
-        recentes
+      <h3 aria-describedby="evidence-summary" ref={heading} tabIndex={-1}>
+        Evidências por fonte
+      </h3>
+      <p id="evidence-summary">
+        Página {stack.length} · Runtime {detail.runtime} · Legacy{" "}
+        {detail.legacy} · até 50 registros por página
       </p>
       {detail.evidence.length > 0 && (
         <p>
@@ -350,10 +390,15 @@ export function IncidentView({
         </p>
       )}
       {!detail.evidence.length && (
-        <p>Nenhuma evidência disponível. O incidente foi preservado.</p>
+        <p>
+          {stack.length > 1
+            ? "Nenhuma evidência nesta página. Volte à página anterior."
+            : "Nenhuma evidência disponível. O incidente foi preservado."}
+        </p>
       )}
       {detail.evidence.map((e, index) => (
-        <article key={index}>
+        <article key={stack.length + "-" + index}>
+          <code>Instalação · {e.installationId}</code>
           <small>
             {e.source === "legacy" ? "Legacy" : "Runtime"} ·{" "}
             {e.artifactVersion ? "v" + e.artifactVersion : "Versão ausente"}
@@ -404,6 +449,16 @@ export function IncidentView({
           Recebido · {time(e.receivedAt)}
         </article>
       ))}
+      <EvidenceNavigation
+        page={stack.length}
+        busy={busy}
+        hasNext={!!detail.nextEvidenceCursor}
+        onPrevious={() => paginate(stack.slice(0, -1))}
+        onNext={() =>
+          detail.nextEvidenceCursor &&
+          paginate([...stack, detail.nextEvidenceCursor])
+        }
+      />
     </div>
   );
 }

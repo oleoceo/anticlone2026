@@ -130,10 +130,20 @@ test("T4 • recebimentos UTC na lista e nos detalhes em 360 px", async () => {
     await card.click();
     await region.getByText(incident, { exact: true }).waitFor();
     await checkReceipts(region, true);
+    await region
+      .getByRole("button", { name: "Próximas evidências" })
+      .press("Enter");
+    await region.getByText(/Página 2 · Runtime/).waitFor();
+    await checkReceipts(region, true);
     await back.click();
     await noEvidence.click();
     await region.getByText(empty, { exact: true }).waitFor();
     await checkReceipts(region, false);
+    expect(
+      await region
+        .getByRole("navigation", { name: "Páginas de evidências" })
+        .count(),
+    ).toBe(0);
     await back.click();
     await checkReceipts(card, true);
   } finally {

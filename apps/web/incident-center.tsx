@@ -32,6 +32,7 @@ export function IncidentCenter({
   const [page, setPage] = useState(initial);
   const [history, setHistory] = useState<string[]>([""]);
   const [dirty, setDirty] = useState(false);
+  const [detailProject, setDetailProject] = useState("");
   const [detail, setDetail] = useState<IncidentDetails | null>(null);
   const focusTarget = useRef<string | null>(null);
   useEffect(() => {
@@ -66,6 +67,10 @@ export function IncidentCenter({
             Projeto · {page.items.find((i) => i.id === detail.id)?.projectName}
           </p>
           <IncidentView
+            key={detail.id}
+            projectId={detailProject}
+            run={run}
+            request={request}
             detail={detail}
             busy={busy}
             back={() => {
@@ -136,6 +141,7 @@ export function IncidentCenter({
                       "/projects/" + projectId + "/incidents/" + id,
                     )) as IncidentDetails;
                     focusTarget.current = "back-to-incidents";
+                    setDetailProject(projectId);
                     setDetail(data);
                   })
                 }

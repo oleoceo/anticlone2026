@@ -102,3 +102,8 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 
 #97 • Histórico em Configurações. A consulta privada retorna 50 alertas iniciais por página e totais antes do filtro de situação. Revisão solicitou testes HTTP negativos e ida e volta pelo cursor na interface. O custo da contagem global precisa ser medido antes de volumes de produção.
 #97 • 338 testes locais aprovados, inclusive PG17 e Chromium com 51 registros, foco, retorno, reset, parâmetros inválidos e acesso sem sessão.
+
+#97 integrada pelo PR #99 em 9fc963b com CI aprovada. #100 reúne API do Ingestao75, navegação do Painel75 e T4 do Frontend no detalhe compartilhado por Dashboard, Central e projeto.
+
+#100 • A primeira execução identificou perda da atualização de arquivo no detalhe. A alteração de catálogo agora atualiza as evidências visíveis. Nova execução passou com 181 unitários e 162 testes integrados. O teste de Chromium foi ampliado para cobrir posição independente na Central, falha de avanço e expurgo durante a navegação.
+#100 • 343 testes aprovados após revisão. Três entradas exercitadas em Chromium, pilhas independentes, erro 400 recuperável, expurgo e foco. Mudanças de catálogo anteriores à abertura não sobrescrevem a leitura atual.

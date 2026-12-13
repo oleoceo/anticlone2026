@@ -187,6 +187,12 @@ function Admin() {
       throw Error(
         "Confira o período em UTC e o domínio. Use apenas o nome do domínio, sem endereço completo ou porta.",
       );
+    if (
+      res.status === 400 &&
+      path.includes("/incidents/") &&
+      path.includes("?cursor=")
+    )
+      throw Error("Página de evidências inválida. Reabra o incidente.");
     if (res.status === 400 && path.startsWith("/notifications"))
       throw Error("Confira os filtros de notificações e aplique novamente.");
     if (res.status === 400)

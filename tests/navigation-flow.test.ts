@@ -85,6 +85,10 @@ test("T4 • navegação principal e retorno por teclado em 360, 860 e 1440 px",
       "INSERT INTO incidents(id, project_id, hostname) VALUES ($1, $2, $3)",
       [incident, local.project, incident + ".test"],
     );
+    await db.query(
+      `WITH obs AS (INSERT INTO observations(installation_id,source,event_id,payload) SELECT $1,'runtime',gen_random_uuid(),'{}' FROM generate_series(1,51) RETURNING installation_id,source,event_id) INSERT INTO incident_evidence(project_id,incident_id,installation_id,source,event_id) SELECT $2,$3,obs.* FROM obs`,
+      [local.id, local.project, incident],
+    );
     const admin = await startAdmin(
       db,
       async () => ({ sources: [], incidents: [] }),
@@ -159,6 +163,13 @@ test("T4 • navegação principal e retorno por teclado em 360, 860 e 1440 px",
       await expectFocus(list);
       await page.getByText(incident, { exact: true }).waitFor();
       await checkWidth(page, "Detalhe do incidente");
+      if (width === 360) {
+        await page
+          .getByRole("button", { name: "Próximas evidências" })
+          .press("Enter");
+        await page.getByText(/Página 2 · Runtime/).waitFor();
+        await list.focus();
+      }
       await page.keyboard.press("Enter");
       await expectFocus(open);
       expect(await project.inputValue()).toBe(local.project);

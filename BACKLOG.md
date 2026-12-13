@@ -113,3 +113,14 @@ Cada ID é branch ac/<id> e unidade de rastreio em issue, PR, commit, teste e re
 - [X] Frontend • ac/m4-painel-ux • tests/notification-history-flow.test.ts. T4 privado com navegação e 360 px.
 - [X] Painel75 • ac/m4-painel75 • apps/web/notification-cards.tsx. Cartões acessíveis com destinatário somente se conhecido.
 - [X] Maestro • ac/m4a-history97 • API, consulta, contratos e controles do painel após #92. Totais por estado e projeto antes da paginação.
+
+### #100 • B15.5 • Evidências retidas
+- [X] Ingestao75 • ac/m4-ingestao75 • tests/evidence-pagination.test.ts, PG17, empates, expurgo e isolamento.
+- [X] Frontend • ac/m4-painel-ux • tests/evidence-pagination-flow.test.ts. T4 Chromium com teclado, página seguinte e retorno.
+- [X] Painel75 • ac/m4-painel75 • apps/web/evidence-navigation.tsx. Botões acessíveis e página atual.
+- [X] Maestro • ac/m4a-evidence100 • revisão da API de ac/m4a-ingestao-api100 e integração do detalhe.
+
+### #101 • B7 e B15 • Central a partir do projeto
+- [  ] Ingestao75 • ac/m4-ingestao75 • tests/project-center.test.ts. Validar equivalência da primeira página e continuação da consulta.
+- [  ] Frontend • ac/m4-painel-ux • tests/project-center-flow.test.ts. 360 px, filtros e segunda página.
+- [  ] Maestro • ac/m4a-project101 • ID na lista, controles e transferência dos filtros aplicados após #100.
