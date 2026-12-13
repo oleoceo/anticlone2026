@@ -1,3 +1,4 @@
+import { parseCommercial } from "../../packages/admin/commercial.js";
 import type { Pool } from "pg";
 
 export type Project = {
@@ -5,13 +6,37 @@ export type Project = {
   name: string;
   originalOrigin: string;
 };
-export type CreatedProject = Project & { description: string | null };
+export type CreatedProject = Project & {
+  description: string | null;
+  revision: string;
+  ticketCents: number | null;
+  conversionBps: number | null;
+};
+
+export class ProjectConflictError extends Error {}
+
+const uuid =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function listProjects(db: Pool): Promise<Project[]> {
   const result = await db.query<Project>(
     'SELECT id, name, original_origin AS "originalOrigin" FROM public.projects ORDER BY name, id',
   );
   return result.rows;
+}
+
+function projectFields(rawName: unknown, rawDescription: unknown) {
+  if (typeof rawDescription !== "string" || rawDescription.includes("\0"))
+    throw new TypeError("Descrição inválida");
+  const description = rawDescription.trim() || null;
+  if (description && [...description].length > 500)
+    throw new TypeError("Descrição inválida");
+  const name = typeof rawName === "string" ? rawName.trim() : "";
+  if (!name || [...name].length > 80 || name.includes("\0")) {
+    throw new TypeError("Nome inválido");
+  }
+
+  return { name, description };
 }
 
 export async function createProject(
@@ -23,7 +48,14 @@ export async function createProject(
     typeof input !== "object" ||
     Array.isArray(input) ||
     Object.keys(input).some(
-      (k) => !["name", "originalOrigin", "description"].includes(k),
+      (k) =>
+        ![
+          "name",
+          "originalOrigin",
+          "description",
+          "ticket",
+          "conversion",
+        ].includes(k),
     ) ||
     !Object.hasOwn(input, "name") ||
     !Object.hasOwn(input, "originalOrigin") ||
@@ -34,19 +66,15 @@ export async function createProject(
   }
 
   const { name: rawName, originalOrigin } = input;
+  const { ticketCents, conversionBps } = parseCommercial(
+    "ticket" in input ? input.ticket : "",
+    "conversion" in input ? input.conversion : "",
+  );
   const rawDescription =
     Object.hasOwn(input, "description") && "description" in input
       ? input.description
       : "";
-  if (typeof rawDescription !== "string" || rawDescription.includes("\0"))
-    throw new TypeError("Descrição inválida");
-  const description = rawDescription.trim() || null;
-  if (description && [...description].length > 500)
-    throw new TypeError("Descrição inválida");
-  const name = typeof rawName === "string" ? rawName.trim() : "";
-  if (!name || [...name].length > 80 || name.includes("\0")) {
-    throw new TypeError("Nome inválido");
-  }
+  const { name, description } = projectFields(rawName, rawDescription);
 
   if (
     typeof originalOrigin !== "string" ||
@@ -58,10 +86,74 @@ export async function createProject(
   }
 
   const result = await db.query<CreatedProject>(
-    `INSERT INTO public.projects (id, name, original_origin, description)
-     VALUES (gen_random_uuid(), $1, $2, $3)
-     RETURNING id, name, description, original_origin AS "originalOrigin"`,
-    [name, originalOrigin, description],
+    `INSERT INTO public.projects (id, name, original_origin, description,ticket_cents,conversion_bps)
+     VALUES (gen_random_uuid(), $1, $2, $3,$4,$5)
+     RETURNING id, name, description, revision,ticket_cents AS "ticketCents", conversion_bps AS "conversionBps", original_origin AS "originalOrigin"`,
+    [name, originalOrigin, description, ticketCents, conversionBps],
   );
   return result.rows[0];
+}
+
+export async function updateProject(
+  db: Pool,
+  id: string,
+  input: unknown,
+): Promise<CreatedProject | null> {
+  if (typeof id !== "string" || !uuid.test(id)) return null;
+  if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    Object.keys(input).some(
+      (k) =>
+        !["name", "description", "revision", "ticket", "conversion"].includes(
+          k,
+        ),
+    ) ||
+    !Object.hasOwn(input, "name") ||
+    !Object.hasOwn(input, "description") ||
+    !Object.hasOwn(input, "revision")
+  ) {
+    throw new TypeError("Projeto inválido");
+  }
+
+  const {
+    name: rawName,
+    description: rawDescription,
+    revision,
+  } = input as Record<string, unknown>;
+  if (typeof revision !== "string" || !uuid.test(revision))
+    throw new TypeError("Revisão inválida");
+  const { name, description } = projectFields(rawName, rawDescription);
+
+  const hasTicket = Object.hasOwn(input, "ticket");
+  const hasRate = Object.hasOwn(input, "conversion");
+  const { ticketCents, conversionBps } = parseCommercial(
+    hasTicket && "ticket" in input ? input.ticket : "",
+    hasRate && "conversion" in input ? input.conversion : "",
+  );
+  const result = await db.query<CreatedProject>(
+    `UPDATE public.projects
+     SET name = $3, description = $4, ticket_cents=CASE WHEN $5 THEN $6 ELSE ticket_cents END, conversion_bps=CASE WHEN $7 THEN $8 ELSE conversion_bps END, revision = gen_random_uuid()
+     WHERE id = $1 AND revision = $2
+     RETURNING id, name, description, revision,ticket_cents AS "ticketCents", conversion_bps AS "conversionBps", original_origin AS "originalOrigin"`,
+    [
+      id,
+      revision,
+      name,
+      description,
+      hasTicket,
+      ticketCents,
+      hasRate,
+      conversionBps,
+    ],
+  );
+  if (result.rows.length) return result.rows[0];
+
+  const existing = await db.query(
+    "SELECT 1 FROM public.projects WHERE id = $1",
+    [id],
+  );
+  if (existing.rowCount) throw new ProjectConflictError("Projeto já alterado");
+  return null;
 }

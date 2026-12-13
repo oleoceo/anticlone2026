@@ -1,3 +1,9 @@
+import {
+  ProjectEditor,
+  EditConflict,
+  CommercialFields,
+  validateFields,
+} from "./project-editor.js";
 import { normalizeLabOrigin } from "../../packages/admin/project-form.js";
 import { Dashboard } from "./dashboard.js";
 import { NotificationPanel } from "./notifications.js";
@@ -20,6 +26,9 @@ type Report = {
 };
 const json = { "Content-Type": "application/json" };
 
+function projectOrder(a: Project, b: Project) {
+  return a.name.localeCompare(b.name, "pt-BR") || a.id.localeCompare(b.id);
+}
 function Admin() {
   const [report, setReport] = useState<Report | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -46,6 +55,7 @@ function Admin() {
           : "Sessão expirada. Entre novamente.",
       );
     }
+    if (res.status === 409 && path.endsWith("/edit")) throw new EditConflict();
     if (res.status === 409)
       throw Error(
         "A solicitação já foi registrada com outro nome. Atualize o projeto.",
@@ -86,7 +96,7 @@ function Admin() {
     }
     if (!response.ok) throw Error("Serviço indisponível");
     const data = await response.json();
-    setProjects(await request("/projects"));
+    setProjects((await request("/projects")).sort(projectOrder));
     setReport(data);
     return true;
   }
@@ -120,8 +130,9 @@ function Admin() {
       setMessage("Confira a origem local e a porta.");
       return;
     }
-    if ([...String(fields.get("description")).trim()].length > 500) {
-      setMessage("Use até 500 caracteres na descrição.");
+    const invalid = validateFields(fields);
+    if (invalid) {
+      setMessage(invalid);
       return;
     }
     const body = JSON.stringify(Object.fromEntries(fields));
@@ -132,15 +143,29 @@ function Admin() {
         body,
       });
       setProjects((prev) =>
-        [...prev, saved].sort(
-          (a, b) =>
-            a.name.localeCompare(b.name, "pt-BR") || a.id.localeCompare(b.id),
-        ),
+        [
+          ...prev,
+          {
+            id: saved.id,
+            name: saved.name,
+            originalOrigin: saved.originalOrigin,
+          },
+        ].sort(projectOrder),
       );
       setSelected({ ...saved, installations: [] });
       setCreating(false);
       setMessage("Projeto cadastrado.");
     });
+  }
+  function reflectEdit(saved: CreatedProject) {
+    setProjects((prev) =>
+      prev
+        .map((p) => (p.id === saved.id ? { ...p, name: saved.name } : p))
+        .sort(projectOrder),
+    );
+    setSelected((prev) =>
+      prev?.id === saved.id ? { ...prev, ...saved } : prev,
+    );
   }
   const back = () => {
     setSelected(null);
@@ -275,6 +300,7 @@ function Admin() {
                   Descrição (opcional, até 500 caracteres)
                   <textarea rows={3} name="description" disabled={busy} />
                 </label>
+                <CommercialFields busy={busy} />
                 <div className="row">
                   <button type="button" disabled={busy} onClick={back}>
                     Cancelar
@@ -296,6 +322,25 @@ function Admin() {
                 )}
                 <small>ID DO PROJETO</small>
                 <code>{selected.id}</code>
+                <ProjectEditor
+                  key={"edit-" + selected.id}
+                  project={selected}
+                  busy={busy}
+                  run={run}
+                  reload={async () =>
+                    reflectEdit(await request("/projects/" + selected.id))
+                  }
+                  save={async (body) => {
+                    reflectEdit(
+                      await request("/projects/" + selected.id + "/edit", {
+                        method: "POST",
+                        headers: { ...json, "X-CSRF-Token": report.csrf },
+                        body,
+                      }),
+                    );
+                    setMessage("Projeto atualizado.");
+                  }}
+                />
                 <ProjectActivity
                   key={selected.id}
                   projectId={selected.id}

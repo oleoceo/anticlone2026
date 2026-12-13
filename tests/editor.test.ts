@@ -1,0 +1,142 @@
+import { chromium } from "@playwright/test";
+import { expect, test } from "vitest";
+import { Pool } from "pg";
+import { startAdmin } from "../apps/admin/server.js";
+import { createApp } from "../apps/public/app.js";
+
+test("T4 • edição privada, rascunho concorrente e parâmetros comerciais", async () => {
+  if (!process.env.DATABASE_URL) throw Error("use bash scripts/check.sh");
+  const db = new Pool({ connectionString: process.env.DATABASE_URL });
+  const { app, key, url } = await startAdmin(db, async () => ({
+    sources: [],
+    incidents: [],
+  }));
+  const api = await createApp(db);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 360, height: 760 },
+    });
+    page.setDefaultTimeout(5000);
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    const name = page.getByLabel("Nome do projeto");
+    const ticket = page.getByLabel(/Ticket médio/);
+    const rate = page.getByLabel(/Taxa de conversão/);
+    const origin = { Origin: url };
+    const request = page.request;
+    const path = "/projects/" + crypto.randomUUID() + "/edit";
+    expect((await api.inject({ url: path, method: "POST" })).statusCode).toBe(
+      404,
+    );
+    expect((await request.post(url + path, { headers: origin })).status()).toBe(
+      401,
+    );
+    await page.goto(url);
+    await page.getByLabel("Chave local").fill(key);
+    await button("Entrar").click();
+    await button("+ Novo projeto").click();
+    await name.fill("Oferta edição");
+    await page.getByLabel("Origem original").fill("127.0.0.1:5600");
+    await ticket.fill("97,01");
+    await rate.fill("0");
+    await button("Cadastrar projeto").click();
+    await page.getByText("R$ 97,01").waitFor();
+    await page.getByText("0,00%", { exact: true }).waitFor();
+    const id = await page.locator("code").innerText();
+    const project = url + "/projects/" + id;
+    const edit = project + "/edit";
+    const read = async () => await (await request.get(project)).json();
+    const install = crypto.randomUUID(),
+      incident = crypto.randomUUID();
+    await db.query("INSERT INTO installations(id,project_id) VALUES ($1,$2)", [
+      install,
+      id,
+    ]);
+    await db.query(
+      "INSERT INTO incidents(id,project_id,hostname) VALUES ($1,$2,'127.0.0.1')",
+      [incident, id],
+    );
+    const before = await read();
+    expect(before).toMatchObject({ ticketCents: 9701, conversionBps: 0 });
+    const csrf = (await (await request.get(url + "/report")).json()).csrf;
+    const headers = { ...origin, "X-CSRF-Token": csrf };
+    const data = {
+      name: "Outra aba",
+      description: "Descrição concorrente",
+      revision: before.revision,
+    };
+    expect((await request.post(edit, { headers: origin, data })).status()).toBe(
+      403,
+    );
+    expect(
+      (
+        await request.post(edit, {
+          headers,
+          data: { ...data, originalOrigin: "http://127.0.0.1:4499" },
+        })
+      ).status(),
+    ).toBe(400);
+    expect(
+      (
+        await request.post(edit, {
+          headers,
+          data: { ...data, conversion: "101" },
+        })
+      ).status(),
+    ).toBe(400);
+    await button("Editar projeto").click();
+    await name.fill("Cancelado");
+    await button("Cancelar").click();
+    expect((await read()).revision).toBe(before.revision);
+    await button("Editar projeto").click();
+    await name.fill("Rascunho");
+    expect((await request.post(edit, { headers, data })).status()).toBe(200);
+    await button("Salvar alterações").click();
+    await page.getByText(/Outra edição foi salva/).waitFor();
+    expect(await name.inputValue()).toBe("Rascunho");
+    expect(await read()).toMatchObject({
+      ...data,
+      revision: expect.any(String),
+      ticketCents: 9701,
+      conversionBps: 0,
+    });
+    await button("Descartar rascunho e recarregar").click();
+    await page.getByRole("heading", { name: "Outra aba" }).waitFor();
+    await button("Editar projeto").click();
+    await name.fill("Atualizado T4");
+    await page.getByLabel(/Descrição/).fill("Dados atualizados");
+    await ticket.fill("");
+    await rate.fill("5,001");
+    await button("Salvar alterações").click();
+    await page.getByText(/Confira o ticket/).waitFor();
+    await rate.fill("5.25");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await button("Salvar alterações").click();
+    await page.getByRole("heading", { name: "Atualizado T4" }).waitFor();
+    expect(await read()).toMatchObject({
+      id,
+      originalOrigin: before.originalOrigin,
+      description: "Dados atualizados",
+      ticketCents: null,
+      conversionBps: 525,
+    });
+    expect((await read()).installations[0].id).toBe(install);
+    expect(
+      (await (await request.get(project + "/incidents")).json())[0].id,
+    ).toBe(incident);
+    await page.reload();
+    await page.getByRole("button", { name: /Atualizado T4/ }).click();
+    await page.getByText("5,25%").waitFor();
+    await page.getByText("Não informado", { exact: true }).waitFor();
+  } finally {
+    await browser.close();
+    await api.close();
+    await app.close();
+    await db.end();
+  }
+}, 30000);
