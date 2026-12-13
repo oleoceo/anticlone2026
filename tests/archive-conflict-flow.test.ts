@@ -122,6 +122,8 @@ test("T4 • arquivamento exige nova confirmação após conflito em 360 px", as
     await page
       .getByRole("button", { name: "Descartar rascunho e recarregar" })
       .click();
+    await draft.waitFor({ state: "detached" });
+    await expect.poll(() => start.isEnabled()).toBe(true);
 
     await start.press("Enter");
     await checkFocus(cancel);

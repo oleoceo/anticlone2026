@@ -124,3 +124,4 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 
 #108 • Revisão independente identificou risco de sobrescrever uma edição concorrente. O editor conserva a revisão do início do rascunho e bloqueia o salvamento após mudança externa. A recarga da página verifica também o estado do projeto.
 #108 • scripts/check.sh aprovado com 350 testes locais. Chromium validou cancelamento por Enter, foco, revisão concorrente, rascunho preservado, filtros e novo consentimento nos dois fluxos.
+#108 • CI 49143619455 falhou ao pressionar Enter durante recarga do rascunho. O teste espera o formulário fechar e o botão ser habilitado antes do segundo ciclo de confirmação.
