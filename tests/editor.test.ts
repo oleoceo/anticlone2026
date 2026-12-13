@@ -45,6 +45,10 @@ test("T4 • edição privada, rascunho concorrente e parâmetros comerciais", a
     await page.goto(url);
     await page.getByLabel("Chave local").fill(key);
     await button("Entrar").click();
+    await page
+      .getByRole("navigation", { name: "Principal" })
+      .getByRole("button", { name: "Meus projetos" })
+      .click();
     await button("+ Novo projeto").click();
     await name.fill("Oferta edição");
     await page.getByLabel("Origem original").fill("127.0.0.1:5600");
@@ -142,6 +146,11 @@ test("T4 • edição privada, rascunho concorrente e parâmetros comerciais", a
       (await (await request.get(project + "/incidents")).json())[0].id,
     ).toBe(incident);
     await page.reload();
+    await page
+      .getByRole("navigation", { name: "Principal" })
+      .getByRole("button", { name: "Meus projetos" })
+      .click();
+
     await page.getByRole("button", { name: /Atualizado T4/ }).click();
     await page.getByText("5,25%").waitFor();
     await page.getByText("Alertas locais pausados").waitFor();
@@ -352,6 +361,11 @@ test("T4 • edição privada, rascunho concorrente e parâmetros comerciais", a
     await button("Ver incidentes").click();
     await page.getByText(/Fila pausada/).waitFor();
     await page.reload();
+    await page
+      .getByRole("navigation", { name: "Principal" })
+      .getByRole("button", { name: "Meus projetos" })
+      .click();
+
     const list = page.getByRole("region", { name: "Lista de projetos" });
     await list.getByLabel("Buscar projetos").fill(id);
     await list.getByText(/Nenhum projeto encontrado/).waitFor();

@@ -31,7 +31,7 @@ test("T4 • listener separado, origem, login, CSRF e revogação", async () => 
     await page.getByText("Chave recusada").waitFor({ timeout: 4000 });
     await page.getByLabel("Chave local").fill(key);
     await page.getByText("Entrar").click();
-    await page.getByText("Diagnóstico da cópia").click();
+    await page.getByRole("button", { name: "Configurações" }).click();
     await page
       .getByRole("heading", { name: "Diagnóstico da cópia" })
       .waitFor({ timeout: 4000 });

@@ -37,7 +37,9 @@ export function Installations({
   return (
     <section aria-label="Instalações do projeto">
       <div className="row">
-        <h2>Instalações</h2>
+        <h2 tabIndex={-1} id="section-installations">
+          Instalações
+        </h2>
         {!project.archived && !key && (
           <button disabled={busy} onClick={() => setKey(crypto.randomUUID())}>
             Nova instalação

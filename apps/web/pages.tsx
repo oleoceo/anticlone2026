@@ -48,7 +48,9 @@ export function Pages({
   return (
     <section aria-label="Páginas originais" className="activity">
       <div className="row">
-        <h2>Páginas originais</h2>
+        <h2 tabIndex={-1} id="section-pages">
+          Páginas originais
+        </h2>
         <button
           disabled={busy}
           onClick={() =>

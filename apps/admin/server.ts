@@ -123,7 +123,8 @@ export async function startAdmin(
   });
   app.post("/logout", async (req, reply) => {
     const id = extract(req.headers.cookie);
-    if (!id || !sessions.verifyCsrf(id, req.headers["x-csrf-token"]))
+    if (!id || !sessions.get(id)) return reply.code(401).send();
+    if (!sessions.verifyCsrf(id, req.headers["x-csrf-token"]))
       return reply.code(403).send();
     sessions.revoke(id);
     return reply

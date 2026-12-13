@@ -1,7 +1,9 @@
+import { IncidentView } from "./activity.js";
+import type { IncidentDetails } from "../admin/incidents.js";
 import { OverviewDomain } from "./overview-domain.js";
 import { CustomPeriod } from "./custom-period.js";
 import { CoverageSummary } from "./coverage.js";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Overview } from "../admin/overview.js";
 import type { Project } from "../admin/projects.js";
 
@@ -15,9 +17,17 @@ export function Dashboard({
   projects: Project[];
   busy: boolean;
   run: (action: () => Promise<void>) => Promise<void>;
-  request: (path: string) => Promise<Overview>;
+  request: (path: string) => Promise<unknown>;
   open: (id: string) => void;
 }) {
+  const [detail, setDetail] = useState<IncidentDetails | null>(null);
+  const focus = useRef<string | null>(null);
+  useEffect(() => {
+    if (!busy && focus.current) {
+      document.getElementById(focus.current)?.focus();
+      focus.current = null;
+    }
+  }, [detail, busy]);
   const [result, setResult] = useState<
     Overview | "loading" | "dirty" | "failed"
   >("loading");
@@ -33,7 +43,7 @@ export function Dashboard({
       if (domain) params.set("domain", domain);
       if (project) params.set("project", project);
       try {
-        setResult(await request("/overview?" + params));
+        setResult((await request("/overview?" + params)) as Overview);
       } catch (error) {
         setResult("failed");
         throw error;
@@ -43,6 +53,19 @@ export function Dashboard({
   useEffect(() => {
     refresh();
   }, []);
+  if (detail)
+    return (
+      <section className="activity" aria-label="Detalhe do incidente">
+        <IncidentView
+          detail={detail}
+          busy={busy}
+          back={() => {
+            focus.current = "recent-" + detail.id;
+            setDetail(null);
+          }}
+        />
+      </section>
+    );
   return (
     <section className="dashboard" aria-label="Visão geral">
       <h2>Visão geral</h2>
@@ -157,6 +180,22 @@ export function Dashboard({
                     </time>
                     <code>{i.id}</code>
                   </div>
+                  <button
+                    id={"recent-" + i.id}
+                    aria-describedby={`incident-project-${i.id}`}
+                    disabled={busy}
+                    onClick={() =>
+                      void run(async () => {
+                        const item = await request(
+                          "/projects/" + i.projectId + "/incidents/" + i.id,
+                        );
+                        focus.current = "back-to-incidents";
+                        setDetail(item as IncidentDetails);
+                      })
+                    }
+                  >
+                    Abrir incidente
+                  </button>
                   <button
                     aria-describedby={`incident-project-${i.id}`}
                     disabled={busy}

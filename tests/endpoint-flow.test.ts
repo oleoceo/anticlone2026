@@ -42,6 +42,10 @@ test("T4 • endpoints por fonte nas duas páginas controladas", async () => {
       name: "Endpoints da instalação",
     });
     async function openEditor() {
+      await page
+        .getByRole("navigation", { name: "Principal" })
+        .getByRole("button", { name: "Meus projetos" })
+        .click();
       await page.getByLabel("Buscar projetos").fill(local.project);
       await page
         .getByRole("region", { name: "Lista de projetos" })

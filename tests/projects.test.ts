@@ -55,6 +55,10 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
     await page.goto(url);
     await page.getByLabel("Chave local").fill(key);
     await page.getByRole("button", { name: "Entrar" }).click();
+    await page
+      .getByRole("navigation", { name: "Principal" })
+      .getByRole("button", { name: "Meus projetos" })
+      .click();
     await page.getByText("+ Novo projeto").click();
     expect((await request.post(projects, { headers, data })).status()).toBe(
       403,
@@ -139,6 +143,11 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
       [own, foreign],
     );
     await page.reload();
+    await page
+      .getByRole("navigation", { name: "Principal" })
+      .getByRole("button", { name: "Meus projetos" })
+      .click();
+
     await page.getByRole("button", { name: /Projeto T4/ }).click();
     await page.getByText("Runtime 0 · Legacy 1").waitFor({ timeout: 4000 });
     expect(await page.locator("code").allTextContents()).toEqual([id, own]);
@@ -451,12 +460,36 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
       "/projects/" + id + "/summary",
     ])
       expect((await request.get(url + path)).status()).toBe(401);
-    await page.getByRole("button", { name: "Diagnóstico da cópia" }).click();
+    await page.getByRole("button", { name: "Configurações" }).click();
     await page.getByLabel("Chave local").fill(key);
     await page.getByRole("button", { name: "Entrar" }).click();
     await page
-      .getByRole("heading", { name: "Meus projetos" })
+      .getByRole("heading", { name: "Dashboard" })
       .waitFor({ timeout: 4000 });
+    for (const action of ["← Voltar", "Sair"]) {
+      await page
+        .getByRole("button", { name: "Meus projetos", exact: true })
+        .click();
+      await page.getByLabel("Buscar projetos").fill(id);
+      await page
+        .getByRole("region", { name: "Lista de projetos" })
+        .locator(".project")
+        .click();
+      await page.getByRole("button", { name: "← Voltar" }).waitFor();
+      now += 30 * 60_000;
+      await page.getByRole("button", { name: action, exact: true }).click();
+      await page.getByText("Sessão expirada. Entre novamente.").waitFor();
+      expect(
+        await page.getByRole("navigation", { name: "Principal" }).count(),
+      ).toBe(0);
+      await page.getByLabel("Chave local").fill(key);
+      await page.getByRole("button", { name: "Entrar" }).click();
+      await page
+        .getByRole("region", { name: "Visão geral" })
+        .locator(".metrics")
+        .waitFor();
+      expect(await page.getByText("Lista desatualizada.").count()).toBe(0);
+    }
     await page.getByText("Sair").click();
     await page.getByLabel("Chave local").waitFor({ timeout: 4000 });
     expect((await request.get(projects + "/" + id)).status()).toBe(401);

@@ -78,6 +78,10 @@ test("T4 • recebimentos UTC na lista e nos detalhes em 360 px", async () => {
     await page.goto(admin.url);
     await page.getByLabel("Chave local").fill(admin.key);
     await page.getByRole("button", { name: "Entrar" }).click();
+    await page
+      .getByRole("navigation", { name: "Principal" })
+      .getByRole("button", { name: "Meus projetos" })
+      .click();
     await page.getByLabel("Buscar projetos").fill(local.project);
     await page
       .getByRole("region", { name: "Lista de projetos" })

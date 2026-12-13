@@ -35,6 +35,10 @@ test("T2 T4 • versões independentes nas páginas controladas", async () => {
     await page.goto(admin.url);
     await page.getByLabel("Chave local").fill(admin.key);
     await page.getByText("Entrar").click();
+    await page
+      .getByRole("navigation", { name: "Principal" })
+      .getByRole("button", { name: "Meus projetos" })
+      .click();
     await page.getByLabel("Buscar projetos").fill(local.project);
     await page
       .getByRole("region", { name: "Lista de projetos" })

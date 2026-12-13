@@ -42,6 +42,10 @@ test("T4 • busca por nome, origem e ID e cobertura por projeto", async () => {
     await page.goto(url);
     await page.getByLabel("Chave local").fill(key);
     await page.getByRole("button", { name: "Entrar" }).click();
+    await page
+      .getByRole("navigation", { name: "Principal" })
+      .getByRole("button", { name: "Meus projetos" })
+      .click();
     const list = page.getByRole("region", { name: "Lista de projetos" });
     const search = list.getByLabel("Buscar projetos");
     const filter = list.getByLabel("Cobertura do projeto");

@@ -1,0 +1,108 @@
+main.admin-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+main.admin-shell > .admin-content {
+  min-width: 0;
+}
+
+main.admin-shell > nav.primary-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 8px;
+  background: #142137;
+  border: 1px solid #354966;
+  border-radius: 14px;
+}
+
+main.admin-shell > nav.primary-nav button {
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  text-align: center;
+  background: transparent;
+  border-color: transparent;
+}
+
+main.admin-shell > nav.primary-nav button:enabled:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+main.admin-shell > nav.primary-nav button[aria-pressed="true"] {
+  background: #143a39;
+  color: var(--accent);
+  border-color: #41756d;
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+main.admin-shell > nav.primary-nav button:disabled {
+  color: var(--muted);
+  background: #23344d;
+  border-color: #657c98;
+}
+
+main.admin-shell > nav.primary-nav button[aria-pressed="true"]:disabled {
+  background: #143a39;
+  color: var(--accent);
+  border-color: #41756d;
+}
+
+main.admin-shell > nav.primary-nav button:focus-visible {
+  outline: 3px solid #ffca75;
+  outline-offset: 2px;
+}
+
+main.admin-shell .admin-content > h1:first-child,
+main.admin-shell .admin-content > .row:first-child h1,
+main.admin-shell .dashboard > h2:first-child {
+  margin-top: 0;
+}
+
+main.admin-shell .dashboard:last-child,
+main.admin-shell .dashboard:has(+ [role="status"]:last-child) {
+  padding-bottom: 0;
+  margin-bottom: 0;
+  border-bottom: none;
+}
+
+@media (min-width: 64rem) {
+  main.admin-shell {
+    width: min(92%, 1200px);
+    grid-template-columns: 224px minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  main.admin-shell > .admin-content,
+  main.admin-shell > [role="status"] {
+    grid-column: 2;
+  }
+
+  main.admin-shell > nav.primary-nav {
+    position: sticky;
+    top: 24px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 12px;
+  }
+
+  main.admin-shell > nav.primary-nav button {
+    text-align: left;
+    padding: 10px 14px;
+  }
+
+  main.admin-shell > nav.primary-nav button[aria-pressed="true"] {
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+}
+
+@media (min-width: 64rem) and (max-width: 75rem) {
+  main.admin-shell .dashboard .overview-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

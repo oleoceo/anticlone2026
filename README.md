@@ -42,7 +42,7 @@ Abra **Meus projetos**, selecione um projeto e escolha **Nova instalação**. O 
 **Verificar recebimentos** consulta o PostgreSQL e atualiza as contagens e a última observação de cada fonte, com horário de recepção UTC. Sem registro significa ausência de observações preservadas. O laboratório inicial continua sendo a única instalação conectada às páginas de demonstração. Novos cadastros não instalam JS nem habilitam ingestão em outras páginas.
 
 ### Verificar endpoints
-No painel autenticado, abra **Diagnóstico da cópia → Verificar endpoints**. O servidor consulta os aliases e as rotas versionadas do Bootstrap e do Legacy em 127.0.0.1 nas portas 4330 e 4331. Expanda cada origem para conferir endereços e SHA-256. O resultado reflete o instante da consulta.
+No painel autenticado, abra **Configurações → Diagnóstico da cópia → Verificar endpoints**. O servidor consulta os aliases e as rotas versionadas do Bootstrap e do Legacy em 127.0.0.1 nas portas 4330 e 4331. Expanda cada origem para conferir endereços e SHA-256. O resultado reflete o instante da consulta.
 
 Uma rota disponível responde HTTP 200 com 1 byte a 1 MiB em até dois segundos. Redirecionamentos não são seguidos. O painel compara os quatro arquivos atuais de cada componente entre si. Para conferir integridade, compara também cada alias e as versões 1.0.0 e 1.1.0 das duas origens com os hashes SHA-256 em `dist/browser/integrity.json`. A compilação substitui o manifesto atomicamente. Arquivos iguais entre servidores podem divergir do build. O manifesto local não é uma assinatura digital. Nenhum script recebido é executado pela verificação. As rotas são fixas e o painel não altera aliases. O diagnóstico exige sessão e CSRF e tem limite de dez requisições por minuto por IP.
 
@@ -54,7 +54,7 @@ O e-mail inicial de cópia detectada contém o nome do projeto, o endereço orig
 
 ### Teste de entrega local
 
-Entre no painel privado e abra **Diagnóstico da cópia → Notificações locais → Enviar teste**. O horário UTC aparece quando o coletor SMTP local confirma a mensagem. O destinatário sintético é fixo. A confirmação vale para essa tentativa e não atesta entrega externa. Até três solicitações autenticadas por minuto por IP. Testes não entram no histórico de alertas, nos contadores ou na fila de incidentes.
+Entre no painel privado e abra **Configurações → Notificações locais → Enviar teste**. O horário UTC aparece quando o coletor SMTP local confirma a mensagem. O destinatário sintético é fixo. A confirmação vale para essa tentativa e não atesta entrega externa. Até três solicitações autenticadas por minuto por IP. Testes não entram no histórico de alertas, nos contadores ou na fila de incidentes.
 
 ### Visão geral
 
@@ -161,4 +161,6 @@ No laboratório, abra **Ver versões → Ver histórico de versões** em uma ins
 
 Na instalação conectada ao laboratório, abra **Ver endpoints da instalação**. Escolha o modo compartilhado ou individual, selecione Padrão ou Alternativo e salve. Recarregue as páginas para aplicar. Os dois destinos usam o mesmo backend local em portas diferentes. Se houver edição concorrente, copie o rascunho antes de clicar em **Recarregar endpoints**, que substitui os campos pelos valores salvos.
 
-Em **Central de incidentes**, selecione um projeto ou consulte todos, inclusive os arquivados. Combine domínio exato, estado e datas de abertura em UTC. Use **Aplicar filtros** para atualizar a lista e **Lista de incidentes** para voltar do detalhe sem perder a página.
+Em **Incidentes**, selecione um projeto ou consulte todos, inclusive os arquivados. Combine domínio exato, estado e datas de abertura em UTC. Use **Aplicar filtros** para atualizar a lista e **Lista de incidentes** para voltar do detalhe sem perder a página.
+
+Após entrar, use **Dashboard** para consultar indicadores e abrir uma ocorrência, **Meus projetos** para administrar o cadastro, **Incidentes** para pesquisar entre projetos e **Configurações** para testar notificações e verificar os endpoints locais.
