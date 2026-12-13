@@ -156,3 +156,5 @@ A versão 1.0.0 não informa o caminho. As observações dessa versão não rece
 
 Selecione **Ver versões → Comparar versões recebidas**. O painel lê a configuração salva e o último evento de cada fonte na mesma consulta. O alias usa a versão atual do build. A comparação preserva escolhas ainda não salvas. Um evento antigo pode continuar visível após uma mudança de configuração. Recarregue a página controlada e consulte novamente para conferir o próximo recebimento.
 Os relatórios exibem apenas versões numéricas válidas com até 32 caracteres. Rótulos de pré-lançamento e metadados são omitidos. A versão informada pelo navegador não comprova a integridade do arquivo.
+
+No laboratório, abra **Ver versões → Ver histórico de versões** em uma instalação conectada para consultar as últimas 25 mudanças efetivas em UTC. O registro começa na migração 018, sem reconstruir alterações anteriores.

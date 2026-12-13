@@ -29,6 +29,7 @@ test("T2 T4 • versões independentes nas páginas controladas", async () => {
       "/installations/" +
       local.id +
       "/distribution";
+    expect((await page.request.get(base + "/history")).status()).toBe(401);
     expect((await page.request.get(base)).status()).toBe(401);
     expect((await page.request.get(base + "/report")).status()).toBe(401);
     await page.goto(admin.url);
@@ -42,6 +43,8 @@ test("T2 T4 • versões independentes nas páginas controladas", async () => {
     const click = (name: string) =>
       page.getByRole("button", { name, exact: true }).click();
     await click("Ver versões");
+    await click("Ver histórico de versões");
+    await page.getByText("Nenhuma mudança registrada.").waitFor();
     const choices = await (await page.request.get(base)).json();
     expect(
       (
@@ -133,6 +136,18 @@ test("T2 T4 • versões independentes nas páginas controladas", async () => {
       .toBe("match");
     await compare();
     await page.getByText("Legacy · Coincide", { exact: true }).waitFor();
+    await click("Ver histórico de versões");
+    const history = page.getByRole("region", { name: "Histórico de versões" });
+    await history
+      .getByText("Legacy · 1.0.0 → alias", { exact: true })
+      .waitFor();
+    expect(await history.locator("article").count()).toBe(2);
+    expect(await history.locator("article").first().innerText()).toContain(
+      "Bootstrap · 1.1.0 → alias",
+    );
+    expect(await history.locator("article").last().innerText()).toContain(
+      "Legacy · alias → 1.0.0",
+    );
     expect(urls.sort()).toEqual([
       local.urls[1] + "/bootstrap.js",
       local.urls[1] + "/legacy.js",

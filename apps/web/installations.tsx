@@ -1,5 +1,8 @@
 import type { VersionReport } from "../admin/version-report.js";
-import type { Distribution } from "../admin/distribution.js";
+import type {
+  Distribution,
+  DistributionChange,
+} from "../admin/distribution.js";
 import type { Activity } from "../admin/inactivity.js";
 import { InstallationCoverage } from "./coverage.js";
 import { useState } from "react";
@@ -268,6 +271,7 @@ function DistributionEditor({
   request: (path: string, options?: RequestInit) => Promise<unknown>;
 }) {
   const [report, setReport] = useState<VersionReport | null>(null);
+  const [history, setHistory] = useState<DistributionChange[] | null>(null);
   const [draft, setDraft] = useState<Distribution | null>(null);
   const [saved, setSaved] = useState(false);
   return (
@@ -278,6 +282,7 @@ function DistributionEditor({
           run(async () => {
             setSaved(false);
             setReport(null);
+            setHistory(null);
             setDraft((await request(path)) as Distribution);
           })
         }
@@ -330,6 +335,7 @@ function DistributionEditor({
                         body: JSON.stringify(draft),
                       })) as Distribution,
                     );
+                    setHistory(null);
                     setSaved(true);
                   })
                 }
@@ -394,6 +400,43 @@ function DistributionEditor({
                 );
               })}
             </div>
+          )}
+          <button
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                setHistory(null);
+                setHistory(
+                  (await request(path + "/history")) as DistributionChange[],
+                );
+              })
+            }
+          >
+            {history
+              ? "Atualizar histórico de versões"
+              : "Ver histórico de versões"}
+          </button>
+          {history && (
+            <section aria-label="Histórico de versões" aria-live="polite">
+              <h3>Últimas 25 alterações</h3>
+              {!history.length && <p>Nenhuma mudança registrada.</p>}
+              {history.map((change) => (
+                <article key={change.revision}>
+                  <small>
+                    {change.changedAt.replace("T", " ").replace("Z", " UTC")}
+                  </small>
+                  {(["bootstrap", "legacy"] as const).map(
+                    (part) =>
+                      change.previous[part] !== change.current[part] && (
+                        <p key={part}>
+                          {part === "bootstrap" ? "Bootstrap" : "Legacy"} ·{" "}
+                          {change.previous[part]} → {change.current[part]}
+                        </p>
+                      ),
+                  )}
+                </article>
+              ))}
+            </section>
           )}
         </>
       )}

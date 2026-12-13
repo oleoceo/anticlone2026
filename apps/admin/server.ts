@@ -1,6 +1,7 @@
 import { versionReport } from "./version-report.js";
 import {
   getDistribution,
+  listDistributionHistory,
   setDistribution,
   DistributionConflictError,
 } from "./distribution.js";
@@ -273,6 +274,14 @@ export async function startAdmin(
     }
     const route = "/projects/:id/installations/:installation/distribution";
     type Target = { Params: { id: string; installation: string } };
+    privateApi.get<Target>(route + "/history", async (req, reply) => {
+      const { id, installation } = req.params;
+      if (installation !== labInstallation) return reply.code(404).send();
+      return (
+        (await listDistributionHistory(db, id, installation)) ??
+        reply.code(404).send()
+      );
+    });
     privateApi.get<Target>(route + "/report", async (req, reply) => {
       const { id, installation } = req.params;
       if (installation !== labInstallation) return reply.code(404).send();
