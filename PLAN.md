@@ -35,7 +35,8 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Restauração por UUID com projetos de mesmo nome e origem • #133
 - [X] Invalidar confirmações de arquivo após conflito • #108
 - [X] Dependências de exclusão e histórico • #106
-- [  ] Exclusão definitiva com confirmação explícita
+- [X] Decisão de retenção zero após exclusão definitiva • #106
+- [  ] Exclusão definitiva com confirmação explícita, sem retenção • #135
 - [X] Diagnóstico de inatividade por janela de observação • #65
 - [X] Resumo da inatividade por projeto • #110
 - [X] Histórico de destinos locais por instalação • #112
