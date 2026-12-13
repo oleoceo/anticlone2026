@@ -9,7 +9,7 @@
   "scripts": {
     "lint": "eslint apps packages tests",
     "typecheck": "tsc --noEmit",
-    "build": "tsc",
+    "build": "tsc -p tsconfig.build.json",
     "test": "vitest run packages",
     "integration": "vitest run tests",
     "start": "node dist/apps/public/server.js"
