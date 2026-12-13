@@ -11,7 +11,10 @@ main.admin-shell > .admin-content {
 
 main.admin-shell > nav.primary-nav {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(max(calc(50% - 4px), min(9rem, 100%)), 1fr)
+  );
   gap: 8px;
   margin: 0;
   padding: 8px;
@@ -25,6 +28,9 @@ main.admin-shell > nav.primary-nav button {
   margin: 0;
   padding: 10px 12px;
   text-align: center;
+  font-size: 1rem;
+  overflow-wrap: break-word;
+  hyphens: auto;
   background: transparent;
   border-color: transparent;
 }
@@ -86,6 +92,8 @@ main.admin-shell .dashboard:has(+ [role="status"]:last-child) {
   main.admin-shell > nav.primary-nav {
     position: sticky;
     top: 24px;
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
     padding: 12px;
@@ -108,10 +116,30 @@ main.admin-shell .dashboard:has(+ [role="status"]:last-child) {
 }
 
 @media (max-width: 27rem) {
+  main.admin-shell > nav.primary-nav {
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(max(calc(50% - 3px), min(9rem, 100%)), 1fr)
+    );
+    gap: 6px;
+    padding: 6px;
+  }
+
   main.admin-shell > nav.primary-nav button {
-    font-size: 0.875rem;
-    padding-inline: 4px;
-    overflow-wrap: normal;
-    hyphens: auto;
+    padding-inline: 6px;
+  }
+}
+
+@media (max-width: 22rem) {
+  main.admin-shell > nav.primary-nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  main.admin-shell > nav.primary-nav button {
+    text-align: left;
+  }
+
+  main.admin-shell > nav.primary-nav button[aria-pressed="true"] {
+    box-shadow: inset 3px 0 0 var(--accent);
   }
 }

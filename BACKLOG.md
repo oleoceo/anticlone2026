@@ -97,3 +97,19 @@ Cada ID é branch ac/<id> e unidade de rastreio em issue, PR, commit, teste e re
 
 ### #94 • Revisão móvel da navegação
 - [X] Maestro • ac/m4a-nav-mobile • primary-nav.css e navigation-flow.test.ts. Impedir quebra de palavras a 360 px sem reduzir a altura útil abaixo de 44 px.
+
+### #92 • Diagnóstico SMTP local
+- [X] Ingestao75 • ac/m4-ingestao75 • classificador, testes de falha e recibos.
+- [X] Painel75 • ac/m4-painel75 • AttemptResult.
+- [X] Frontend • ac/m4-painel-ux • attempt-result-flow e revisão do cartão.
+- [X] Maestro • ac/m4a-smtp92 • 020, worker, coletor, API e integração. T3/T4 com PG17, rejeição comprovada, recibos após reinício e isolamento.
+
+### #96 • Ampliação de texto após #94
+- [X] Painel75 • ac/m4-painel75 • primary-nav.css. Preservar 16 px, evitar transbordo a 320 px e 200%.
+- [X] Frontend • ac/m4-painel-ux • navigation-flow.test.ts. Medir botões em Chromium, inclusive a 360 px sem quebra.
+
+### #97 • Histórico global em Configurações
+- [  ] Ingestao75 • ac/m4-ingestao75 • tests/notification-history.test.ts. T4 com cursor, filtros, legado e isolamento.
+- [  ] Frontend • ac/m4-painel-ux • tests/notification-history-flow.test.ts. T4 privado com navegação e 360 px.
+- [  ] Painel75 • ac/m4-painel75 • apps/web/notification-cards.tsx. Cartões acessíveis com destinatário somente se conhecido.
+- [  ] Maestro • ac/m4a-history97 • API, consulta, contratos e controles do painel após #92. Totais por estado e projeto antes da paginação.

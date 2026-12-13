@@ -17,6 +17,55 @@ async function checkWidth(page: Page, stage: string) {
   ).toBeLessThanOrEqual(0);
 }
 
+async function checkMobileButtons(page: Page, nav: Locator) {
+  const viewport = page.viewportSize();
+  if (!viewport) throw Error("Viewport ausente");
+  const root = page.locator("html");
+  const originalStyle = await root.getAttribute("style");
+  try {
+    for (const width of [320, 360, 433]) {
+      await page.setViewportSize({ ...viewport, width });
+      for (const scale of ["100%", "200%"]) {
+        await root.evaluate((el, size) => {
+          el.style.fontSize = size;
+        }, scale);
+        const stage = `Navegação com fonte raiz de ${scale}`;
+        await checkWidth(page, stage);
+        const buttons = await nav.getByRole("button").evaluateAll((elements) =>
+          elements.map((button) => {
+            const rect = button.getBoundingClientRect();
+            return {
+              label: button.textContent,
+              font: parseFloat(getComputedStyle(button).fontSize),
+              left: rect.left,
+              right: rect.right,
+              available: button.clientWidth,
+              required: button.scrollWidth,
+            };
+          }),
+        );
+        expect(buttons).toHaveLength(4);
+        for (const button of buttons) {
+          const context = `${stage} a ${width} px · ${button.label}`;
+          expect(button.font, context).toBe(scale === "200%" ? 32 : 16);
+          expect(button.left, context).toBeGreaterThanOrEqual(0);
+          expect(button.right, context).toBeLessThanOrEqual(width);
+          expect(button.available, context).toBeGreaterThan(0);
+          expect(button.required, context).toBeLessThanOrEqual(
+            button.available,
+          );
+        }
+      }
+    }
+  } finally {
+    await root.evaluate((el, style) => {
+      if (style === null) el.removeAttribute("style");
+      else el.setAttribute("style", style);
+    }, originalStyle);
+    await page.setViewportSize(viewport);
+  }
+}
+
 async function expectFocus(target: Locator) {
   await target.waitFor();
   await expect
@@ -94,6 +143,8 @@ test("T4 • navegação principal e retorno por teclado em 360, 860 e 1440 px",
         expect(bounds.width).toBeGreaterThanOrEqual(880);
         expect(menu.x + menu.width).toBeLessThan(bounds.x);
       } else expect(menu.y + menu.height).toBeLessThan(bounds.y);
+
+      if (width === 360) await checkMobileButtons(page, nav);
 
       const project = overview.getByLabel("Projeto do resumo");
       const period = overview.getByLabel("Período de abertura");
