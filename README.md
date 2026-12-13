@@ -151,3 +151,8 @@ Em **Instalações do projeto**, escolha a última hora, 24 horas ou sete dias e
 Depois de aplicar a migração 017, abra a instalação conectada em **Laboratório AntiClone → Ver versões**. Selecione o alias atual ou uma versão fixa para Bootstrap e Legacy. **Salvar versões** afeta os próximos carregamentos do original e da cópia local. Não altera os arquivos publicados. Para desfazer, selecione **Alias atual** nos dois componentes e salve.
 
 A versão 1.0.0 não informa o caminho. As observações dessa versão não recebem autorização específica por rota. Se outra sessão salvar antes, recarregue as versões para consultar a revisão atual. Se o banco não responder em 500 ms durante a abertura da página, o laboratório usa a última configuração lida ou os aliases quando não há uma leitura anterior. O preview usa banco descartável e volta aos padrões ao reiniciar.
+
+### Comparar versões recebidas
+
+Selecione **Ver versões → Comparar versões recebidas**. O painel lê a configuração salva e o último evento de cada fonte na mesma consulta. O alias usa a versão atual do build. A comparação preserva escolhas ainda não salvas. Um evento antigo pode continuar visível após uma mudança de configuração. Recarregue a página controlada e consulte novamente para conferir o próximo recebimento.
+Os relatórios exibem apenas versões numéricas válidas com até 32 caracteres. Rótulos de pré-lançamento e metadados são omitidos. A versão informada pelo navegador não comprova a integridade do arquivo.

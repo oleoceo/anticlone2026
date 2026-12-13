@@ -1,3 +1,4 @@
+import { versionReport } from "./version-report.js";
 import {
   getDistribution,
   setDistribution,
@@ -272,6 +273,13 @@ export async function startAdmin(
     }
     const route = "/projects/:id/installations/:installation/distribution";
     type Target = { Params: { id: string; installation: string } };
+    privateApi.get<Target>(route + "/report", async (req, reply) => {
+      const { id, installation } = req.params;
+      if (installation !== labInstallation) return reply.code(404).send();
+      return (
+        (await versionReport(db, id, installation)) ?? reply.code(404).send()
+      );
+    });
     privateApi.get<Target>(route, async (req, reply) => {
       const { id, installation } = req.params;
       if (installation !== labInstallation) return reply.code(404).send();

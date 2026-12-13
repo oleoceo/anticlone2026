@@ -1,3 +1,4 @@
+import { displayVersion } from "../../packages/contracts/index.js";
 import type { Pool } from "pg";
 
 export type Incident = {
@@ -152,6 +153,8 @@ export async function incidentDetails(
     [projectId, incidentId],
   );
   const row = rows[0];
+  for (const evidence of row?.evidence ?? [])
+    evidence.artifactVersion = displayVersion(evidence.artifactVersion);
   return row
     ? { ...row.incident, routes: row.routes, evidence: row.evidence }
     : null;

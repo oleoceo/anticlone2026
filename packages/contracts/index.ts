@@ -27,6 +27,13 @@ const uuid =
 const semver =
   /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 
+// Reports show numeric releases only. Never echo caller-controlled build labels.
+export function displayVersion(value: unknown): string | null {
+  return isSemver(value) && !/[+-]/.test(value) && value.length <= 32
+    ? value
+    : null;
+}
+
 function isSemver(value: unknown): value is string {
   if (typeof value !== "string") return false;
   const match = semver.exec(value);

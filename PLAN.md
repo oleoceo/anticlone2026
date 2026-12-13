@@ -47,6 +47,7 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [  ] Domínios próprios em ambiente autorizado
 - [X] Integridade de aliases e versões contra o build • #67
 - [X] Seleção de alias ou versão fixa por componente • #69
+- [X] Comparação de versões configuradas e recebidas • #71
 - [  ] Configuração de endpoints, aliases e distribuição versionada
 - [  ] Notificações externas e gestão de credenciais em ambiente autorizado
 - [  ] Acesso privado por túnel SSH e MFA
