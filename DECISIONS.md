@@ -46,3 +46,6 @@ A consulta privada agrupa todas as observações ainda retidas da instalação s
 O GET privado usa apenas a instalação e o projeto ativos da instância local, com a origem original correspondente. Uma leitura sem cache recupera versões, destinos e as duas revisões. Não há kit para projeto arquivado. Falha, timeout de 500 ms ou leitura ainda em andamento não devolvem blocos. Há no máximo uma consulta pendente por instância. Os trechos usam imports relativos e destinos de loopback desta execução. Ao recarregar ou salvar a configuração no painel, os dois trechos são retirados juntos. Uma cópia anterior não é revogada em outra aba ou no clipboard.
 
 O parâmetro mode=manual nas duas rotas do laboratório mantém a verificação de página servida e omite a injeção automática. A execução dos blocos nos testes ocorre em Chromium nas duas origens locais. O servidor não recebe HTML para executar.
+
+### #124 • Expiração do painel
+O servidor revalida a sessão após gerar o relatório e informa o tempo restante. O cliente desconta o tempo da requisição e conserva o menor prazo observado na mesma sessão. Ao vencer, desmonta a árvore privada, cancela operações pendentes e devolve o foco à chave. Apenas um novo login estabelece outro prazo. A primeira consulta sem sessão é silenciosa.

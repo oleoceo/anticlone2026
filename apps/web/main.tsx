@@ -47,7 +47,66 @@ function projectOrder(a: Project, b: Project) {
 }
 class ProjectChanged extends Error {}
 class SessionExpired extends Error {}
+const expiredMessage = "Sessão expirada. Entre novamente.";
 function Admin() {
+  const [session, setSession] = useState({ generation: 0, notice: "" });
+  return (
+    <Panel
+      key={session.generation}
+      initial={session.generation === 0}
+      notice={session.notice}
+      reset={(notice) =>
+        setSession((current) =>
+          current.generation === session.generation
+            ? { generation: current.generation + 1, notice }
+            : current,
+        )
+      }
+    />
+  );
+}
+
+function Panel({
+  initial,
+  notice,
+  reset,
+}: {
+  initial: boolean;
+  notice: string;
+  reset: (message: string) => void;
+}) {
+  const keyField = useRef<HTMLInputElement>(null);
+  const controller = useRef(new AbortController());
+  const deadline = useRef(Infinity);
+  const timer = useRef<number | undefined>(undefined);
+  function end(message: string) {
+    if (controller.current.signal.aborted) return;
+    window.clearTimeout(timer.current);
+    controller.current.abort();
+    reset(message);
+  }
+  function checkDeadline() {
+    if (Date.now() >= deadline.current) end(expiredMessage);
+  }
+  function ensureActive() {
+    checkDeadline();
+    if (controller.current.signal.aborted)
+      throw new SessionExpired(expiredMessage);
+  }
+  useEffect(() => {
+    const active = controller.current;
+    window.addEventListener("pageshow", checkDeadline);
+    window.addEventListener("focus", checkDeadline);
+    document.addEventListener("visibilitychange", checkDeadline);
+    if (!initial) keyField.current?.focus();
+    return () => {
+      window.clearTimeout(timer.current);
+      active.abort();
+      window.removeEventListener("pageshow", checkDeadline);
+      window.removeEventListener("focus", checkDeadline);
+      document.removeEventListener("visibilitychange", checkDeadline);
+    };
+  }, []);
   const [report, setReport] = useState<Report | null>(null);
   const [archived, setArchived] = useState(false);
   const [search, setSearch] = useState("");
@@ -60,8 +119,8 @@ function Admin() {
   } | null>(null);
   const [selected, setSelected] = useState<ProjectDetails | null>(null);
   const [creating, setCreating] = useState(false);
-  const [busy, setBusy] = useState(true);
-  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(initial);
+  const [message, setMessage] = useState(notice);
   const [center, setCenter] = useState<{
     data: IncidentPage;
     filters?: IncidentFilterValues;
@@ -129,26 +188,20 @@ function Admin() {
     });
   }
 
-  function clear() {
-    setReport(null);
-    setPageChange(null);
-    setSelected(null);
-    setProjects([]);
-    setArchived(false);
-    setSearch("");
-    setCoverage("all");
-    setStale(false);
-    setCreating(false);
-    setCenter(null);
-    setArea("dashboard");
-    returnId.current = null;
-  }
   async function request(path: string, options?: RequestInit) {
-    const res = await fetch(path, options);
+    ensureActive();
+    const res = await fetch(path, {
+      ...options,
+      signal: controller.current.signal,
+    });
+    ensureActive();
     if (res.status === 401) {
-      clear();
-      if (path === "/session") throw Error("Chave recusada");
-      throw new SessionExpired("Sessão expirada. Entre novamente.");
+      if (path === "/session") {
+        keyField.current?.focus();
+        throw Error("Chave recusada");
+      }
+      end(expiredMessage);
+      throw new SessionExpired(expiredMessage);
     }
     if (path.includes("/pages/") && path.endsWith("/edit")) {
       if (res.status === 400)
@@ -241,7 +294,11 @@ function Admin() {
     if (res.status === 503 && path === "/lab/notifications/test")
       throw Error("O coletor SMTP local não confirmou o recebimento.");
     if (!res.ok) throw Error("Não foi possível concluir a operação.");
-    if (res.status !== 204) return res.json();
+    if (res.status !== 204) {
+      const data = await res.json();
+      ensureActive();
+      return data;
+    }
   }
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -317,18 +374,45 @@ function Admin() {
     return restored;
   }
   async function load() {
-    const response = await fetch("/report");
+    ensureActive();
+    const started = Date.now();
+    const response = await fetch("/report", {
+      signal: controller.current.signal,
+    });
+    ensureActive();
     if (response.status === 401) {
-      clear();
+      if (report) end(expiredMessage);
       return false;
     }
     if (!response.ok) throw Error("Serviço indisponível");
     const data = await response.json();
-    await reloadProjects();
+    ensureActive();
+    if (!Number.isSafeInteger(data.remainingMs) || data.remainingMs <= 0) {
+      end(expiredMessage);
+      return false;
+    }
+    deadline.current = Math.min(deadline.current, started + data.remainingMs);
+    ensureActive();
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(
+      () => end(expiredMessage),
+      deadline.current - Date.now(),
+    );
+    try {
+      await reloadProjects();
+    } catch (error) {
+      if (!report) {
+        window.clearTimeout(timer.current);
+        deadline.current = Infinity;
+      }
+      throw error;
+    }
+    ensureActive();
     setReport(data);
     return true;
   }
   useEffect(() => {
+    if (!initial) return;
     void run(async () => {
       await load();
     });
@@ -343,7 +427,9 @@ function Admin() {
         headers: json,
         body: JSON.stringify({ key }),
       });
-      await load();
+      window.clearTimeout(timer.current);
+      deadline.current = Infinity;
+      if (!(await load())) end(expiredMessage);
     });
   }
   function create(e: FormEvent<HTMLFormElement>) {
@@ -414,7 +500,7 @@ function Admin() {
                   method: "POST",
                   headers: { "X-CSRF-Token": report.csrf },
                 });
-                clear();
+                end("");
               })
             }
           >
@@ -429,7 +515,14 @@ function Admin() {
             <p>Use a chave temporária deste laboratório.</p>
             <label>
               Chave local
-              <input name="key" type="password" required autoComplete="off" />
+              <input
+                ref={keyField}
+                aria-describedby="admin-feedback"
+                name="key"
+                type="password"
+                required
+                autoComplete="off"
+              />
             </label>
             <button className="primary" disabled={busy}>
               Entrar
@@ -804,7 +897,7 @@ function Admin() {
             </div>
           </>
         )}
-        <p className="admin-feedback" role="status">
+        <p id="admin-feedback" className="admin-feedback" role="status">
           {message || (busy ? "Carregando…" : "")}
         </p>
       </main>

@@ -193,3 +193,9 @@ Contrato #118 • GET privado /projects/:id/installations/:installation/kit sem 
 - Painel75 ac/m4-painel75 • apenas apps/web/notification-cards.tsx, base main f2a8f65. Adicionar props busy:boolean e onOpen:(item:NotificationItem)=>void. Botão Abrir incidente contextualizado, id notification-open-${item.id}. Sem rede.
 - Frontend ac/m4-painel-ux • só tests/notification-incident-flow.test.ts T4 global 360 px página 2 filtrada, Enter, detalhe correto, retorno à página e foco. Usar histórico e botão Voltar aos alertas.
 - Ingestao75 ac/m4-ingestao75 • só tests/alert-incident-flow.test.ts T4 360 px no histórico do projeto, Enter, detalhe, retorno e foco. Simular 404 apenas na segunda abertura, conferir mensagem e foco no acionador.
+
+### #124 • B4 • Expiração do painel privado ocioso
+- Maestro ac/m4a-sessao124 • apps/admin/server.ts, apps/web/main.tsx. GET /report inclui remainingMs numérico calculado ao final, 401 sem conteúdo se expirado ou revogado durante o relatório. Limpar painel ao vencer e ao retomar, descartar respostas anteriores. Aviso Sessão expirada. Entre novamente.
+- Ingestao75 ac/m4-ingestao75 • apenas tests/report-expiry.test.ts T4 HTTP de prazo restante, não renovação, expiração e revogação durante relatório pendente, relógio injetado.
+- Frontend ac/m4-painel-ux • apenas tests/idle-session-flow.test.ts T4 Chromium com page.clock e relógio injetado. Conferir expiração sem clique, login limpo e descarte de resposta antiga de projeto retida até novo login.
+- Painel75 ac/m4-painel75 • revisar acessibilidade da expiração e foco no login, leitura apenas.
