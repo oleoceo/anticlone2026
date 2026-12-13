@@ -15,6 +15,21 @@ done
 for file in db/001.sql db/001.sql db/002.sql db/002.sql db/003.sql db/003.sql db/test.sql; do
   docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < "$file"
 done
+# Exercise upgrade on populated M3 data, including repeat application.
+docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+INSERT INTO projects VALUES ('10000000-0000-4000-8000-000000000000','http://127.0.0.1:5010');
+SQL
+for pass in 1 2; do
+  docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/004.sql
+done
+docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+DO $$
+BEGIN
+ IF NOT EXISTS (SELECT FROM projects WHERE id='10000000-0000-4000-8000-000000000000' AND name='Projeto sem nome' AND original_origin='http://127.0.0.1:5010') THEN
+   RAISE EXCEPTION 'Projeto M3 perdido';
+ END IF;
+END $$;
+SQL
 port=$(docker port "$id" 5432/tcp | cut -d: -f2)
 export DATABASE_URL="postgresql://postgres:$POSTGRES_PASSWORD@127.0.0.1:$port/postgres"
 npm run integration

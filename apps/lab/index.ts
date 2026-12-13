@@ -77,7 +77,10 @@ export async function lab(db: Pool, fixed = false) {
     }));
     urls.push(await site.listen({ host, port: fixed ? 4330 + i : 0 }));
   }
-  await db.query("INSERT INTO projects VALUES ($1,$2)", [project, urls[0]]);
+  await db.query(
+    "INSERT INTO projects (id,original_origin,name) VALUES ($1,$2,'Laboratório AntiClone')",
+    [project, urls[0]],
+  );
   await db.query("INSERT INTO installations VALUES ($1,$2)", [id, project]);
   const api = await createApp(
     db,

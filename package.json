@@ -9,7 +9,7 @@
   "scripts": {
     "lint": "eslint apps packages tests",
     "typecheck": "tsc --noEmit",
-    "build": "tsc -p tsconfig.build.json && esbuild packages/bootstrap/index.ts packages/legacy/index.ts --bundle --minify --format=esm --outdir=dist/browser --entry-names=[dir]/v1.0.0",
+    "build": "tsc -p tsconfig.build.json && esbuild packages/bootstrap/index.ts packages/legacy/index.ts --bundle --minify --format=esm --outdir=dist/browser --entry-names=[dir]/v1.0.0 && vite build apps/web",
     "test": "vitest run packages",
     "integration": "vitest run tests",
     "start": "node dist/apps/public/server.js",
@@ -23,6 +23,8 @@
     "fastify": "^5.12.9",
     "nodemailer": "^10.6.6",
     "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "smtp-server": "^3.21.11"
   },
   "devDependencies": {
@@ -30,12 +32,15 @@
     "@types/node": "^24.19.5",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@types/smtp-server": "^3.5.13",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "prettier": "^3.10.2",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2"
   }
 }

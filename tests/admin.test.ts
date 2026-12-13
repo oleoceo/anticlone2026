@@ -4,11 +4,13 @@ import { startAdmin } from "../apps/admin/server.js";
 import { createApp } from "../apps/public/app.js";
 import { Pool } from "pg";
 test("T4 • listener separado, origem, login, CSRF e revogação", async () => {
-  const { app, key, url } = await startAdmin(async () => ({
+  if (!process.env.DATABASE_URL) throw Error("use bash scripts/check.sh");
+  const db = new Pool({ connectionString: process.env.DATABASE_URL });
+  const { app, key, url } = await startAdmin(db, async () => ({
     sources: [{ source: "legacy", version: "1.0.0", total: 2 }],
     incidents: [],
   }));
-  const db = new Pool();
+
   const api = await createApp(db);
   const browser = await chromium.launch();
   try {
@@ -29,6 +31,7 @@ test("T4 • listener separado, origem, login, CSRF e revogação", async () => 
     await page.getByText("Chave recusada").waitFor({ timeout: 4000 });
     await page.getByLabel("Chave local").fill(key);
     await page.getByText("Entrar").click();
+    await page.getByText("Diagnóstico da cópia").click();
     await page.locator("article").waitFor({ timeout: 4000 });
     expect(await page.locator("article").textContent()).toContain("legacy");
     const [cookie] = await page.context().cookies();
