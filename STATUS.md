@@ -184,3 +184,5 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] Preparação T5 • Conferência de B5, B13 e B14 com o contrato v1. A categoria de tráfego direto ou desconhecido descreve atribuição insuficiente. Sem vínculo de sessão confiável, a contagem de sessões permanece desconhecida. Não usar o total de eventos como substituto.
 - [  ] M4B • Definir duração, renovação, escopo entre abas e páginas, cortes de período e autorização de identificadores efêmeros antes de ampliar o contrato.
 - [  ] #106 • B6.5 exige confirmação explícita para excluir. O destino das evidências e do histórico associado continua pendente de decisão. Arquivamento e restauração seguem disponíveis.
+
+#133 • B17.6 • O T4 em 360 px verifica os três controles por descrição acessível, cancelamento sem POST e restauração de um único UUID com nome e origem iguais. Revisões e incidentes conferidos no PG17. Revisão e nova conferência independente aprovadas. 377 testes locais passaram (181 + 196). Nenhuma exclusão.

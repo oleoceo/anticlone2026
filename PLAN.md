@@ -32,6 +32,7 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Pausa e reativação de alertas locais por projeto • #38
 - [X] Arquivamento e restauração de projetos • #41
 - [X] Armazenamento e restauração em Configurações • #105
+- [X] Restauração por UUID com projetos de mesmo nome e origem • #133
 - [X] Invalidar confirmações de arquivo após conflito • #108
 - [X] Dependências de exclusão e histórico • #106
 - [  ] Exclusão definitiva com confirmação explícita
