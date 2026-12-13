@@ -27,7 +27,9 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Descrição opcional e cadastro simplificado no laboratório • #32
 - [X] Edição privada de nome e descrição com controle de revisão • #34
 - [X] Ticket médio em reais e taxa de conversão opcionais • #35
-- [  ] Pesquisa e filtros de projetos • #36
+- [X] Pesquisa e filtros de projetos • #36
+- [  ] Pausa e reativação de alertas locais por projeto • #38
+- [  ] Arquivamento e exclusão com confirmação explícita
 - [  ] Diagnóstico de inatividade com evidência suficiente
 - [  ] Gestão de páginas, origens autorizadas e regras de correspondência
 - [  ] Configuração de endpoints, aliases e distribuição versionada

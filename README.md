@@ -73,3 +73,7 @@ Selecione **Editar projeto** para ajustar nome, descrição, ticket médio em re
 A origem, o ID, as instalações e o histórico são preservados. Se outra aba salvar primeiro, copie o rascunho antes de usar **Descartar rascunho e recarregar**. A API privada exige a revisão atual e responde com 409 em caso de conflito.
 
 Aplique a migração 007 antes de atualizar a aplicação. Os scripts de preview e testes já incluem essa etapa.
+
+### Encontrar um projeto
+
+Em **Meus projetos**, busque por nome, UUID ou origem. A busca ignora acentos e diferenças entre maiúsculas e minúsculas. O filtro **Cobertura do projeto** usa todas as instalações cadastradas. A cobertura é completa quando cada instalação tem registros das duas fontes, parcial quando existem sinais e falta pelo menos uma fonte, e sem sinais quando nenhuma instalação comunicou nos registros preservados. Projetos sem instalações têm filtro próprio. Ao retornar dos detalhes, a lista consulta o servidor e mantém os filtros. **Limpar filtros** restaura a relação completa.
