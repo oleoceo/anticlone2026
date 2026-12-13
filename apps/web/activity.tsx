@@ -1,3 +1,4 @@
+import { AttemptResult } from "./attempt-result.js";
 import { IncidentTimeline } from "./incident-timeline.js";
 import { IncidentReceipts } from "./incident-receipts.js";
 import {
@@ -277,6 +278,7 @@ export function ProjectActivity({
               Tentativa · {time(a.attemptedAt)}
               <br />
               Entrega · {time(a.sentAt)}
+              <AttemptResult failure={a.failure} />
             </article>
           ))}
         </div>

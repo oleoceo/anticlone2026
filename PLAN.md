@@ -60,7 +60,8 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Revisão de cobertura local e dependências do motor • #90
 - [X] Quatro áreas privadas e acesso direto ao incidente • #91
 - [X] Revisão dos rótulos do menu em 360 px • #94
-- [  ] Resultado sanitizado e reconciliação da tentativa SMTP local • #92
+- [X] Resultado sanitizado e reconciliação da tentativa SMTP local • #92
+- [  ] Navegação a 320 px e texto ampliado a 200% • #96
 - [  ] Relevância e sessões de incidentes após métricas do motor
 - [  ] Filtro de origem de tráfego após atribuição em M4B
 - [  ] Distribuição e configuração de endpoints externos autorizados

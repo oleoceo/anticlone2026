@@ -136,7 +136,15 @@ test.each(["alerts_paused", "archived"] as const)(
       expect(await local.drain()).toBe(true);
       expect(await local.drain()).toBe(false);
       expect(local.messages).toHaveLength(1);
-      expect(local.messages[0]).toContain(`<${queued.id}@example.test>`);
+      const {
+        rows: [attempt],
+      } = await db.query(
+        "SELECT token,via,state FROM notification_attempts WHERE outbox_id=$1",
+        [queued.id],
+      );
+      expect(attempt).toMatchObject({ state: "accepted", via: "smtp" });
+      expect(attempt.token).not.toBe(queued.id);
+      expect(local.messages[0]).toContain(`<${attempt.token}@example.test>`);
       expect(await history()).toEqual([
         {
           ...pending,

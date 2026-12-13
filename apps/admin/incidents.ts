@@ -13,6 +13,8 @@ export type Incident = {
     | "Pausado na abertura"
     | "Fila pausada"
     | "Na fila"
+    | "Rejeição temporária"
+    | "Rejeição permanente"
     | "Sem confirmação"
     | "Entregue localmente";
   runtime: number;
@@ -82,6 +84,8 @@ export const incidentSummary = `
          to_char(i.closed_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "closedAt",
          CASE WHEN i.alert_suppressed THEN 'Pausado na abertura' WHEN a.id IS NULL THEN 'Sem alerta'
               WHEN a.sent_at IS NOT NULL THEN 'Entregue localmente'
+              WHEN t.smtp_code BETWEEN 400 AND 499 THEN 'Rejeição temporária'
+              WHEN t.smtp_code BETWEEN 500 AND 599 THEN 'Rejeição permanente'
               WHEN a.attempted_at IS NOT NULL THEN 'Sem confirmação'
               WHEN p.alerts_paused OR p.archived THEN 'Fila pausada' ELSE 'Na fila' END AS delivery,
          totals.runtime, totals.legacy,
@@ -89,6 +93,7 @@ export const incidentSummary = `
          to_char(totals.last_received AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "lastReceivedAt"
   FROM public.incidents i
   LEFT JOIN public.outbox a ON a.incident_id=i.id AND a.type='initial'
+  LEFT JOIN public.notification_attempts t ON t.outbox_id=a.id
   CROSS JOIN LATERAL (
     SELECT count(*) FILTER (WHERE source='runtime') AS runtime,
            count(*) FILTER (WHERE source='legacy') AS legacy,

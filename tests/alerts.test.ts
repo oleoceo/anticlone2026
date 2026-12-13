@@ -39,6 +39,7 @@ test("T4 • histórico local isolado, entrega, ordem e limite", async () => {
       createdAt: "2026-01-01T00:00:00.123Z",
       attemptedAt: null,
       sentAt: null,
+      failure: null,
       delivery: "Na fila",
     };
     expect(await listAlerts(db, project)).toEqual([queued]);

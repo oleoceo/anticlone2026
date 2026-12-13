@@ -1,3 +1,4 @@
+import { listAlerts } from "../apps/admin/alerts.js";
 import { createServer, type AddressInfo } from "node:net";
 import { expect, test } from "vitest";
 import { chromium } from "@playwright/test";
@@ -178,7 +179,15 @@ test("T2 T3 • original, cópia, fontes independentes e alerta SMTP único", as
       reject.close();
     }
     expect(await l.drain()).toBe(false);
-    expect((await diagnostic()).incidents[0].delivery).toBe("Sem confirmação");
+    expect((await diagnostic()).incidents[0].delivery).toBe(
+      "Rejeição temporária",
+    );
+    expect((await listAlerts(db, l.project))?.[0]?.failure).toEqual({
+      kind: "rejected",
+      stage: "greeting",
+      smtpCode: 421,
+      permanence: "temporary",
+    });
     expect(l.messages).toHaveLength(1);
     const foreignProject = crypto.randomUUID(),
       foreignIncident = crypto.randomUUID();
@@ -200,7 +209,7 @@ test("T2 T3 • original, cópia, fontes independentes e alerta SMTP único", as
       [l.id],
     );
     expect((await diagnostic()).incidents).toMatchObject([
-      { runtime: 0, legacy: 0, delivery: "Sem confirmação" },
+      { runtime: 0, legacy: 0, delivery: "Rejeição temporária" },
       { runtime: 52, legacy: 0 },
     ]);
   } finally {

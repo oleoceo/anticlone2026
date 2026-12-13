@@ -1,5 +1,7 @@
 import { initialMessage } from "./message.js";
-import { sendLocal } from "../lab/smtp.js";
+import { finishAttempt } from "./attempts.js";
+import { classifySmtpFailure } from "../lab/smtp-failure.js";
+import { recipient, sendLocal } from "../lab/smtp.js";
 import type { Pool } from "pg";
 
 const loopback = "127.0.0.1";
@@ -145,7 +147,7 @@ export async function deliverOne(
   const {
     rows: [alert],
   } = await db.query<{
-    id: string;
+    token: string;
     incident_id: string;
     project: string;
     original_origin: string;
@@ -163,20 +165,22 @@ export async function deliverOne(
        ORDER BY q.created_at, q.id
        LIMIT 1 FOR UPDATE OF q SKIP LOCKED FOR SHARE OF p
      )
-     RETURNING id, incident_id)
-     SELECT c.*, p.name AS project, p.original_origin, i.hostname,
+     RETURNING id, incident_id,attempted_at), reserved AS (
+     INSERT INTO notification_attempts(outbox_id,recipient,attempted_at)
+     SELECT id,$2,attempted_at FROM claimed RETURNING outbox_id,token)
+     SELECT r.token,c.incident_id, p.name AS project, p.original_origin, i.hostname,
        (SELECT min(CASE WHEN pg_input_is_valid(o.payload->>'observedAt','timestamptz')
               THEN (o.payload->>'observedAt')::timestamptz END)
           FROM incident_evidence e JOIN observations o USING(installation_id, source, event_id)
          WHERE e.incident_id=i.id) AS observed
-     FROM claimed c JOIN incidents i ON i.id=c.incident_id
+     FROM claimed c JOIN reserved r ON r.outbox_id=c.id JOIN incidents i ON i.id=c.incident_id
      JOIN projects p ON p.id=i.project_id`,
-    [installationId],
+    [installationId, recipient],
   );
   if (!alert) return false;
 
-  await sendLocal(smtpPort, {
-    messageId: `<${alert.id}@example.test>`,
+  const message = {
+    messageId: `<${alert.token}@example.test>`,
     subject: "AntiClone • Cópia confirmada no laboratório",
     text: initialMessage({
       project: alert.project,
@@ -189,10 +193,30 @@ export async function deliverOne(
           ? alert.observed
           : null,
     }),
-  });
-  await db.query(
-    "UPDATE outbox SET sent_at = statement_timestamp() WHERE id = $1",
-    [alert.id],
-  );
+  };
+  let result;
+  try {
+    result = await sendLocal(smtpPort, message);
+  } catch (error) {
+    await finishAttempt(
+      db,
+      installationId,
+      alert.token,
+      classifySmtpFailure(error),
+    );
+    throw Error("Falha no transporte SMTP local");
+  }
+  if (
+    !/^2\d{2}(?: |$)/.test(result.response) ||
+    result.accepted.length !== 1 ||
+    result.accepted[0] !== recipient
+  ) {
+    await finishAttempt(db, installationId, alert.token, {
+      kind: "uncertain",
+      reason: "unknown",
+    });
+    throw Error("Aceite SMTP local sem confirmação");
+  }
+  await finishAttempt(db, installationId, alert.token, null);
   return true;
 }

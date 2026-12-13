@@ -1,4 +1,4 @@
-# M4A • Navegação privada e revisão do briefing
+# M4A • Diagnóstico SMTP local e acessibilidade
 Referências locais preservadas em docs/Briefing anticlone.md e legacy/ (LEGACY-INTEGRACAO.md, script-referencia-legacy.md e V2anticlone-monitor.zip). Revisão estática integral confirmada pelo Arquiteto Maestri, incluindo 17 arquivos do ZIP. Sem execução histórica. Parecer incorporado em ARCHITECTURE. D3 definido. D4 exige visibilidade no detalhe, coleta e retenção pendentes. D5 aprovado para original e cópia controlada, com autorização de laboratório independente da lista de originais.
 WSL2, Node 24.24.0, Docker 29.8.0, Compose 5.5.1, Git 2.53 e gh 2.46 autenticado. Environment.md indisponível no caminho indicado. Repositório privado oleoceo/anticlone2026. MCP Hermes não localizado nesta sessão.
 M1 #1 integrado no PR #2 (644717e). CI 49052873072 validou lint, tipos, build, auditoria npm, 50 testes unitários, SQL repetível em banco vazio, concorrência e Chromium entre origens. Sem esquema anterior para upgrade. Revisão independente de API e banco pelo agente Contratos. Testes compilados excluídos da descoberta após falha na primeira CI.
@@ -91,3 +91,8 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 
 #90 e #91 integradas pelo PR #93 em 62c5f50. Preview validado com as quatro áreas e retorno ao incidente. Inspeção visual detectou quebra de palavra em Configurações a 360 px. #94 corrige a largura útil do botão e acrescenta teste de linhas, largura e alvo de toque.
 #94 • 318 testes locais aprovados, incluindo medidas em 360, 860 e 1440 px.
+
+#94 integrada pelo PR #95 em 2d00367. Smoke das quatro áreas, teclado e captura de 360 px aprovados. #96 amplia a cobertura para 320 px e texto a 200%.
+
+#92 • Revisão independente identificou repetição de recibos e rejeição tardia. O coletor agora registra apenas o primeiro recibo e o worker protege a prova persistida. Testes de pausa e arquivo agora validam o identificador da tentativa reservada em vez do ID público do alerta.
+#92 • scripts/check.sh aprovado com 181 unitários e 155 em tests/, migração 020 repetida, Chromium, SMTP local 421 e 550, concorrência e reinício do coletor.

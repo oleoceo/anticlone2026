@@ -1,3 +1,4 @@
+import { recordReceipt, reconcileReceipts } from "../worker/attempts.js";
 import { createServer } from "node:http";
 import { labOrigin } from "../admin/origin-access.js";
 import { recordServedPage } from "./discovery.js";
@@ -14,6 +15,7 @@ import { processOne, deliverOne } from "../worker/index.js";
 
 const host = "127.0.0.1";
 export async function lab(db: Pool, fixed = false) {
+  await reconcileReceipts(db);
   const originalSite = Fastify(),
     copySite = Fastify();
   const project = crypto.randomUUID(),
@@ -31,7 +33,17 @@ export async function lab(db: Pool, fixed = false) {
         if (!receipt || (receipt.test && !probes.has(receipt.id)))
           return done(new Error("Unknown local message"));
         if (receipt.test) probes.set(receipt.id, new Date().toISOString());
-        else messages.push(raw);
+        else {
+          void recordReceipt(db, id, receipt.id).then(
+            (ok) => {
+              if (!ok) return done(new Error("Unknown attempt"));
+              messages.push(raw);
+              done();
+            },
+            () => done(new Error("Receipt unavailable")),
+          );
+          return;
+        }
         done();
       });
     },
@@ -201,16 +213,11 @@ export async function lab(db: Pool, fixed = false) {
       /* drain local queue */
     }
     // The isolated SMTP sink can confirm receipt even if the sender lost the acknowledgement.
-    const sent = await deliverOne(db, id, port);
-    for (const message of messages) {
-      const receipt = localReceipt(message);
-      if (receipt && !receipt.test)
-        await db.query(
-          "UPDATE outbox SET sent_at=now() WHERE id=$1 AND installation_id=$2 AND attempted_at IS NOT NULL AND sent_at IS NULL",
-          [receipt.id, id],
-        );
+    try {
+      return await deliverOne(db, id, port);
+    } finally {
+      await reconcileReceipts(db);
     }
-    return sent;
   }
   return {
     urls,
