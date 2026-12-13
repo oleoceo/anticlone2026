@@ -114,6 +114,8 @@ test("T4 • incidentes privados, limites, entrega e expurgo", async () => {
       hostname: "127.0.0.1",
       openedAt: "2026-01-01T00:00:00.000Z",
       closedAt: null,
+      firstReceivedAt: "2026-01-01T00:00:01.000Z",
+      lastReceivedAt: "2026-01-01T00:00:51.000Z",
       runtime: 25,
       legacy: 26,
       delivery: "Sem confirmação",
@@ -196,6 +198,8 @@ test("T4 • incidentes privados, limites, entrega e expurgo", async () => {
     ]);
     const retained = {
       ...list?.[0],
+      firstReceivedAt: null,
+      lastReceivedAt: null,
       runtime: 0,
       legacy: 0,
       delivery: "Entregue localmente",
