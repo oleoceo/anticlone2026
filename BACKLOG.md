@@ -141,3 +141,9 @@ Cada ID é branch ac/<id> e unidade de rastreio em issue, PR, commit, teste e re
 - [X] Ingestao75 • mapa de vínculos PostgreSQL e concorrência em leitura.
 - [X] Frontend • revisão de confirmação, estado e acessibilidade em leitura.
 - [X] Maestro • consolidar critérios, impacto no histórico e decisões de produto. Nenhuma exclusão nesta tarefa.
+
+### #108 • B6.5 • Confirmação após conflitos no arquivo
+- [X] Frontend • ac/m4-painel-ux • tests/archive-conflict-flow.test.ts. Projeto alterado após abrir confirmação, foco, conflito e recarga.
+- [X] Ingestao75 • ac/m4-ingestao75 • tests/page-archive-conflict.test.ts. Página, revisão vencida, estado preservado e nova decisão.
+- [X] Painel75 • ac/m4-painel75 • apps/web/archive-control.tsx. Desarmar confirmação de projeto, foco e cancelamento.
+- [X] Maestro • ac/m4a-conflict108 • integrar recarga do projeto e página, testar e publicar após validação.
