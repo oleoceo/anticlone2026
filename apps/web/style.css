@@ -187,3 +187,39 @@ b {
   display: block;
   color: #6ee7c3;
 }
+.endpoints .component {
+  padding: 18px;
+  border: 1px solid #354966;
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+.endpoints h2,
+.endpoints h3 {
+  margin: 0;
+}
+.endpoints strong {
+  display: block;
+  font-size: 16px;
+  margin: 6px 0 12px;
+  letter-spacing: normal;
+}
+.match {
+  color: #6ee7c3;
+}
+.warning {
+  color: #ffca75;
+}
+.endpoints summary {
+  cursor: pointer;
+  padding: 12px 0;
+  border-top: 1px solid #354966;
+}
+.endpoints details div {
+  padding: 14px;
+  background: #18243a;
+  margin-bottom: 10px;
+  border-radius: 8px;
+}
+.endpoints code {
+  overflow-wrap: anywhere;
+}

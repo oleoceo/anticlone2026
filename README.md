@@ -40,3 +40,8 @@ Selecione um projeto e use **Ver incidentes** para consultar as 50 ocorrências 
 Abra **Meus projetos**, selecione um projeto e escolha **Nova instalação**. O nome é opcional. O servidor gera o UUID. O reenvio da mesma solicitação reutiliza o identificador no mesmo projeto e retorna conflito se o nome mudou. Uma nova abertura do formulário inicia outra solicitação. O cadastro exige a mesma origem canônica dos projetos, com porta explícita diferente de 80.
 
 **Verificar recebimentos** consulta o PostgreSQL e atualiza as contagens e a última observação de cada fonte, com horário de recepção UTC. Sem registro significa ausência de observações preservadas. O laboratório inicial continua sendo a única instalação conectada às páginas de demonstração. Novos cadastros não instalam JS nem habilitam ingestão em outras páginas.
+
+### Verificar endpoints
+No painel autenticado, abra **Diagnóstico da cópia → Verificar endpoints**. O servidor consulta os aliases e as rotas versionadas do Bootstrap e do Legacy em 127.0.0.1 nas portas 4330 e 4331. Expanda cada origem para conferir endereços e SHA-256. O resultado reflete o instante da consulta.
+
+Uma rota disponível responde HTTP 200 com 1 byte a 1 MiB em até dois segundos. Redirecionamentos não são seguidos. A igualdade compara os quatro arquivos de cada componente entre si. Ela não atesta a autenticidade do código. Nenhum script recebido é executado pela verificação. As rotas são fixas e o painel não altera aliases. O diagnóstico exige sessão e CSRF e tem limite de dez requisições por minuto por IP.
