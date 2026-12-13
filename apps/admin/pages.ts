@@ -1,6 +1,10 @@
 import type { Pool } from "pg";
 
-export type Page = { id: string; path: string };
+export type Page = {
+  id: string;
+  path: string;
+  served?: { first: string; last: string };
+};
 
 const uuid =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -42,7 +46,12 @@ export async function listPages(
   if (typeof projectId !== "string" || !uuid.test(projectId)) return null;
   const result = await db.query<{ pages: Page[] }>(
     `SELECT ARRAY(
-       SELECT json_build_object('id', p.id, 'path', p.path)
+       SELECT jsonb_build_object('id', p.id, 'path', p.path) ||
+         CASE WHEN p.first_served_at IS NULL THEN '{}'::jsonb ELSE
+         jsonb_build_object('served',jsonb_build_object(
+           'first', to_char(p.first_served_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+           'last', to_char(p.last_served_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+         )) END
        FROM public.pages p WHERE p.project_id = project.id
        ORDER BY p.path, p.id
      ) AS pages FROM public.projects project WHERE project.id = $1`,

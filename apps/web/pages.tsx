@@ -38,8 +38,9 @@ export function Pages({
         </button>
       </div>
       <p>
-        Cadastro manual na origem do projeto. Cada caminho identifica uma
-        página. O cadastro não confirma instalação nem recebimento de eventos.
+        O catálogo reúne cadastros manuais e páginas servidas pelo original do
+        laboratório. Uma resposta do servidor não confirma a execução dos
+        scripts.
       </p>
       {pages && (
         <>
@@ -93,6 +94,24 @@ export function Pages({
                 {item.path}
               </code>
               <code>{item.id}</code>
+              {item.served ? (
+                <div>
+                  <p>Servida pelo original</p>
+                  {(["first", "last"] as const).map((key) => (
+                    <p key={key}>
+                      {key === "first"
+                        ? "Primeira resposta"
+                        : "Última resposta"}{" "}
+                      ·{" "}
+                      <time dateTime={item.served![key]}>
+                        {new Date(item.served![key]).toLocaleString("pt-BR")}
+                      </time>
+                    </p>
+                  ))}
+                </div>
+              ) : (
+                <p>Cadastro manual · Sem resposta registrada</p>
+              )}
             </article>
           ))}
         </>

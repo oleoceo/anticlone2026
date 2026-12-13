@@ -34,7 +34,8 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [  ] Diagnóstico de inatividade com evidência suficiente
 - [X] Catálogo manual de páginas originais do laboratório • #43
 - [X] Caminho sintético nas evidências • #45
-- [  ] Descoberta de páginas e atribuição de incidentes
+- [X] Descoberta de páginas no original • #46
+- [  ] Atribuição de incidentes a páginas
 - [  ] Origens adicionais autorizadas e regras de correspondência
 - [  ] Configuração de endpoints, aliases e distribuição versionada
 - [  ] Notificações externas e gestão de credenciais em ambiente autorizado

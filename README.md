@@ -105,3 +105,7 @@ O catálogo permanece disponível para leitura após o arquivamento. O cadastro 
 Abra a [página de vendas da cópia local](http://127.0.0.1:4331/vendas) e consulte o incidente no painel. O laboratório aceita apenas `/` e `/vendas` como caminhos informados, após servir a rota na origem correspondente. Cada evidência mantém sua própria fonte. Os horários, a origem e o caminho não identificam visitantes.
 
 As instalações anteriores de três argumentos omitem o caminho. O laboratório atualizado habilita a extensão com um quarto argumento booleano. Atualize a API antes de habilitá-lo. Eventos sem caminho continuam válidos. A cópia não cria novas páginas no catálogo.
+
+### Descoberta no laboratório
+
+Aplique também a migração 011. Abra [a página de vendas original](http://127.0.0.1:4330/vendas) e atualize **Ver páginas** no projeto Laboratório AntiClone. O painel mostra a primeira e a última resposta registrada para cada rota. O horário é capturado após a resposta HTTP, antes de aguardar o banco. Se a gravação falhar, uma nova abertura permite registrar a próxima resposta. Uma página cadastrada manualmente conserva seu ID ao ser servida.
