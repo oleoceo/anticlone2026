@@ -21,7 +21,7 @@ type Evidence = {
   artifactVersion: string | null;
   origin: string | null;
   pagePath: "/" | "/vendas" | null;
-  catalogPage: { id: string; served: boolean } | null;
+  catalogPage: { id: string; archived: boolean; served: boolean } | null;
   observedAt: string | null;
   receivedAt: string;
 };
@@ -127,7 +127,7 @@ export async function incidentDetails(
            'origin', e.origin,
            'pagePath', e.page_path,
            'catalogPage', CASE WHEN page.id IS NOT NULL THEN
-             json_build_object('id', page.id, 'served', page.first_served_at IS NOT NULL)
+             json_build_object('id', page.id, 'archived',page.archived, 'served', page.first_served_at IS NOT NULL)
            END,
            'observedAt', e.observed_at,
            'receivedAt', to_char(e.received_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')

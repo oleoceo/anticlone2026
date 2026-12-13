@@ -1,9 +1,10 @@
 import type { Alert } from "../admin/alerts.js";
 import type { Summary } from "../admin/summary.js";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Incident, IncidentDetails } from "../admin/incidents.js";
 
 type ActivityProps = {
+  pageChange: { id: string; archived: boolean } | null;
   projectId: string;
   busy: boolean;
   run: (action: () => Promise<void>) => Promise<void>;
@@ -14,6 +15,7 @@ function time(value: string | null) {
   return new Date(value).toISOString().replace("T", " ").replace("Z", " UTC");
 }
 export function ProjectActivity({
+  pageChange,
   projectId,
   busy,
   run,
@@ -21,6 +23,26 @@ export function ProjectActivity({
 }: ActivityProps) {
   const [incidents, setIncidents] = useState<Incident[] | null>(null);
   const [detail, setDetail] = useState<IncidentDetails | null>(null);
+  useEffect(() => {
+    if (pageChange)
+      setDetail(
+        (old) =>
+          old && {
+            ...old,
+            evidence: old.evidence.map((e) =>
+              e.catalogPage?.id === pageChange.id
+                ? {
+                    ...e,
+                    catalogPage: {
+                      ...e.catalogPage,
+                      archived: pageChange.archived,
+                    },
+                  }
+                : e,
+            ),
+          },
+      );
+  }, [pageChange]);
   const [alerts, setAlerts] = useState<Alert[] | null>(null);
   const [days, setDays] = useState("7");
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -191,6 +213,7 @@ export function ProjectActivity({
                         : "Mesmo caminho no cadastro manual"}
                     </p>
                     <code>Página · {e.catalogPage.id}</code>
+                    {e.catalogPage.archived && <p>Página arquivada</p>}
                   </div>
                 ) : (
                   <p>

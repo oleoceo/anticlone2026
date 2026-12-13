@@ -6,6 +6,7 @@ import {
   PageConflictError,
   createPage,
   listPages,
+  setPageArchived,
 } from "../apps/admin/pages.js";
 
 async function withProjects(
@@ -67,6 +68,7 @@ test("T4 • páginas concorrentes, isolamento, ordem e arquivo", async () => {
     expect(first).toEqual({
       id: expect.any(String),
       name: null,
+      archived: false,
       revision: expect.any(String),
       path,
     });
@@ -75,6 +77,7 @@ test("T4 • páginas concorrentes, isolamento, ordem e arquivo", async () => {
     expect(other).toEqual({
       id: expect.any(String),
       name: null,
+      archived: false,
       revision: expect.any(String),
       path,
     });
@@ -86,12 +89,14 @@ test("T4 • páginas concorrentes, isolamento, ordem e arquivo", async () => {
     expect(root).toEqual({
       id: expect.any(String),
       name: null,
+      archived: false,
       revision: expect.any(String),
       path: "/",
     });
     expect(middle).toEqual({
       id: expect.any(String),
       name: null,
+      archived: false,
       revision: expect.any(String),
       path: "/B",
     });
@@ -143,6 +148,7 @@ test("T4 • formato exato, limites Unicode e origem local canônica", async () 
     ).resolves.toEqual({
       id: expect.any(String),
       name: null,
+      archived: false,
       revision: expect.any(String),
       path: limit,
     });
@@ -150,6 +156,7 @@ test("T4 • formato exato, limites Unicode e origem local canônica", async () 
       await expect(createPage(db, id, { path })).resolves.toEqual({
         id: expect.any(String),
         name: null,
+        archived: false,
         revision: expect.any(String),
         path,
       });
@@ -234,5 +241,75 @@ test("T4 • nome de página, isolamento, revisão concorrente e arquivo", async
       client.release();
     }
     expect((await listPages(db, a))?.[0].name).toBe(limit);
+  });
+});
+
+test("T4 • arquivo reversível isola projetos e exige revisão atual", async () => {
+  await withProjects(async (db, a, b) => {
+    const path = "/vendas";
+    const page = (await createPage(db, a, { path }))!;
+    const other = await createPage(db, b, { path });
+    const { id } = page;
+    const named = (await editPage(db, a, id, {
+      revision: page.revision,
+      name: "Vendas",
+    }))!;
+    const { revision } = named;
+    const input = { revision, archived: true };
+    const save = (value: unknown) => setPageArchived(db, a, id, value);
+    for (const bad of [
+      null,
+      [],
+      { revision },
+      { archived: true },
+      { revision, archived: "true" },
+      { revision: "x", archived: false },
+      { ...input, path },
+      Object.create(input),
+    ])
+      await expect(save(bad)).rejects.toThrow(TypeError);
+    for (const invalid of ["x", randomUUID()]) {
+      expect(await setPageArchived(db, invalid, id, input)).toBeNull();
+      expect(await setPageArchived(db, a, invalid, input)).toBeNull();
+    }
+    expect(await setPageArchived(db, b, id, input)).toBeNull();
+    await expect(save({ ...input, revision: page.revision })).rejects.toThrow(
+      PageConflictError,
+    );
+    const results = await Promise.allSettled([save(input), save(input)]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(results.find((r) => r.status === "rejected")?.reason).toBeInstanceOf(
+      PageConflictError,
+    );
+    const [saved] = (await listPages(db, a))!;
+    expect(saved.revision).not.toBe(revision);
+    await expect(
+      editPage(db, a, id, { revision, name: "Concorrente" }),
+    ).rejects.toThrow(PageConflictError);
+    const archived = { id, archived: true, revision: saved.revision };
+    expect(results).toContainEqual({ status: "fulfilled", value: archived });
+    expect(saved).toEqual({ ...page, ...named, ...archived });
+    expect(await createPage(db, a, { path })).toBeNull();
+    expect(
+      await editPage(db, a, id, { revision: saved.revision, name: "Outro" }),
+    ).toBeNull();
+    expect(await listPages(db, b)).toEqual([other]);
+    const restored = await save({ revision: saved.revision, archived: false });
+    expect(restored).toEqual({
+      id,
+      archived: false,
+      revision: expect.any(String),
+    });
+    expect(restored?.revision).not.toBe(saved.revision);
+    expect(await createPage(db, a, { path })).toEqual({
+      ...page,
+      ...named,
+      ...restored,
+    });
+    await db.query("UPDATE projects SET archived=true WHERE id=$1", [a]);
+    expect(await save({ ...input, revision: restored?.revision })).toBeNull();
+    expect(await listPages(db, a)).toEqual([
+      { ...page, ...named, ...restored },
+    ]);
   });
 });

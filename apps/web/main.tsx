@@ -43,6 +43,10 @@ function Admin() {
   const [coverage, setCoverage] = useState("all");
   const [stale, setStale] = useState(false);
   const [projects, setProjects] = useState<ListedProject[]>([]);
+  const [pageChange, setPageChange] = useState<{
+    id: string;
+    archived: boolean;
+  } | null>(null);
   const [selected, setSelected] = useState<ProjectDetails | null>(null);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(true);
@@ -79,6 +83,10 @@ function Admin() {
           "O nome mudou em outra sessão. Atualize as páginas para comparar as versões.",
         );
     }
+    if (path.includes("/pages/") && path.endsWith("/archive") && !res.ok)
+      throw Error(
+        "Não foi possível alterar a página. Atualize a lista antes de tentar novamente.",
+      );
     if (res.status === 409 && path.endsWith("/archive"))
       throw Error("O projeto mudou. Reabra os detalhes antes de continuar.");
     if (res.status === 409 && path.endsWith("/edit")) throw new EditConflict();
@@ -90,7 +98,7 @@ function Admin() {
       throw Error("Confira o caminho da página.");
     if (res.status === 404 && path.endsWith("/pages"))
       throw Error(
-        "Cadastro indisponível. Confira o projeto e sua origem local.",
+        "Cadastro indisponível. Confira se o projeto ou a página está no arquivo e verifique a origem local.",
       );
     if (res.status === 400 && path.endsWith("/installations"))
       throw Error("Confira o nome da instalação e tente novamente.");
@@ -396,6 +404,7 @@ function Admin() {
                   }
                 />
                 <Pages
+                  onArchive={setPageChange}
                   key={"pages-" + selected.id + selected.archived}
                   project={selected}
                   csrf={report.csrf}
@@ -404,6 +413,7 @@ function Admin() {
                   run={run}
                 />
                 <ProjectActivity
+                  pageChange={pageChange}
                   key={selected.id + selected.archived + selected.alertsPaused}
                   projectId={selected.id}
                   busy={busy}

@@ -1,10 +1,43 @@
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { expect, test } from "vitest";
-import { createPage } from "../apps/admin/pages.js";
+import { createPage, listPages, setPageArchived } from "../apps/admin/pages.js";
 import { recordServedPage } from "../apps/lab/discovery.js";
 
 const origin = "http://127.0.0.1:65535";
+
+test("T4 • descoberta preserva histórico durante o arquivo da página", async () => {
+  await withProjects(async (db, project, installation) => {
+    const visit = (ms: number) =>
+      recordServedPage(db, installation, origin, "/", new Date(ms));
+    expect(await visit(2000)).toBe(true);
+    expect(await visit(3000)).toBe(true);
+    const [page] = (await listPages(db, project))!;
+    const archived = await setPageArchived(db, project, page.id, {
+      revision: page.revision,
+      archived: true,
+    });
+    expect(await visit(1000)).toBe(false);
+    expect(await visit(4000)).toBe(false);
+    expect(await listPages(db, project)).toEqual([{ ...page, ...archived }]);
+    const restored = await setPageArchived(db, project, page.id, {
+      revision: archived?.revision,
+      archived: false,
+    });
+    expect(await listPages(db, project)).toEqual([{ ...page, ...restored }]);
+    expect(await visit(5000)).toBe(true);
+    expect(await listPages(db, project)).toEqual([
+      {
+        ...page,
+        ...restored,
+        served: {
+          first: new Date(2000).toISOString(),
+          last: new Date(5000).toISOString(),
+        },
+      },
+    ]);
+  });
+});
 
 async function withProjects(
   run: (db: Pool, project: string, installation: string) => Promise<void>,

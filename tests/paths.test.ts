@@ -134,6 +134,7 @@ test("T1 T3 T4 • rotas sintéticas, aliases e instalações anteriores", async
         id: expect.any(String),
         path: "/vendas",
         name: null,
+        archived: false,
         revision: expect.any(String),
         served: {
           first: expect.stringMatching(/Z$/),
@@ -164,6 +165,23 @@ test("T1 T3 T4 • rotas sintéticas, aliases e instalações anteriores", async
     ] as const) {
       expect(await page.getByText(text, { exact: true }).count()).toBe(count);
     }
+    const opened = page.getByRole("region", { name: "Incidentes do projeto" });
+    await pages.getByRole("button", { name: "Arquivar página" }).click();
+    await pages
+      .getByRole("button", { name: "Confirmar arquivamento da página" })
+      .click();
+    await opened
+      .getByText("Página arquivada", { exact: true })
+      .first()
+      .waitFor();
+    await pages.getByRole("button", { name: "Restaurar página" }).click();
+    await pages
+      .getByRole("button", { name: "Confirmar restauração da página" })
+      .click();
+    await opened
+      .getByText("Página arquivada", { exact: true })
+      .first()
+      .waitFor({ state: "detached" });
     expect(
       await page
         .getByText("Caminho informado · /vendas", { exact: true })
