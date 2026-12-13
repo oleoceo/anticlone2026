@@ -1,3 +1,4 @@
+import { Origins } from "./origins.js";
 import { Pages } from "./pages.js";
 import { ArchiveControl } from "./archive-control.js";
 import { ProjectList } from "./project-list.js";
@@ -94,6 +95,12 @@ function Admin() {
       throw Error(
         "A solicitação já foi registrada com outro nome. Atualize o projeto.",
       );
+    if (res.status === 400 && path.endsWith("/origins"))
+      throw Error(
+        "Informe uma origem local diferente da principal, sem caminho ou barra final.",
+      );
+    if (res.status === 404 && path.includes("/origins"))
+      throw Error("Origem ou projeto indisponível. Atualize a lista.");
     if (res.status === 400 && path.endsWith("/pages"))
       throw Error("Confira o caminho da página.");
     if (res.status === 404 && path.endsWith("/pages"))
@@ -402,6 +409,14 @@ function Admin() {
                       setArchived(updated.archived);
                     })
                   }
+                />
+                <Origins
+                  key={"origins-" + selected.id + selected.archived}
+                  project={selected}
+                  csrf={report.csrf}
+                  busy={busy}
+                  request={request}
+                  run={run}
                 />
                 <Pages
                   onArchive={setPageChange}

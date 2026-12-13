@@ -43,7 +43,7 @@ export async function processOne(
 ): Promise<boolean> {
   const client = await db.connect();
   try {
-    await client.query("BEGIN");
+    await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
     const {
       rows: [job],
     } = await client.query<Job>(
@@ -60,7 +60,17 @@ export async function processOne(
       [installationId],
     );
 
-    if (job && isVerifiedCopy(job, verifiedCopyOrigin)) {
+    // A fresh snapshot after acquiring the project lock sees any preceding authorization.
+    if (
+      job &&
+      isVerifiedCopy(job, verifiedCopyOrigin) &&
+      !(
+        await client.query(
+          "SELECT 1 FROM public.authorized_origins WHERE project_id=$1 AND origin=$2",
+          [job.project_id, verifiedCopyOrigin],
+        )
+      ).rowCount
+    ) {
       const { artifactVersion, pagePath } = job.payload;
       const path =
         artifactVersion === "1.1.0" &&

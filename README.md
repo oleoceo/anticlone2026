@@ -131,3 +131,9 @@ A migração 013 habilita **Arquivar página** e **Restaurar página**. As duas 
 ### Histórico do catálogo
 
 A partir da migração 014 e da atualização do worker, cada nova evidência com rota válida informa se o projeto já tinha aquela página no processamento. O painel distingue página manual, original servido, arquivo e caminho sem correspondência. O horário corresponde ao processamento da evidência. Não é a hora da visita. O registro histórico expira junto com a evidência. O cadastro posterior só altera a seção **Catálogo atual**.
+
+### Autorizar uma origem adicional
+
+Após aplicar a migração 015, abra **Ver origens** no projeto do laboratório. Cadastre `http://127.0.0.1:4331` para autorizar todas as rotas da cópia controlada. A regra usa a origem exata, incluindo a porta. O endereço principal permanece fixo. Não há abertura de portas, acesso à URL nem ampliação do conjunto de servidores do laboratório. A lista exibe até 25 entradas por vez.
+
+A regra é consultada quando o worker processa o evento. Enquanto a autorização estiver ativa, as observações continuam chegando sem criar evidências de cópia, incidentes ou alertas novos daquela origem. O histórico e alertas já enfileirados permanecem. Use **Revogar origem** e confirme para retomar a detecção nos próximos processamentos. Eventos já processados não são reclassificados. A descoberta de páginas continua exclusiva do servidor original.

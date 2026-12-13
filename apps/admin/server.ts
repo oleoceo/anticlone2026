@@ -1,3 +1,4 @@
+import { listOrigins, addOrigin, removeOrigin } from "./origins.js";
 import {
   createPage,
   listPages,
@@ -205,6 +206,40 @@ export async function startAdmin(
         },
       );
     }
+    privateApi.get<{ Params: { id: string } }>(
+      "/projects/:id/origins",
+      async (req, reply) => {
+        const rows = await listOrigins(db, req.params.id);
+        return rows ?? reply.code(404).send();
+      },
+    );
+    privateApi.post<{ Params: { id: string } }>(
+      "/projects/:id/origins",
+      { bodyLimit: 1024 },
+      async (req, reply) => {
+        try {
+          return (
+            (await addOrigin(db, req.params.id, req.body)) ??
+            reply.code(404).send()
+          );
+        } catch (error) {
+          if (error instanceof TypeError) return reply.code(400).send();
+          throw error;
+        }
+      },
+    );
+    privateApi.post<{ Params: { id: string; originId: string } }>(
+      "/projects/:id/origins/:originId/remove",
+      { bodyLimit: 1024 },
+      async (req, reply) => {
+        const removed = await removeOrigin(
+          db,
+          req.params.id,
+          req.params.originId,
+        );
+        return reply.code(removed ? 204 : 404).send();
+      },
+    );
     privateApi.get("/projects", () => listProjects(db));
     privateApi.get<{ Params: { id: string } }>(
       "/projects/:id",
