@@ -187,3 +187,9 @@ Contrato #118 • GET privado /projects/:id/installations/:installation/kit sem 
 - Maestro ac/m4a-isolamento120 • revisar e executar checks em PG17 e Chromium após #119. Sem alterar elegibilidade ou endpoints.
 - Ingestao75 ac/m4-ingestao75 • apenas tests/kit-isolation.test.ts. Dois lab(db) reais, configurações distintas, IDs cruzados, leituras paralelas, arquivo de A sem afetar B, fechamento garantido.
 - Frontend ac/m4-painel-ux • apenas tests/kit-isolation-flow.test.ts. Chromium em páginas manuais de dois lab(db) vivos. Blocos cruzados em ambas as direções sem POST ou observação, controles positivos próprios em abas novas por fonte e destino. Aguardar conclusão real dos módulos e restringir dados por instalação, sem drain.
+
+### #122 • B15–16 • Abrir incidente a partir dos alertas
+- Maestro ac/m4a-alertas122 • activity.tsx, notification-history.tsx e main.tsx. Usar GET privado do par projeto/incidente e IncidentView. Ação Abrir incidente, retorno Voltar aos alertas nos dois históricos. Foco ao abrir, retornar e em falha, preservar filtros e página. 404 com mensagem Incidente indisponível. Atualize o histórico.
+- Painel75 ac/m4-painel75 • apenas apps/web/notification-cards.tsx, base main f2a8f65. Adicionar props busy:boolean e onOpen:(item:NotificationItem)=>void. Botão Abrir incidente contextualizado, id notification-open-${item.id}. Sem rede.
+- Frontend ac/m4-painel-ux • só tests/notification-incident-flow.test.ts T4 global 360 px página 2 filtrada, Enter, detalhe correto, retorno à página e foco. Usar histórico e botão Voltar aos alertas.
+- Ingestao75 ac/m4-ingestao75 • só tests/alert-incident-flow.test.ts T4 360 px no histórico do projeto, Enter, detalhe, retorno e foco. Simular 404 apenas na segunda abertura, conferir mensagem e foco no acionador.

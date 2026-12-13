@@ -39,6 +39,7 @@ export function ProjectActivity({
     document.getElementById(focusTarget.current)?.focus();
     focusTarget.current = null;
   }, [busy, detail]);
+  const alertIncident = useAlertIncident({ busy, request, run, pageChange });
   const [alerts, setAlerts] = useState<Alert[] | null>(null);
   const [days, setDays] = useState("7");
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -246,44 +247,119 @@ export function ProjectActivity({
           <h2 tabIndex={-1} id="section-alerts">
             Histórico de alertas
           </h2>
-          <button
-            disabled={busy}
-            onClick={() =>
-              run(async () => {
-                setAlerts((await request(base + "/alerts")) as Alert[]);
-              })
-            }
-          >
-            {alerts ? "Atualizar alertas" : "Ver alertas"}
-          </button>
+          {!alertIncident.view && (
+            <button
+              disabled={busy}
+              onClick={() =>
+                run(async () => {
+                  setAlerts((await request(base + "/alerts")) as Alert[]);
+                })
+              }
+            >
+              {alerts ? "Atualizar alertas" : "Ver alertas"}
+            </button>
+          )}
         </div>
-        <p>
-          Até 50 alertas iniciais mais recentes. A entrega é confirmada pelo
-          servidor de e-mail local.
-        </p>
-        <div aria-live="polite">
-          {alerts?.length === 0 && <p>Nenhum alerta neste projeto.</p>}
-          {alerts?.map((a) => (
-            <article key={a.id}>
-              <strong>
-                {a.hostname} · {a.delivery}
-              </strong>
-              <code>Incidente {a.incidentId}</code>
-              Criação · {time(a.createdAt)}
-              <br />
-              Tentativa · {time(a.attemptedAt)}
-              <br />
-              Entrega · {time(a.sentAt)}
-              <AttemptResult failure={a.failure} />
-            </article>
-          ))}
-        </div>
+        {alertIncident.view ?? (
+          <>
+            <p>
+              Até 50 alertas iniciais mais recentes. A entrega é confirmada pelo
+              servidor de e-mail local.
+            </p>
+            <div aria-live="polite">
+              {alerts?.length === 0 && <p>Nenhum alerta neste projeto.</p>}
+              {alerts?.map((a) => (
+                <article key={a.id}>
+                  <strong id={"alert-host-" + a.id}>
+                    {a.hostname} · {a.delivery}
+                  </strong>
+                  <code id={"alert-id-" + a.id}>Incidente {a.incidentId}</code>
+                  Criação · {time(a.createdAt)}
+                  <br />
+                  Tentativa · {time(a.attemptedAt)}
+                  <br />
+                  Entrega · {time(a.sentAt)}
+                  <AttemptResult failure={a.failure} />
+                  <button
+                    type="button"
+                    disabled={busy}
+                    id={"alert-open-" + a.id}
+                    aria-describedby={`alert-host-${a.id} alert-id-${a.id}`}
+                    onClick={() =>
+                      alertIncident.open(
+                        projectId,
+                        a.incidentId,
+                        "alert-open-" + a.id,
+                      )
+                    }
+                  >
+                    Abrir incidente
+                  </button>
+                </article>
+              ))}
+            </div>
+          </>
+        )}
       </section>
     </>
   );
 }
 
+export class IncidentMissing extends Error {}
+
+export function useAlertIncident({
+  busy,
+  request,
+  run,
+  pageChange,
+}: Pick<ActivityProps, "busy" | "request" | "run"> & {
+  pageChange?: ActivityProps["pageChange"];
+}) {
+  const [selected, setSelected] = useState<{
+    projectId: string;
+    detail: IncidentDetails;
+    trigger: string;
+  } | null>(null);
+  const focus = useRef<string | null>(null);
+  useEffect(() => {
+    if (busy || !focus.current) return;
+    document.getElementById(focus.current)?.focus();
+    focus.current = null;
+  }, [busy, selected]);
+  function open(projectId: string, incidentId: string, trigger: string) {
+    focus.current = trigger;
+    void run(async () => {
+      const detail = (await request(
+        `/projects/${projectId}/incidents/${incidentId}`,
+      ).catch((error) => {
+        if (error instanceof IncidentMissing)
+          throw Error("Incidente indisponível. Atualize o histórico.");
+        throw error;
+      })) as IncidentDetails;
+      focus.current = "back-to-alerts";
+      setSelected({ projectId, detail, trigger });
+    });
+  }
+  const view = selected && (
+    <IncidentView
+      fromAlert
+      projectId={selected.projectId}
+      detail={selected.detail}
+      busy={busy}
+      pageChange={pageChange}
+      run={run}
+      request={request}
+      back={() => {
+        focus.current = selected.trigger;
+        setSelected(null);
+      }}
+    />
+  );
+  return { open, view };
+}
+
 export function IncidentView({
+  fromAlert = false,
   detail: initial,
   pageChange,
   projectId,
@@ -292,6 +368,7 @@ export function IncidentView({
   busy,
   back,
 }: {
+  fromAlert?: boolean;
   detail: IncidentDetails;
   pageChange?: ActivityProps["pageChange"];
   projectId: string;
@@ -325,12 +402,22 @@ export function IncidentView({
       );
   }, [pageChange]);
   const [stack, setStack] = useState([""]);
+  const retryFocus = useRef<HTMLElement | null>(null);
   const firstStack = useRef(stack);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (stack !== firstStack.current) heading.current?.focus();
   }, [stack]);
+  useEffect(() => {
+    if (busy || !retryFocus.current) return;
+    retryFocus.current.focus();
+    retryFocus.current = null;
+  }, [busy]);
   function paginate(next: string[]) {
+    retryFocus.current =
+      document.activeElement instanceof HTMLButtonElement
+        ? document.activeElement
+        : null;
     void run(async () => {
       const cursor = next.at(-1);
       const data = await request(
@@ -340,14 +427,19 @@ export function IncidentView({
           initial.id +
           (cursor ? "?cursor=" + encodeURIComponent(cursor) : ""),
       );
+      retryFocus.current = null;
       setDetail(data as IncidentDetails);
       setStack(next);
     });
   }
   return (
     <div>
-      <button id="back-to-incidents" disabled={busy} onClick={back}>
-        ← Lista de incidentes
+      <button
+        id={fromAlert ? "back-to-alerts" : "back-to-incidents"}
+        disabled={busy}
+        onClick={back}
+      >
+        {fromAlert ? "Voltar aos alertas" : "← Lista de incidentes"}
       </button>
       <h3>
         {detail.hostname} · {detail.closedAt ? "Encerrado" : "Confirmado"}
@@ -386,10 +478,16 @@ export function IncidentView({
           ))}
         </section>
       )}
-      <h3 aria-describedby="evidence-summary" ref={heading} tabIndex={-1}>
+      <h3
+        aria-describedby={
+          fromAlert ? "alert-evidence-summary" : "evidence-summary"
+        }
+        ref={heading}
+        tabIndex={-1}
+      >
         Evidências por fonte
       </h3>
-      <p id="evidence-summary">
+      <p id={fromAlert ? "alert-evidence-summary" : "evidence-summary"}>
         Página {stack.length} · Runtime {detail.runtime} · Legacy{" "}
         {detail.legacy} · até 50 registros por página
       </p>

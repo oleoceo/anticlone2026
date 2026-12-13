@@ -72,6 +72,7 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Resultado sanitizado e reconciliação da tentativa SMTP local • #92
 - [X] Navegação a 320 px e texto ampliado a 200% • #96
 - [X] Histórico global de notificações e totais da fila • #97
+- [X] Abrir o incidente pelos dois históricos e voltar ao alerta de origem • #122
 - [X] Procedência e paginação das evidências retidas • #100
 - [X] Central com filtros do projeto • #101
 - [X] Tendência de aberturas por período • #102

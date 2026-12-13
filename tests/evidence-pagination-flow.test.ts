@@ -117,6 +117,9 @@ test("T4 • paginação de 51 evidências pela Central com teclado em 360 px", 
       .getByText("Página de evidências inválida. Reabra o incidente.")
       .waitFor();
     await checkPage(local.id, 50);
+    await expect
+      .poll(() => advance.evaluate((el) => el === document.activeElement))
+      .toBe(true);
     const [next] = await Promise.all([
       page.waitForResponse((res) => {
         const target = new URL(res.url());

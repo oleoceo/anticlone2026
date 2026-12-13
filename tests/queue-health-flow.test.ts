@@ -39,6 +39,10 @@ test("T4 • saúde da fila local sob demanda por teclado em 360 px", async () =
     const login = page.getByRole("button", { name: "Entrar" });
     await expect.poll(() => login.isEnabled()).toBe(true);
     await login.press("Enter");
+    await page
+      .getByRole("region", { name: "Visão geral" })
+      .locator(".metrics")
+      .waitFor();
     const settings = page
       .getByRole("navigation", { name: "Principal" })
       .getByRole("button", { name: "Configurações" });
