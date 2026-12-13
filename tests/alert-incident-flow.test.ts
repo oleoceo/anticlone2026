@@ -109,9 +109,9 @@ test("T4 • alertas do projeto em 360 px devolvem foco ao acionador no retorno 
     await focused(open);
     expect(await cards.count()).toBe(2);
 
-    await page.route(url, (route) => route.fulfill({ status: 404 }), {
-      times: 1,
-    });
+    await page.route(url, (route) => route.fulfill({ status: 404 }));
+    await focused(open);
+    expect(await open.isEnabled()).toBe(true);
     expect(await enter()).toBe(404);
     await page
       .getByText("Incidente indisponível. Atualize o histórico.", {
