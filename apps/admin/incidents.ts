@@ -58,18 +58,36 @@ const summary = `
   ) totals
   WHERE i.project_id=p.id`;
 
+export type IncidentFilters = {
+  status?: "active" | "closed";
+  domain?: string;
+  from?: string;
+  to?: string;
+};
 export async function listIncidents(
   db: Pool,
   projectId: string,
+  filters: IncidentFilters = {},
 ): Promise<Incident[] | null> {
   if (typeof projectId !== "string" || !uuid.test(projectId)) return null;
   const { rows } = await db.query<{ incidents: Incident[] }>(
     `SELECT ARRAY(
        SELECT row_to_json(s) FROM (
-         ${summary} ORDER BY i.opened_at DESC, i.id DESC LIMIT 50
+         ${summary}
+         AND ($2::text IS NULL OR (i.closed_at IS NULL)=($2='active'))
+         AND ($3::text IS NULL OR lower(rtrim(i.hostname, '.') COLLATE "C")=$3)
+         AND ($4::date IS NULL OR i.opened_at>=($4::date::timestamp AT TIME ZONE 'UTC'))
+         AND ($5::date IS NULL OR i.opened_at<(($5::date+1)::timestamp AT TIME ZONE 'UTC'))
+         ORDER BY i.opened_at DESC, i.id DESC LIMIT 50
        ) s
      ) AS incidents FROM public.projects p WHERE p.id=$1`,
-    [projectId],
+    [
+      projectId,
+      filters.status ?? null,
+      filters.domain ?? null,
+      filters.from ?? null,
+      filters.to ?? null,
+    ],
   );
   return rows[0]?.incidents ?? null;
 }
