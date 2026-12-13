@@ -20,7 +20,7 @@ import { Dashboard } from "./dashboard.js";
 import { NotificationPanel } from "./notifications.js";
 import { EndpointPanel } from "./endpoints.js";
 import { Installations } from "./installations.js";
-import { ProjectActivity } from "./activity.js";
+import { IncidentMissing, ProjectActivity } from "./activity.js";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import type {
@@ -171,6 +171,8 @@ function Admin() {
       throw Error(
         "Não foi possível alterar a página. Atualize a lista antes de tentar novamente.",
       );
+    if (res.status === 404 && path.includes("/incidents/"))
+      throw new IncidentMissing("Incidente indisponível. Atualize a lista.");
     if (path.endsWith("/kit") && !res.ok)
       throw Error(
         "Kit indisponível. Confira o vínculo com o laboratório ativo e tente novamente.",

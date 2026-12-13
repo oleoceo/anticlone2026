@@ -156,3 +156,8 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 
 #118 integrada em 08d37d2 pelo PR #119. Após correção de rótulos e teste de timeout, 364 testes locais e CI 49149818845 aprovados. Preview em 360/860/1440 com blocos conferidos contra a resposta privada. Regenerar depois de mudanças e reinício.
 #120 • As duas instâncias ativas foram validadas em PG17 e Chromium. Em ambas as direções os blocos cruzados terminaram sem POST nem observações. Os controles próprios gravaram Runtime e Legacy pelos destinos configurados. 366 testes locais, depois lint, tsc e os dois T4 repetidos após ajuste na limpeza de recursos. Sem habilitar uma segunda instalação na interface da mesma instância.
+
+#120 integrada em f2a8f65 pelo PR #121. CI do PR 49150187541 e revisão independente aprovadas. Preview do #119 conferido após o merge sem reinício. Melhoria defensiva pendente no fechamento dos recursos dos testes se um deles falhar.
+#122 em desenvolvimento no andar Alertas122. Acesso ao detalhe pelo par projeto e incidente nos dois históricos, sem nova API.
+
+#122 • Abertura e retorno em ambos os históricos validados. Revisão independente aplicada para contextualizar o 404 e devolver o foco na falha de paginação. A CI da main 49150543333 falhou no teste de fila aguardando a seção de Configurações. O teste agora aguarda as métricas da visão geral antes da navegação por teclado. Revalidação em andamento.
