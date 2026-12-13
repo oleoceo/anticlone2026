@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ProjectDetails } from "../admin/details.js";
 
-type Origin = { id: string; origin: string };
+type Origin = { path: string | null; id: string; origin: string };
 export function Origins({
   project,
   csrf,
@@ -19,19 +19,26 @@ export function Origins({
   const [input, setInput] = useState("");
   const [pending, setPending] = useState<Origin | null>(null);
   const [index, setIndex] = useState(0);
+  const [scope, setScope] = useState("");
   const size = 25;
   function jump(to: number) {
     setIndex(to);
     setPending(null);
   }
   const base = "/projects/" + project.id + "/origins";
+  const paths = "/projects/" + project.id + "/authorized-paths";
   const headers = { "Content-Type": "application/json", "X-CSRF-Token": csrf };
   async function load(focus?: string) {
     setPending(null);
-    const next = (await request(base)) as Origin[];
+    const next = (await request(
+      "/projects/" + project.id + "/authorizations",
+    )) as Origin[];
     setItems(next);
     const target = focus
-      ? Math.floor(next.findIndex((item) => item.origin === focus) / size)
+      ? Math.floor(
+          next.findIndex((item) => item.origin + (item.path ?? "") === focus) /
+            size,
+        )
       : index;
     jump(Math.max(0, Math.min(target, Math.ceil(next.length / size) - 1)));
   }
@@ -47,22 +54,25 @@ export function Origins({
       {items && (
         <>
           <p>
-            A autorização não habilita novas portas no laboratório. Enquanto
-            estiver ativa, o motor continua recebendo eventos dessa origem e
-            deixa de vinculá-los a incidentes. O histórico permanece disponível.
+            A origem inteira inclui todos os caminhos. Uma autorização
+            específica só vale para eventos que informam o caminho exato. O
+            motor continua recebendo eventos e preserva o histórico.
           </p>
           {!project.archived && (
             <form
               onSubmit={(event) => {
                 event.preventDefault();
                 void run(async () => {
-                  await request(base, {
+                  await request(scope ? paths : base, {
                     method: "POST",
                     headers,
-                    body: JSON.stringify({ origin: input.trim() }),
+                    body: JSON.stringify({
+                      origin: input.trim(),
+                      ...(scope ? { path: scope } : {}),
+                    }),
                   });
                   setInput("");
-                  await load(input.trim());
+                  await load(input.trim() + scope);
                 });
               }}
             >
@@ -80,7 +90,23 @@ export function Origins({
                 Use http://127.0.0.1 com porta de 1 a 65535, exceto 80. Não
                 inclua caminhos ou barra final.
               </p>
-              <button disabled={busy}>Autorizar origem</button>
+              <div className="range">
+                <label>
+                  Escopo da autorização
+                  <select
+                    disabled={busy}
+                    value={scope}
+                    onChange={(e) => setScope(e.target.value)}
+                  >
+                    <option value="">Origem inteira</option>
+                    <option value="/">Somente /</option>
+                    <option value="/vendas">Somente /vendas</option>
+                  </select>
+                </label>
+                <button disabled={busy}>
+                  {scope ? "Autorizar caminho" : "Autorizar origem"}
+                </button>
+              </div>
             </form>
           )}
           {!items.length && <p>Nenhuma origem adicional.</p>}
@@ -105,23 +131,33 @@ export function Origins({
           )}
           {items.slice(index * size, (index + 1) * size).map((item) => (
             <article key={item.id}>
-              <code>{item.origin}</code>
+              <code>
+                {item.origin}
+                {item.path}
+              </code>
+              <p>{item.path ? "Caminho exato" : "Origem inteira"}</p>
               {!project.archived &&
                 (pending?.id === item.id ? (
                   <>
                     <p>
-                      Revogar a autorização? Novos eventos da cópia controlada
-                      poderão gerar incidentes.
+                      Revogar esta autorização? As demais regras continuam
+                      valendo.
                     </p>
                     <button
                       disabled={busy}
                       onClick={() =>
                         run(async () => {
-                          await request(base + "/" + item.id + "/remove", {
-                            method: "POST",
-                            headers,
-                            body: "{}",
-                          });
+                          await request(
+                            (item.path ? paths : base) +
+                              "/" +
+                              item.id +
+                              "/remove",
+                            {
+                              method: "POST",
+                              headers,
+                              body: "{}",
+                            },
+                          );
                           await load();
                         })
                       }
@@ -134,7 +170,7 @@ export function Origins({
                   </>
                 ) : (
                   <button disabled={busy} onClick={() => setPending(item)}>
-                    Revogar origem
+                    {item.path ? "Revogar caminho" : "Revogar origem"}
                   </button>
                 ))}
             </article>

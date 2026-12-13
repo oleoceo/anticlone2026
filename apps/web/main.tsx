@@ -95,6 +95,13 @@ function Admin() {
       throw Error(
         "A solicitação já foi registrada com outro nome. Atualize o projeto.",
       );
+    if (
+      path.includes("/authorized-paths") &&
+      (res.status === 400 || res.status === 404)
+    )
+      throw Error(
+        "Confira a origem e o caminho. Atualize as autorizações antes de tentar novamente.",
+      );
     if (res.status === 400 && path.endsWith("/origins"))
       throw Error(
         "Informe uma origem local diferente da principal, sem caminho ou barra final.",

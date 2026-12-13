@@ -45,6 +45,7 @@ for pass in 1 2; do
   docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/013.sql
   docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/014.sql
   docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/015.sql
+  docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/016.sql
 done
 docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
 DO $$

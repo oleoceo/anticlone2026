@@ -1,22 +1,8 @@
-import type { Pool, PoolClient } from "pg";
+import type { Pool } from "pg";
 
 type Origin = { id: string; origin: string };
 
-function validId(id: string) {
-  return (
-    typeof id === "string" &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-      id,
-    )
-  );
-}
-
-function labOrigin(value: unknown): value is string {
-  if (typeof value !== "string") return false;
-  const match = /^http:\/\/127\.0\.0\.1:([1-9][0-9]{0,4})$/.exec(value);
-  return !!match && match[1] !== "80" && Number(match[1]) <= 65535;
-}
-
+import { validId, labOrigin, withProject } from "./origin-access.js";
 export async function listOrigins(
   db: Pool,
   projectId: string,
@@ -32,33 +18,6 @@ export async function listOrigins(
     [projectId],
   );
   return rows[0]?.origins ?? null;
-}
-
-async function withProject<T>(
-  db: Pool,
-  projectId: string,
-  write: (client: PoolClient, original: string) => Promise<T>,
-): Promise<T | null> {
-  if (!validId(projectId)) return null;
-  const client = await db.connect();
-  try {
-    await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
-    const { rows } = await client.query<{ original_origin: string }>(
-      `SELECT original_origin FROM public.projects
-       WHERE id = $1 AND NOT archived FOR UPDATE`,
-      [projectId],
-    );
-    // Após esperar pelo bloqueio, a próxima consulta vê o commit anterior.
-    const original = rows[0]?.original_origin;
-    const result = labOrigin(original) ? await write(client, original) : null;
-    await client.query("COMMIT");
-    return result;
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
 }
 
 export async function addOrigin(
