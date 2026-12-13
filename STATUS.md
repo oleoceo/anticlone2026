@@ -176,3 +176,5 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 
 #128 integrada em ca627b6 pelo PR #129, CI 49153603958 aprovada.
 #130 • Dashboard devolve foco ao status após consulta manual. T4 em 520 × 296 cobre sucesso, 503 e recuperação, com navegação de retorno já coberta em navigation-flow. Revisão independente e 376 testes locais aprovados (181 + 195).
+
+#130 • Primeira CI 49154128389 com timeout no 404 interceptado do histórico de alertas. Interceptação mantida até fechar a página isolada e foco e disponibilidade conferidos imediatamente antes do Enter. Seis execuções consecutivas do T4 passaram. Causa exata não reproduzida localmente.
