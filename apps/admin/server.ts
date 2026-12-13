@@ -11,7 +11,12 @@ import { projectSummary } from "./summary.js";
 import { incidentDetails, listIncidents } from "./incidents.js";
 import type { Pool } from "pg";
 import { readFile } from "node:fs/promises";
-import { createProject, listProjects } from "./projects.js";
+import {
+  createProject,
+  listProjects,
+  updateProject,
+  ProjectConflictError,
+} from "./projects.js";
 import { projectDetails } from "./details.js";
 import Fastify from "fastify";
 import { randomBytes, timingSafeEqual } from "node:crypto";
@@ -221,6 +226,22 @@ export async function startAdmin(
         );
         if (!result) return reply.code(404).send();
         return result;
+      },
+    );
+    privateApi.post<{ Params: { id: string } }>(
+      "/projects/:id/edit",
+      { bodyLimit: 8192 },
+      async (req, reply) => {
+        try {
+          const result = await updateProject(db, req.params.id, req.body);
+          if (!result) return reply.code(404).send();
+          return result;
+        } catch (err) {
+          if (err instanceof ProjectConflictError)
+            return reply.code(409).send();
+          if (err instanceof TypeError) return reply.code(400).send();
+          throw err;
+        }
       },
     );
     privateApi.post("/projects", { bodyLimit: 8192 }, async (req, reply) => {

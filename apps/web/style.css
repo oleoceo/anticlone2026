@@ -275,3 +275,19 @@ textarea {
 .description {
   white-space: pre-wrap;
 }
+.commercial {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 12px;
+}
+fieldset {
+  min-width: 0;
+  border: 1px solid #354966;
+  border-radius: 12px;
+  margin: 14px 0;
+  padding: 14px;
+}
+fieldset p {
+  font-size: 14px;
+  margin: 6px 0;
+}

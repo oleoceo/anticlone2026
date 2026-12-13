@@ -65,3 +65,11 @@ Ao entrar, a página **Meus projetos** consulta todos os projetos e os últimos 
 A visão geral agrupa as instalações do projeto selecionado ou de todos os projetos. **Completa** indica registros de Runtime e Legacy na mesma instalação. **Parcial** indica apenas uma das fontes. **Não verificada** indica ausência de registros preservados. Abra o projeto para conferir os horários de cada instalação e use **Verificar recebimentos** para atualizar o diagnóstico.
 
 Os horários UTC correspondem aos últimos recebimentos no servidor. Na visão geral, as duas datas podem vir de instalações diferentes. O filtro de período vale para as aberturas de incidentes. A cobertura pode mudar após expurgo e não comprova disponibilidade atual.
+
+### Editar projeto
+
+Selecione **Editar projeto** para ajustar nome, descrição, ticket médio em reais e taxa de conversão em porcentagem. Use vírgula ou ponto decimal, sem separador de milhar, com até duas casas. O ticket aceita de 0 a 9999999,99 e a taxa de 0 a 100%. Um campo comercial vazio remove o valor ao salvar. Zero permanece cadastrado. Esses parâmetros ainda não geram projeções de receita.
+
+A origem, o ID, as instalações e o histórico são preservados. Se outra aba salvar primeiro, copie o rascunho antes de usar **Descartar rascunho e recarregar**. A API privada exige a revisão atual e responde com 409 em caso de conflito.
+
+Aplique a migração 007 antes de atualizar a aplicação. Os scripts de preview e testes já incluem essa etapa.
