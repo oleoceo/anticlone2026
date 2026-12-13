@@ -29,6 +29,7 @@ export async function overview(
   db: Pool,
   projectId: string | null,
   period: number | { from: string; to: string },
+  domain?: string,
 ): Promise<Overview | null> {
   const valid =
     typeof period === "number"
@@ -57,7 +58,7 @@ export async function overview(
      ), openings AS (
        SELECT i.id, i.project_id, p.name, i.hostname, i.opened_at, i.closed_at
        FROM public.incidents i JOIN selected p ON p.id = i.project_id
-       WHERE CASE WHEN $2::int IS NOT NULL THEN
+       WHERE ($5::text IS NULL OR lower(i.hostname)=$5) AND CASE WHEN $2::int IS NOT NULL THEN
        i.opened_at BETWEEN now() - $2::int * interval '24 hours' AND now()
        ELSE i.opened_at >= ($3::date::timestamp AT TIME ZONE 'UTC')
        AND i.opened_at < (($4::date + 1)::timestamp AT TIME ZONE 'UTC') END
@@ -65,7 +66,7 @@ export async function overview(
      SELECT count(*)::float8 AS projects,
             (SELECT count(*)::float8 FROM public.incidents i
              JOIN selected p ON p.id = i.project_id
-             WHERE i.closed_at IS NULL AND i.opened_at <= now()) AS active,
+             WHERE ($5::text IS NULL OR lower(i.hostname)=$5) AND i.closed_at IS NULL AND i.opened_at <= now()) AS active,
             (SELECT count(*)::float8 FROM openings) AS opened,
             (SELECT json_build_object(
                'complete', count(*) FILTER (WHERE num_nonnulls(runtime_at, legacy_at) = 2),
@@ -86,8 +87,8 @@ export async function overview(
      FROM selected
      HAVING $1::uuid IS NULL OR count(*) > 0`,
     typeof period === "number"
-      ? [projectId, period, null, null]
-      : [projectId, null, period.from, period.to],
+      ? [projectId, period, null, null, domain ?? null]
+      : [projectId, null, period.from, period.to, domain ?? null],
   );
   return result.rows[0] ?? null;
 }

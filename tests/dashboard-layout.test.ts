@@ -86,7 +86,10 @@ test("T4 • login e visão geral por teclado sem rolagem horizontal", async () 
       await tabTo(page, overview.getByLabel("Projeto do resumo"));
       const period = overview.getByLabel("Período de abertura");
       await tabTo(page, period);
+      const domain = overview.getByLabel("Domínio do incidente");
+      await tabTo(page, domain);
       await tabTo(page, button("Atualizar visão geral"));
+      await tabTo(page, domain, true);
       await tabTo(page, period, true);
       await checkWidth(page, `Filtros em foco a ${width} px`);
       const status = overview.getByRole("status");

@@ -1,4 +1,4 @@
-# M4A • Período personalizado de abertura
+# M4A • Filtro de domínio do incidente
 Referências locais preservadas em docs/Briefing anticlone.md e legacy/ (LEGACY-INTEGRACAO.md, script-referencia-legacy.md e V2anticlone-monitor.zip). Revisão estática integral confirmada pelo Arquiteto Maestri, incluindo 17 arquivos do ZIP. Sem execução histórica. Parecer incorporado em ARCHITECTURE. D3 definido. D4 exige visibilidade no detalhe, coleta e retenção pendentes. D5 aprovado para original e cópia controlada, com autorização de laboratório independente da lista de originais.
 WSL2, Node 24.24.0, Docker 29.8.0, Compose 5.5.1, Git 2.53 e gh 2.46 autenticado. Environment.md indisponível no caminho indicado. Repositório privado oleoceo/anticlone2026. MCP Hermes não localizado nesta sessão.
 M1 #1 integrado no PR #2 (644717e). CI 49052873072 validou lint, tipos, build, auditoria npm, 50 testes unitários, SQL repetível em banco vazio, concorrência e Chromium entre origens. Sem esquema anterior para upgrade. Revisão independente de API e banco pelo agente Contratos. Testes compilados excluídos da descoberta após falha na primeira CI.
@@ -52,3 +52,8 @@ Segunda rodada #75/#76 • 181 unitários e 62 integrados passaram antes da cone
 #78 B3 • Aberturas recentes e total por intervalo UTC inclusivo. Estado ativo e cobertura continuam atuais. 181 testes unitários e 90 em tests/ passaram com scripts/check.sh, incluindo o T4 com limites de microssegundos e retorno aos últimos sete dias.
 
 Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de período específico e verificação de largura em 360, 860 e 1440 px. Suíte repetida com 271 testes aprovados. CI da main de #77 aprovada (49133668946).
+
+#78 integrada em 86d19f8 pelo PR #79. Preview validado nos três tamanhos. Período personalizado e retorno aos sete dias confirmados com incidente sintético.
+#80 B3 • O domínio exato restringe os incidentes ativos, aberturas e itens recentes. A cobertura permanece por projeto. A revisão encontrou remoção indevida de espaços Unicode no cliente. O painel agora envia toda entrada não vazia para validação pela API.
+
+#80 • scripts/check.sh aprovado após correções. 181 unitários e 128 na suíte de integração, incluindo datas personalizadas, domínio inválido e repetido, subdomínio, botão de limpeza, estado vazio e isolamento.

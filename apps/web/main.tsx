@@ -126,7 +126,9 @@ function Admin() {
     if (res.status === 400 && path.endsWith("/installations"))
       throw Error("Confira o nome da instalação e tente novamente.");
     if (res.status === 400 && path.startsWith("/overview?"))
-      throw Error("Confira o período de abertura e as datas em UTC.");
+      throw Error(
+        "Confira o período em UTC e o domínio. Use apenas o nome do domínio, sem endereço completo ou porta.",
+      );
     if (res.status === 400)
       throw Error(
         "Confira o nome, a origem local e a descrição de até 500 caracteres.",
