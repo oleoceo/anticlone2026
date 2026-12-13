@@ -223,3 +223,16 @@ b {
 .endpoints code {
   overflow-wrap: anywhere;
 }
+.dashboard .range label {
+  min-width: 0;
+  max-width: 100%;
+}
+.dashboard .range label:first-child {
+  flex: 1 1 240px;
+}
+.dashboard select {
+  width: 100%;
+}
+.dashboard article > div {
+  min-width: 0;
+}

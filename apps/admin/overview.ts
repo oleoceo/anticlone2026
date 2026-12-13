@@ -1,0 +1,60 @@
+import type { Pool } from "pg";
+
+export type Overview = {
+  projects: number;
+  active: number;
+  opened: number;
+  recent: {
+    id: string;
+    projectId: string;
+    projectName: string;
+    hostname: string;
+    openedAt: string;
+    closedAt: string | null;
+  }[];
+};
+
+const uuid =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export async function overview(
+  db: Pool,
+  projectId: string | null,
+  days: number,
+): Promise<Overview | null> {
+  if (
+    (projectId !== null &&
+      (typeof projectId !== "string" || !uuid.test(projectId))) ||
+    ![7, 30, 90].includes(days)
+  )
+    return null;
+
+  const result = await db.query<Overview>(
+    `WITH selected AS (
+       SELECT id, name FROM public.projects
+       WHERE $1::uuid IS NULL OR id = $1
+     ), openings AS (
+       SELECT i.id, i.project_id, p.name, i.hostname, i.opened_at, i.closed_at
+       FROM public.incidents i JOIN selected p ON p.id = i.project_id
+       WHERE i.opened_at BETWEEN now() - $2::int * interval '24 hours' AND now()
+     )
+     SELECT count(*)::float8 AS projects,
+            (SELECT count(*)::float8 FROM public.incidents i
+             JOIN selected p ON p.id = i.project_id
+             WHERE i.closed_at IS NULL AND i.opened_at <= now()) AS active,
+            (SELECT count(*)::float8 FROM openings) AS opened,
+            ARRAY(
+              SELECT json_build_object(
+                'id', id, 'projectId', project_id, 'projectName', name,
+                'hostname', hostname,
+                'openedAt', to_char(opened_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+                'closedAt', to_char(closed_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+              )
+              FROM openings ORDER BY opened_at DESC, id DESC LIMIT 5
+            ) AS recent
+     FROM selected
+     HAVING $1::uuid IS NULL OR count(*) > 0`,
+    [projectId, days],
+  );
+  return result.rows[0] ?? null;
+}

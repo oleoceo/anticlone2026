@@ -36,6 +36,7 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
       "http://127.0.0.1:5001",
     ]);
     for (const path of [
+      "/overview?days=7",
       "/projects",
       "/projects/" + legacy,
       "/projects/" + legacy + "/summary",
@@ -283,7 +284,42 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
       ).status(),
     ).toBe(404);
     await page.reload();
-    await page.getByRole("button", { name: /Projeto T4/ }).click();
+    const dashboard = page.getByRole("region", { name: "Visão geral" });
+    await dashboard.locator(".metrics").waitFor();
+    for (const query of ["days=8", "days=7&days=30", "days=30&other=1"])
+      expect((await request.get(url + "/overview?" + query)).status()).toBe(
+        400,
+      );
+    expect(
+      (
+        await request.get(
+          url + "/overview?days=7&project=" + crypto.randomUUID(),
+        )
+      ).status(),
+    ).toBe(404);
+    const filter = dashboard.getByLabel("Projeto do resumo");
+    const refresh = dashboard.getByRole("button", {
+      name: "Atualizar visão geral",
+    });
+    await filter.selectOption(legacy);
+    await dashboard
+      .getByText(/para consultar os filtros/)
+      .waitFor({ timeout: 4000 });
+    await refresh.click();
+    await dashboard.getByText("Nenhum incidente aberto no período.").waitFor();
+    await filter.selectOption(id);
+    await dashboard.getByLabel("Período de abertura").selectOption("30");
+    await refresh.click();
+    await dashboard.getByText(incident).waitFor();
+    expect(
+      await dashboard.locator(".metrics strong").allTextContents(),
+    ).toEqual(["1", "1", "1"]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await dashboard.getByText("Abrir projeto").click();
     expect(await card.locator("code").innerText({ timeout: 4000 })).toBe(
       saved.id,
     );
