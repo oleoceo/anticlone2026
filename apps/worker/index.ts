@@ -1,5 +1,5 @@
 import { initialMessage } from "./message.js";
-import nodemailer from "nodemailer";
+import { sendLocal } from "../lab/smtp.js";
 import type { Pool } from "pg";
 
 const loopback = "127.0.0.1";
@@ -131,19 +131,9 @@ export async function deliverOne(
   );
   if (!alert) return false;
 
-  const smtp = nodemailer.createTransport({
-    host: loopback,
-    port: smtpPort,
-    secure: false,
-    ignoreTLS: true,
-    name: "worker.example.test",
-  });
-  await smtp.sendMail({
-    from: "worker@example.test",
-    to: "owner@example.test",
+  await sendLocal(smtpPort, {
     messageId: `<${alert.id}@example.test>`,
     subject: "AntiClone • Cópia confirmada no laboratório",
-    textEncoding: "base64",
     text: initialMessage({
       project: alert.project,
       originalOrigin: alert.original_origin,

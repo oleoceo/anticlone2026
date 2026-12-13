@@ -1,3 +1,4 @@
+import { NotificationPanel } from "./notifications.js";
 import { EndpointPanel } from "./endpoints.js";
 import { Installations } from "./installations.js";
 import { ProjectActivity } from "./activity.js";
@@ -8,6 +9,7 @@ import type { ProjectDetails } from "../admin/details.js";
 import "./style.css";
 
 type Report = {
+  recipient: string;
   csrf: string;
   data: {
     sources: { source: string; version: string; total: number }[];
@@ -54,6 +56,8 @@ function Admin() {
       );
     if (res.status === 429)
       throw Error("Limite de tentativas atingido. Aguarde um minuto.");
+    if (res.status === 503 && path === "/lab/notifications/test")
+      throw Error("O coletor SMTP local não confirmou o recebimento.");
     if (!res.ok) throw Error("Não foi possível concluir a operação.");
     if (res.status !== 204) return res.json();
   }
@@ -191,6 +195,17 @@ function Admin() {
               <>
                 <h1>Diagnóstico da cópia</h1>
                 <p>Dados sintéticos do laboratório inicial</p>
+                <NotificationPanel
+                  busy={busy}
+                  run={run}
+                  recipient={report.recipient}
+                  send={() =>
+                    request("/lab/notifications/test", {
+                      method: "POST",
+                      headers: { "X-CSRF-Token": report.csrf },
+                    })
+                  }
+                />
                 <EndpointPanel
                   busy={busy}
                   run={run}

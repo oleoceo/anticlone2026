@@ -51,3 +51,7 @@ Uma rota disponível responde HTTP 200 com 1 byte a 1 MiB em até dois segundos.
 No painel privado, abra um projeto e selecione **Ver alertas**. A lista mostra até 50 alertas iniciais, do mais recente ao mais antigo, com o ID do incidente e os horários em UTC. **Atualizar alertas** consulta novamente o servidor. Se a conexão falhar, a última consulta permanece visível. “Sem confirmação” indica uma tentativa sem entrega registrada. “Entregue localmente” indica aceite pelo SMTP do laboratório. A consulta não reenvia mensagens.
 
 O e-mail inicial de cópia detectada contém o nome do projeto, o endereço original, o host identificado, a primeira observação em UTC e o ID do incidente. O horário corresponde ao menor horário válido informado pelas evidências disponíveis no envio. Sem horário válido, a mensagem exibe “indisponível”. Eventos posteriores não geram uma segunda mensagem para o mesmo incidente.
+
+### Teste de entrega local
+
+Entre no painel privado e abra **Diagnóstico da cópia → Notificações locais → Enviar teste**. O horário UTC aparece quando o coletor SMTP local confirma a mensagem. O destinatário sintético é fixo. A confirmação vale para essa tentativa e não atesta entrega externa. Até três solicitações autenticadas por minuto por IP. Testes não entram no histórico de alertas, nos contadores ou na fila de incidentes.

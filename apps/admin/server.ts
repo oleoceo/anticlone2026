@@ -1,3 +1,4 @@
+import { recipient } from "../lab/smtp.js";
 import { listAlerts } from "./alerts.js";
 import { inspectEndpoints } from "../lab/endpoints.js";
 import {
@@ -22,6 +23,7 @@ export async function startAdmin(
   report: () => Promise<unknown>,
   port = 0,
   now = Date.now,
+  testNotification?: () => Promise<{ receivedAt: string }>,
 ) {
   const app = Fastify({ bodyLimit: 1024 });
   const sessions = createAdminSessions({ now });
@@ -74,7 +76,7 @@ export async function startAdmin(
   app.get("/report", async (req, reply) => {
     const session = sessions.get(extract(req.headers.cookie));
     if (!session) return reply.code(401).send();
-    return { csrf: session.csrf, data: await report() };
+    return { recipient, csrf: session.csrf, data: await report() };
   });
   app.post("/logout", async (req, reply) => {
     const id = extract(req.headers.cookie);
@@ -96,6 +98,24 @@ export async function startAdmin(
       )
         return reply.code(403).send();
     });
+    privateApi.post(
+      "/lab/notifications/test",
+      {
+        config: {
+          rateLimit: { max: 3, timeWindow: "1 minute", hook: "preHandler" },
+        },
+      },
+      async (req, reply) => {
+        if (req.body !== undefined || Object.keys(req.query as object).length)
+          return reply.code(400).send();
+        if (!testNotification) return reply.code(503).send();
+        try {
+          return await testNotification();
+        } catch {
+          return reply.code(503).send();
+        }
+      },
+    );
     privateApi.post(
       "/lab/endpoints",
       { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } },
