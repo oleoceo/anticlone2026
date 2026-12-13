@@ -1,0 +1,202 @@
+import type { Summary } from "../admin/summary.js";
+import { useState } from "react";
+import type { Incident, IncidentDetails } from "../admin/incidents.js";
+
+type ActivityProps = {
+  projectId: string;
+  busy: boolean;
+  run: (action: () => Promise<void>) => Promise<void>;
+  request: (path: string) => Promise<unknown>;
+};
+function time(value: string | null) {
+  if (!value || !Number.isFinite(Date.parse(value))) return "Não informado";
+  return new Date(value).toISOString().replace("T", " ").replace("Z", " UTC");
+}
+export function ProjectActivity({
+  projectId,
+  busy,
+  run,
+  request,
+}: ActivityProps) {
+  const [incidents, setIncidents] = useState<Incident[] | null>(null);
+  const [detail, setDetail] = useState<IncidentDetails | null>(null);
+  const [days, setDays] = useState("7");
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const base = "/projects/" + projectId;
+  const path = base + "/incidents";
+  function load() {
+    void run(async () => {
+      setDetail(null);
+      setIncidents((await request(path)) as Incident[]);
+    });
+  }
+  return (
+    <>
+      <section className="activity" aria-label="Resumo do período">
+        <h2>Resumo do período</h2>
+        <form
+          className="range"
+          onChange={() => setSummary(null)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            const values = new FormData(event.currentTarget);
+            void run(async () => {
+              setSummary(null);
+              const end =
+                days === "custom"
+                  ? Date.parse(values.get("end") + "T00:00:00Z") + 86400000
+                  : Date.now();
+              const start =
+                days === "custom"
+                  ? Date.parse(values.get("start") + "T00:00:00Z")
+                  : end - Number(days) * 86400000;
+              if (!(start < end)) throw Error("Confira a ordem das datas.");
+              const params = new URLSearchParams({
+                from: new Date(start).toISOString(),
+                to: new Date(end).toISOString(),
+              });
+              setSummary(
+                (await request(base + "/summary?" + params)) as Summary,
+              );
+            });
+          }}
+        >
+          <label>
+            Período do resumo
+            <select
+              value={days}
+              disabled={busy}
+              onChange={(event) => setDays(event.target.value)}
+            >
+              {[7, 30, 90].map((n) => (
+                <option key={n} value={n}>
+                  Últimos {n} dias
+                </option>
+              ))}
+              <option value="custom">Personalizado (UTC)</option>
+            </select>
+          </label>
+          {days === "custom" && (
+            <>
+              <label>
+                Início
+                <input type="date" name="start" required disabled={busy} />
+              </label>
+              <label>
+                Fim inclusivo
+                <input type="date" name="end" required disabled={busy} />
+              </label>
+            </>
+          )}
+          <button disabled={busy}>Consultar resumo</button>
+        </form>
+        {summary && (
+          <div className="metrics" aria-live="polite">
+            {Object.entries({
+              Runtime: summary.runtime,
+              Legacy: summary.legacy,
+              "Novos incidentes": summary.incidents,
+              "Alertas entregues": summary.delivered,
+            }).map(([label, value]) => (
+              <div key={label}>
+                {label}
+                <strong>{value}</strong>
+              </div>
+            ))}
+          </div>
+        )}
+        <p>
+          Runtime e Legacy contam registros recebidos. O período se aplica
+          apenas ao resumo.
+        </p>
+      </section>
+      <section className="activity" aria-label="Incidentes do projeto">
+        <div className="row">
+          <h2>Incidentes</h2>
+          <button disabled={busy} onClick={load}>
+            {incidents ? "Atualizar incidentes" : "Ver incidentes"}
+          </button>
+        </div>
+        {detail ? (
+          <div>
+            <button disabled={busy} onClick={() => setDetail(null)}>
+              ← Lista de incidentes
+            </button>
+            <h3>
+              {detail.hostname} · {detail.closedAt ? "Encerrado" : "Confirmado"}
+            </h3>
+            <code>{detail.id}</code>
+            <p>
+              Abertura · {time(detail.openedAt)}
+              {detail.closedAt && (
+                <>
+                  <br />
+                  Encerramento · {time(detail.closedAt)}
+                </>
+              )}
+              <br />
+              Alerta · {detail.delivery}
+            </p>
+            <h3>Evidências por fonte</h3>
+            <p>
+              Runtime {detail.runtime} · Legacy {detail.legacy} · até 50
+              registros recentes
+            </p>
+            {!detail.evidence.length && (
+              <p>Nenhuma evidência disponível. O incidente foi preservado.</p>
+            )}
+            {detail.evidence.map((e, index) => (
+              <article key={index}>
+                <small>
+                  {e.source === "legacy" ? "Legacy" : "Runtime"} ·{" "}
+                  {e.artifactVersion
+                    ? "v" + e.artifactVersion
+                    : "Versão ausente"}
+                </small>
+                <code>{e.origin ?? "Origem indisponível"}</code>
+                Observado · {time(e.observedAt)}
+                <br />
+                Recebido · {time(e.receivedAt)}
+              </article>
+            ))}
+          </div>
+        ) : (
+          incidents && (
+            <>
+              <p>
+                {incidents.length
+                  ? "Até 50 incidentes, do mais recente ao mais antigo."
+                  : "Nenhum incidente neste projeto."}
+              </p>
+              {incidents.map((i) => (
+                <button
+                  key={i.id}
+                  disabled={busy}
+                  className="project"
+                  onClick={() =>
+                    run(async () =>
+                      setDetail(
+                        (await request(path + "/" + i.id)) as IncidentDetails,
+                      ),
+                    )
+                  }
+                >
+                  <span>
+                    {i.hostname} · {i.closedAt ? "Encerrado" : "Confirmado"}
+                    <code>
+                      {time(i.openedAt)} · {i.delivery}
+                    </code>
+                    <small>
+                      Runtime {i.runtime} · Legacy {i.legacy}
+                    </small>
+                  </span>
+                  <b aria-hidden>→</b>
+                </button>
+              ))}
+            </>
+          )
+        )}
+      </section>
+    </>
+  );
+}

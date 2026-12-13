@@ -30,3 +30,8 @@ Acesse http://localhost:4340 no navegador local. Use a chave temporária de dese
 No painel local, abra **Meus projetos → Novo projeto**. Informe o nome (1 a 80 caracteres após aparar espaços) e uma origem local canônica como `http://127.0.0.1:4400`, sem caminho ou barra final. A porta deve estar entre 1 e 65535, exceto 80. A gravação não faz requisições ao endereço nem instala scripts.
 
 Cada cadastro recebe um UUID, mesmo se nome e origem coincidirem. Selecione o projeto para consultar suas instalações e o total de observações Runtime e Legacy. As contagens representam registros, não visitantes. O projeto inicial tem a instalação do laboratório. **Diagnóstico da cópia** continua vinculado ao laboratório inicial. Projetos persistem entre sessões do painel enquanto o banco descartável estiver ativo.
+
+### Atividade do projeto
+Selecione um projeto e use **Ver incidentes** para consultar as 50 ocorrências mais recentes. Cada detalhe traz até 50 evidências ordenadas por recebimento e os totais de todos os vínculos ainda preservados. Após o expurgo das observações, o incidente e o estado do alerta permanecem consultáveis.
+
+**Consultar resumo** conta observações pelo horário de recebimento, novos incidentes pela abertura e alertas iniciais entregues pela confirmação SMTP. Cada métrica usa seu próprio horário. Um alerta entregue hoje pode corresponder a um incidente anterior. Os períodos rápidos usam janelas móveis de 7, 30 ou 90 dias. Datas personalizadas incluem o dia final inteiro em UTC. A seleção de período não altera a lista de incidentes.
