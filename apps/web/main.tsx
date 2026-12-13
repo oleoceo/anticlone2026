@@ -1,3 +1,4 @@
+import { ProjectList } from "./project-list.js";
 import {
   ProjectEditor,
   EditConflict,
@@ -12,7 +13,11 @@ import { Installations } from "./installations.js";
 import { ProjectActivity } from "./activity.js";
 import { useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
-import type { Project, CreatedProject } from "../admin/projects.js";
+import type {
+  Project,
+  CreatedProject,
+  ListedProject,
+} from "../admin/projects.js";
 import type { ProjectDetails } from "../admin/details.js";
 import "./style.css";
 
@@ -31,7 +36,10 @@ function projectOrder(a: Project, b: Project) {
 }
 function Admin() {
   const [report, setReport] = useState<Report | null>(null);
-  const [projects, setProjects] = useState<Project[]>([]);
+  const [search, setSearch] = useState("");
+  const [coverage, setCoverage] = useState("all");
+  const [stale, setStale] = useState(false);
+  const [projects, setProjects] = useState<ListedProject[]>([]);
   const [selected, setSelected] = useState<ProjectDetails | null>(null);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(true);
@@ -42,6 +50,9 @@ function Admin() {
     setReport(null);
     setSelected(null);
     setProjects([]);
+    setSearch("");
+    setCoverage("all");
+    setStale(false);
     setCreating(false);
     setDiagnosis(false);
   }
@@ -97,6 +108,7 @@ function Admin() {
     if (!response.ok) throw Error("Serviço indisponível");
     const data = await response.json();
     setProjects((await request("/projects")).sort(projectOrder));
+    setStale(false);
     setReport(data);
     return true;
   }
@@ -142,37 +154,30 @@ function Admin() {
         headers: { ...json, "X-CSRF-Token": report!.csrf },
         body,
       });
-      setProjects((prev) =>
-        [
-          ...prev,
-          {
-            id: saved.id,
-            name: saved.name,
-            originalOrigin: saved.originalOrigin,
-          },
-        ].sort(projectOrder),
-      );
       setSelected({ ...saved, installations: [] });
       setCreating(false);
       setMessage("Projeto cadastrado.");
     });
   }
   function reflectEdit(saved: CreatedProject) {
-    setProjects((prev) =>
-      prev
-        .map((p) => (p.id === saved.id ? { ...p, name: saved.name } : p))
-        .sort(projectOrder),
-    );
     setSelected((prev) =>
       prev?.id === saved.id ? { ...prev, ...saved } : prev,
     );
   }
-  const back = () => {
-    setSelected(null);
-    setCreating(false);
-    setDiagnosis(false);
-    setMessage("");
-  };
+  const back = () =>
+    void run(async () => {
+      try {
+        setProjects((await request("/projects")).sort(projectOrder));
+        setStale(false);
+      } catch (err) {
+        setStale(true);
+        throw err;
+      } finally {
+        setSelected(null);
+        setCreating(false);
+        setDiagnosis(false);
+      }
+    });
   return (
     <>
       <header>
@@ -426,31 +431,27 @@ function Admin() {
                     )
                   }
                 />
-                <h2>Projetos cadastrados</h2>
-                <p>
-                  O cadastro local não instala scripts. Os dados são descartados
-                  ao reiniciar o laboratório.
-                </p>
-                {!projects.length && <p>Nenhum projeto cadastrado.</p>}
-                {projects.map((p) => (
-                  <button
-                    key={p.id}
-                    className="project"
-                    disabled={busy}
-                    onClick={() =>
-                      run(async () =>
-                        setSelected(await request("/projects/" + p.id)),
-                      )
-                    }
-                  >
-                    <span>
-                      {p.name}
-                      <code>{p.originalOrigin}</code>
-                      <code>{p.id}</code>
-                    </span>
-                    <b aria-hidden>→</b>
-                  </button>
-                ))}
+                {stale && (
+                  <p role="alert">
+                    Lista desatualizada.{" "}
+                    <button disabled={busy} onClick={back}>
+                      Tentar novamente
+                    </button>
+                  </p>
+                )}
+                <ProjectList
+                  search={search}
+                  setSearch={setSearch}
+                  coverage={coverage}
+                  setCoverage={setCoverage}
+                  busy={busy}
+                  projects={projects}
+                  open={(id) =>
+                    run(async () =>
+                      setSelected(await request("/projects/" + id)),
+                    )
+                  }
+                />
               </>
             )}
           </>

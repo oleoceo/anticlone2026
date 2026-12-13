@@ -6,6 +6,9 @@ export type Project = {
   name: string;
   originalOrigin: string;
 };
+export type ListedProject = Project & {
+  coverage: "none" | "unverified" | "partial" | "complete";
+};
 export type CreatedProject = Project & {
   description: string | null;
   revision: string;
@@ -18,9 +21,23 @@ export class ProjectConflictError extends Error {}
 const uuid =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export async function listProjects(db: Pool): Promise<Project[]> {
-  const result = await db.query<Project>(
-    'SELECT id, name, original_origin AS "originalOrigin" FROM public.projects ORDER BY name, id',
+export async function listProjects(db: Pool): Promise<ListedProject[]> {
+  const result = await db.query<ListedProject>(
+    `WITH sources AS (
+       SELECT i.project_id,
+              EXISTS(SELECT FROM public.observations o WHERE o.installation_id=i.id AND o.source='runtime') AS runtime,
+              EXISTS(SELECT FROM public.observations o WHERE o.installation_id=i.id AND o.source='legacy') AS legacy
+       FROM public.installations i
+     ), coverage AS (
+       SELECT project_id, CASE
+         WHEN bool_and(runtime AND legacy) THEN 'complete'
+         WHEN bool_or(runtime OR legacy) THEN 'partial'
+         ELSE 'unverified' END AS state
+       FROM sources GROUP BY project_id
+     )
+     SELECT p.id, p.name, p.original_origin AS "originalOrigin", coalesce(c.state,'none') AS coverage
+     FROM public.projects p LEFT JOIN coverage c ON c.project_id=p.id
+     ORDER BY p.name,p.id`,
   );
   return result.rows;
 }
