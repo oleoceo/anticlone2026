@@ -1,3 +1,4 @@
+import { SessionMetricsPanel } from "./session-metrics.js";
 import { OpeningTrend } from "./opening-trend.js";
 import { IncidentView } from "./activity.js";
 import type { IncidentDetails } from "../admin/incidents.js";
@@ -164,6 +165,7 @@ export function Dashboard({
             </div>
           </div>
           <OpeningTrend trend={data.trend} />
+          <SessionMetricsPanel metrics={data.sessionMetrics} />
           <div className="overview-details">
             <CoverageSummary coverage={data.coverage} />
             <section aria-label="Incidentes recentes">

@@ -2,6 +2,14 @@ import { Pool } from "pg";
 import { expect, test } from "vitest";
 import { overview } from "../apps/admin/overview.js";
 
+const unavailable = {
+  coverage: "unavailable",
+  unlinkedEvidence: 0,
+  sessions: null,
+  eligible: null,
+  mitigated: null,
+  mitigationRate: null,
+};
 const emptyCoverage = {
   complete: 0,
   partial: 0,
@@ -36,6 +44,7 @@ test("T4 • visão geral por projeto, estado e período móvel em UTC", async (
       active: 0,
       opened: 0,
       coverage: emptyCoverage,
+      sessionMetrics: unavailable,
       recent: [],
     });
 
@@ -75,6 +84,7 @@ test("T4 • visão geral por projeto, estado e período móvel em UTC", async (
       active: 2,
       opened: 2,
       coverage: emptyCoverage,
+      sessionMetrics: unavailable,
       recent: [latest, edge],
     });
     expect(await overview(db, project, 30)).toMatchObject({
@@ -96,6 +106,7 @@ test("T4 • visão geral por projeto, estado e período móvel em UTC", async (
       active: 6,
       opened: 6,
       coverage: emptyCoverage,
+      sessionMetrics: unavailable,
       recent: [first, ...tied.slice(0, 4)],
     });
     const all = await overview(db, null, 7);

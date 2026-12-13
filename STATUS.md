@@ -204,3 +204,7 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] Exclusão lógica integral dos registros atribuíveis ao alvo no banco sintético, condicionada ao isolamento. Arquivar primeiro foi uma decisão de implementação. Quando uma ocorrência pertence a mais de uma página, a exclusão individual fica bloqueada. Autorização por rota tem ciclo independente.
 - [  ] M4B • Atribuição e métricas em laboratório. Ações de proteção e pausas por página dependem das políticas do motor. Sessões não podem ser inferidas de eventos sem vínculo.
 - [  ] M5 • #135 segue aberta para garantias de retenção zero em recuperação, WAL, réplicas e cópias. Não habilitar exclusão definitiva fora do laboratório até ensaio de recuperação e verificação com Hermes. Nenhum acesso à VPS ou dado real.
+
+## M4B • Indicadores
+- [X] #142 • Contrato de métricas e painel privado. Revisão independente sem bloqueios. scripts/check.sh passou com lint, tipos, build, auditoria, 200 testes unitários e 208 de integração, incluindo PostgreSQL 17 e Chromium em 360 e 520 px. A v1 mede evidências sem vínculo. Sessões e taxa seguem indisponíveis no preview até existir medição autorizada.
+- [  ] #143 • Agrupamento sintético com identificador compartilhado explícito. Sem alteração no protocolo público.

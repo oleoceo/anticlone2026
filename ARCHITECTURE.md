@@ -30,3 +30,6 @@ O contrato v1 aceita `pagePath` opcional exclusivamente nas observações HTTP d
 ## Descoberta local • #46
 
 Apenas o servidor original registra respostas GET 200 das duas rotas sintéticas no catálogo após conferir Host, instalação, origem e projeto ativo. A gravação após a resposta não bloqueia a página. Os horários extremos são preservados mesmo se houver inversão na ordem das gravações. O registro é de melhor esforço e não representa usuário ou sessão. Não há descoberta por observação recebida da API.
+
+### M4B • Indicadores privados (#142)
+A consulta de visão geral relaciona evidências à ocorrência por projeto e incidente e à observação por instalação, fonte e evento. O mesmo comando SQL calcula aberturas e evidências com seus respectivos relógios. O contrato puro em packages/analytics recebe o total sem vínculo e, quando disponíveis, contagens deduplicadas do mesmo escopo. A API privada v1 fornece somente cobertura indisponível. O painel formata a fração em português. Nenhum identificador adicional é coletado.
