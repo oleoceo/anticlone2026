@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const version = "1.0.0" as const;
+export const version = "1.1.0" as const;
 const origins = ["http://127.0.0.1:4330", "http://127.0.0.1:4331"] as const;
 
 async function inspectRoute(url: string) {

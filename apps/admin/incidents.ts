@@ -20,6 +20,7 @@ type Evidence = {
   source: "runtime" | "legacy";
   artifactVersion: string | null;
   origin: string | null;
+  pagePath: "/" | "/vendas" | null;
   observedAt: string | null;
   receivedAt: string;
 };
@@ -88,6 +89,7 @@ export async function incidentDetails(
                           AND o.payload->>'origin' <> p.original_origin
                           AND s.hostname='127.0.0.1'
                         THEN o.payload->>'origin' END,
+         'pagePath', CASE WHEN o.payload->>'artifactVersion'='1.1.0' AND o.payload->>'pagePath' IN ('/','/vendas') THEN o.payload->>'pagePath' END,
          'observedAt', o.payload->>'observedAt',
          'receivedAt', to_char(o.received_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
        )
@@ -114,6 +116,7 @@ export async function incidentDetails(
       Number(url.port) <= 0
     )
       item.origin = null;
+    if (!item.origin) item.pagePath = null;
   }
   return { ...row.incident, evidence: row.evidence };
 }

@@ -25,7 +25,7 @@ test("T2 T3 • original, cópia, fontes independentes e alerta SMTP único", as
     }
     for (const part of ["bootstrap", "legacy"]) {
       const alias = await fetch(original + "/" + part + ".js");
-      const pinned = await fetch(original + "/assets/" + part + "/v1.0.0.js");
+      const pinned = await fetch(original + "/assets/" + part + "/v1.1.0.js");
       expect([alias.status, pinned.status]).toEqual([200, 200]);
       expect(await alias.text()).toBe(await pinned.text());
       expect(

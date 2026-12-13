@@ -21,7 +21,7 @@ Após npm ci, use `npm run preview:start` e aguarde a mensagem Laboratório. Abr
 
 A classificação depende de duas origens previamente provisionadas no mesmo processo, diferenciadas pela porta. O servidor verifica que já serviu a página e compara Origin com o evento. Isso não autentica um cliente nem confirma uma publicação na internet. Sem acesso a sites externos ou envio a destinatários reais. Em caso de interrupção após tentativa SMTP, um recibo na caixa local permite reconciliar o alerta. Sem recibo, a tentativa fica pendente de análise.
 
-O diagnóstico local compara a última versão, horários e contagens de cada fonte na página atual. Os dez incidentes mais recentes da instalação exibem apenas as evidências associadas e o estado do alerta. Após expurgo, um incidente pode ter zero evidências. Os aliases JS apontam para a única versão disponível (v1.0.0). Versões inexistentes retornam 404. Não há versão anterior publicada para ensaio de migração. O teste de reinício substitui o consumidor e as conexões mantendo o banco. Reiniciar o laboratório inteiro cria outro banco descartável.
+O diagnóstico local compara a última versão, horários e contagens de cada fonte na página atual. Os dez incidentes mais recentes da instalação exibem apenas as evidências associadas e o estado do alerta. Após expurgo, um incidente pode ter zero evidências. Os aliases JS apontam para v1.1.0. Os arquivos fixos de v1.0.0 continuam disponíveis com verificação SHA-256 no build. Versões inexistentes retornam 404. O teste de reinício substitui o consumidor e as conexões mantendo o banco. Reiniciar o laboratório inteiro cria outro banco descartável.
 
 ## Diagnóstico autenticado do laboratório
 Acesse http://localhost:4340 no navegador local. Use a chave temporária de desenvolvimento em `.local/admin.key` (somente leitura e escrita pelo proprietário). Ela muda a cada reinício e é removida no encerramento normal. A sessão em memória expira em 30 minutos e pode ser revogada com Sair. O nome localhost é obrigatório. O relatório usa os mesmos dados sintéticos de diagnóstico visíveis nos portais de teste. Este acesso local não substitui a futura autenticação de produção com MFA e túnel SSH.
@@ -99,3 +99,9 @@ Em **Meus projetos**, escolha **Situação do projeto → Arquivados** para cons
 Em um projeto local, selecione **Ver páginas** e informe um caminho como `/`, `/vendas` ou `/oferta/obrigado`. O cadastro é manual e não acessa a URL. O mesmo caminho no mesmo projeto conserva o UUID. A caixa e a barra final são significativas. O servidor normaliza Unicode em NFC. Não inclua query, fragmento, domínio, credenciais ou dados pessoais.
 
 O catálogo permanece disponível para leitura após o arquivamento. O cadastro não comprova execução. A atribuição automática de observações a páginas segue pendente. Aplique a migração 010 no PostgreSQL 17 UTF-8 antes do painel.
+
+### Caminhos sintéticos em evidências
+
+Abra a [página de vendas da cópia local](http://127.0.0.1:4331/vendas) e consulte o incidente no painel. O laboratório aceita apenas `/` e `/vendas` como caminhos informados, após servir a rota na origem correspondente. Cada evidência mantém sua própria fonte. Os horários, a origem e o caminho não identificam visitantes.
+
+As instalações anteriores de três argumentos omitem o caminho. O laboratório atualizado habilita a extensão com um quarto argumento booleano. Atualize a API antes de habilitá-lo. Eventos sem caminho continuam válidos. A cópia não cria novas páginas no catálogo.

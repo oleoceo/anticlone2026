@@ -84,7 +84,7 @@ test("T4 • oito rotas privadas, aliases e SHA-256 do build", async () => {
     for (const summary of await panel.locator("summary").all())
       await summary.click();
     for (const name of ["bootstrap", "legacy"]) {
-      const file = await readFile("dist/browser/" + name + "/v1.0.0.js");
+      const file = await readFile("dist/browser/" + name + "/v1.1.0.js");
       const hash = createHash("sha256").update(file).digest("hex");
       expect(
         await panel.getByText("SHA-256 · " + hash, { exact: true }).count(),

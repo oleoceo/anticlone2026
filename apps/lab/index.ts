@@ -38,6 +38,10 @@ export async function lab(db: Pool, fixed = false) {
   let endpoint = "";
   for (const [i, site] of [originalSite, copySite].entries()) {
     for (const part of ["bootstrap", "legacy"]) {
+      const previous = await readFile("dist/browser/" + part + "/v1.0.0.js");
+      site.get("/assets/" + part + "/v1.0.0.js", async (_, reply) =>
+        reply.type("text/javascript").send(previous),
+      );
       const code = await readFile(
         "dist/browser/" + part + "/v" + version + ".js",
       );
@@ -50,30 +54,32 @@ export async function lab(db: Pool, fixed = false) {
         );
     }
     site.get("/checkout", async () => "Checkout de teste");
-    site.get("/", async (req, reply) => {
-      if (!endpoint) return reply.code(503).send();
-      served.add(urls[i]);
-      const mode = (req.query as { mode?: string }).mode;
-      const parts =
-        mode === "legacy"
-          ? ["legacy"]
-          : mode === "runtime"
-            ? ["bootstrap"]
-            : mode === "reverse"
-              ? ["legacy", "bootstrap"]
-              : ["bootstrap", "legacy"];
-      const config = JSON.stringify([id, endpoint, urls]);
-      return reply.type("text/html")
-        .send(`<!doctype html><html lang="pt-BR"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>AntiClone • Laboratório</title>
+    for (const path of ["/", "/vendas"])
+      site.get(path, async (req, reply) => {
+        if (!endpoint) return reply.code(503).send();
+        served.add(urls[i]);
+        served.add(urls[i] + path);
+        const mode = (req.query as { mode?: string }).mode;
+        const parts =
+          mode === "legacy"
+            ? ["legacy"]
+            : mode === "runtime"
+              ? ["bootstrap"]
+              : mode === "reverse"
+                ? ["legacy", "bootstrap"]
+                : ["bootstrap", "legacy"];
+        const config = JSON.stringify([id, endpoint, urls, true]);
+        return reply.type("text/html")
+          .send(`<!doctype html><html lang="pt-BR"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>AntiClone • Laboratório</title>
    <style>body{margin:10vh auto;width:min(86%,680px);font:18px/1.6 system-ui;background:#10192b;color:#edf4ff}small,a{color:#6ee7c3}h1{line-height:1.1}section{padding:24px;background:#1a2940;border-radius:18px}strong{font-size:28px}nav{display:flex;gap:24px;flex-wrap:wrap}</style>
    <small>ANTICLONE / LABORATÓRIO LOCAL</small><h1>${i ? "Cópia controlada" : "Página original"}</h1>
    <p>Dados sintéticos. O envio de e-mail fica restrito à caixa local.</p>
    <section><small>TOTAIS DAS DUAS PÁGINAS</small><p id="stats">Consultando o banco…</p><a href="/checkout">Checkout de teste →</a></section>
-   <p>Recarregue para gerar uma nova visita.</p><nav><a href="${urls[1 - i]}">Abrir ${i ? "original" : "cópia"}</a><a href="/?mode=legacy">Só Legacy</a><a href="/?mode=runtime">Só Runtime</a></nav>
+   <p>Rota sintética · ${path}</p><nav><a href="/vendas">Página de vendas</a><a href="${urls[1 - i]}">Abrir ${i ? "original" : "cópia"}</a><a href="/?mode=legacy">Só Legacy</a><a href="/?mode=runtime">Só Runtime</a></nav>
    ${diagnosticPanel}
    <script>async function refresh(){try{const s=await (await fetch('/stats')).json();document.querySelector('#stats').textContent='Runtime '+s.runtime+' · Legacy '+s.legacy+' · Incidentes '+s.incidents+' · E-mails locais '+s.emails}catch{document.querySelector('#stats').textContent='Dados indisponíveis'}}refresh();setInterval(refresh,2000)</script>
    ${parts.map((p) => `<script type=module>import {${p}} from '/${p}.js';const args=${config};${p}(...args);${p}(...args)</script>`).join("")}`);
-    });
+      });
     site.get("/diagnostic", async () => diagnostic(db, id, urls[i]));
     site.get("/stats", async () => ({
       ...(
@@ -99,7 +105,7 @@ export async function lab(db: Pool, fixed = false) {
       event.context === "http" &&
       !!origin &&
       origin === event.origin &&
-      served.has(origin),
+      served.has(origin + (event.pagePath ?? "")),
   );
   endpoint =
     (await api.listen({ host, port: fixed ? 4310 : 0 })) + "/v1/observations";

@@ -22,3 +22,7 @@ Em página autorizada com permissão para medição, cada fonte pode reutilizar 
 
 ## Limites da primeira fatia M1
 O esquema executável em packages/contracts/index.ts cobre a ingestão mínima. Caminho, referrer, agente, sessão, manifesto e políticas são extensões futuras. CORS só libera o navegador local nas portas do laboratório. A validação de CORS não comprova autenticidade ou publicação. Uma observação aceita fica pendente de processamento. Nenhuma observação isolada aciona política comercial.
+
+## Extensão local de observações • #45
+
+O contrato v1 aceita `pagePath` opcional exclusivamente nas observações HTTP de loopback do artefato 1.1.0 com porta explícita e origem canônica. O laboratório verifica que serviu a combinação de origem e rota. A lista fechada contém `/` e `/vendas`. Não enviar query ou fragmento. O dado é declarado pelo navegador e não comprova a execução de uma visita individual. Servidores sem autorização de laboratório recusam o campo. O quarto argumento optativo habilita o envio nas instalações novas. Preservar os artefatos anteriores em releases/browser e os respectivos hashes em scripts/compat.mjs.

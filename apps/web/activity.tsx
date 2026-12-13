@@ -156,6 +156,7 @@ export function ProjectActivity({
                     : "Versão ausente"}
                 </small>
                 <code>{e.origin ?? "Origem indisponível"}</code>
+                <p>Caminho informado · {e.pagePath ?? "Não informado"}</p>
                 Observado · {time(e.observedAt)}
                 <br />
                 Recebido · {time(e.receivedAt)}

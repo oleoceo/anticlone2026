@@ -1,4 +1,4 @@
-const ARTIFACT_VERSION = "1.0.0";
+const ARTIFACT_VERSION = "1.1.0";
 const OBSERVATIONS_PATH = "/v1/observations";
 const REQUEST_TIMEOUT_MS = 3000;
 const UUID_PATTERN =
@@ -84,6 +84,7 @@ export function legacy(
   installationId: string,
   endpoint: string,
   allowedOrigins: readonly string[],
+  reportLabPath = false,
 ): void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -116,6 +117,8 @@ export function legacy(
     const eventId = globalThis.crypto.randomUUID();
     if (typeof eventId !== "string" || !UUID_PATTERN.test(eventId)) return;
 
+    const path =
+      reportLabPath === true ? globalThis.location?.pathname : undefined;
     const body = JSON.stringify({
       schemaVersion: 1,
       eventId,
@@ -123,6 +126,7 @@ export function legacy(
       source: "legacy",
       artifactVersion: ARTIFACT_VERSION,
       context: "http",
+      ...(path === "/" || path === "/vendas" ? { pagePath: path } : {}),
       origin: currentOrigin,
       observedAt: new Date().toISOString(),
     });

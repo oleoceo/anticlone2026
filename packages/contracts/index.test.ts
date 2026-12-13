@@ -114,3 +114,81 @@ describe("parseObservation", () => {
     expect(() => parseObservation({ ...base, observedAt })).toThrow(Error);
   });
 });
+
+describe("parseObservation pagePath", () => {
+  const lab = {
+    ...base,
+    context: "http",
+    artifactVersion: "1.1.0",
+    pagePath: "/vendas",
+  } satisfies Observation;
+
+  it.each([
+    ["/", 1],
+    ["/vendas", 65535],
+  ] as const)("preserves %s on port %i", (pagePath, port) => {
+    const input = { ...lab, pagePath, origin: `http://127.0.0.1:${port}` };
+    expect(parseObservation(input)).toStrictEqual(input);
+  });
+
+  it("requires an origin", () => {
+    expect(() => parseObservation(lab)).toThrow(Error);
+  });
+
+  it.each([
+    null,
+    "",
+    "http://127.0.0.1",
+    "http://127.0.0.1:0",
+    "http://127.0.0.1:80",
+    "http://127.0.0.1:08081",
+    "http://127.0.0.1:65536",
+    "http://127.1:8081",
+    "http://127.0.0.2:8081",
+    "http://localhost:8081",
+    "http://[::1]:8081",
+    "https://127.0.0.1:8081",
+    "http://user@127.0.0.1:8081",
+    "http://127.0.0.1:8081/",
+    "http://127.0.0.1:8081?q",
+    "http://127.0.0.1:8081#x",
+    "file:///tmp",
+  ])("rejects origin %j", (origin) => {
+    expect(() => parseObservation({ ...lab, origin })).toThrow(Error);
+  });
+
+  const valid = { ...lab, origin: "http://127.0.0.1:8081" };
+
+  it.each(["https", "file", "srcdoc", "unknown"])("rejects %s", (context) => {
+    expect(() => parseObservation({ ...valid, context })).toThrow(Error);
+  });
+
+  it.each(["1.0.0", "1.1.1", "1.1.0-rc", "1.1.0+lab"])(
+    "rejects version %s",
+    (artifactVersion) => {
+      expect(() => parseObservation({ ...valid, artifactVersion })).toThrow(
+        Error,
+      );
+    },
+  );
+
+  it.each([
+    undefined,
+    null,
+    1,
+    "",
+    "//",
+    "/Vendas",
+    "/vendas/",
+    "/vendas?q",
+    "/vendas#x",
+    "/%76endas",
+    "/vendas%2F",
+    "/../vendas",
+    "/vendas ",
+    "file:///vendas",
+    "http://127.0.0.1:8081/vendas",
+  ])("rejects path %j", (pagePath) => {
+    expect(() => parseObservation({ ...valid, pagePath })).toThrow(Error);
+  });
+});

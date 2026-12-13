@@ -10,13 +10,13 @@ it("checks only the fixed routes and compares bytes independently", async () => 
   );
   vi.stubGlobal("fetch", request);
   const { version, components } = await inspectEndpoints();
-  expect(version).toBe("1.0.0");
+  expect(version).toBe("1.1.0");
   const urls = [4330, 4331].flatMap((port) =>
     [
       "/bootstrap.js",
-      "/assets/bootstrap/v1.0.0.js",
+      "/assets/bootstrap/v1.1.0.js",
       "/legacy.js",
-      "/assets/legacy/v1.0.0.js",
+      "/assets/legacy/v1.1.0.js",
     ].map((path) => `http://127.0.0.1:${port}${path}`),
   );
   expect(request.mock.calls.map(([url]) => url).sort()).toEqual(urls.sort());

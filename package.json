@@ -9,7 +9,7 @@
   "scripts": {
     "lint": "eslint apps packages tests",
     "typecheck": "tsc --noEmit",
-    "build": "tsc -p tsconfig.build.json && esbuild packages/bootstrap/index.ts packages/legacy/index.ts --bundle --minify --format=esm --outdir=dist/browser --entry-names=[dir]/v1.0.0 && vite build apps/web",
+    "build": "tsc -p tsconfig.build.json && esbuild packages/bootstrap/index.ts packages/legacy/index.ts --bundle --minify --format=esm --outdir=dist/browser --entry-names=[dir]/v1.1.0 && node scripts/compat.mjs && vite build apps/web",
     "test": "vitest run packages",
     "integration": "vitest run tests",
     "start": "node dist/apps/public/server.js",
