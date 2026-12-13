@@ -170,3 +170,6 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 
 #124 integrada em c58619b pelo PR #125. CI 49152784492 e 371 testes locais aprovados incluindo relatório revogado durante o login, prazo após erro de projetos e descarte de resposta tardia.
 #126 • Cartões distinguem cadastro sem vínculo e instalação vinculada em projeto arquivado. Revisão independente aprovada. O primeiro seletor do T4 também incluía os blocos internos do kit. Após restringir aos cartões de instalação, o teste passou. Revalidação inclui restauração sem recuperar blocos anteriores.
+
+#126 integrada em 4ad60e2 pelo PR #127. CI e 372 testes locais aprovados. Preview validado em 360, 860 e 1440 px.
+#128 • Revisão independente e 375 testes locais aprovados (181 + 194). Recursos encerrados em ordem mesmo em falhas parciais, pool por último.

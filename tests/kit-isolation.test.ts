@@ -1,3 +1,4 @@
+import { closeResources } from "./close-resources.js";
 import { Pool } from "pg";
 import { expect, test } from "vitest";
 import { setDistribution } from "../apps/admin/distribution.js";
@@ -89,10 +90,9 @@ test("T4 • dois laboratórios isolam kits, configurações e arquivo em leitur
     expect(archived).toBeNull();
     expect(remaining).toStrictEqual(initialB);
   } finally {
-    try {
-      await Promise.all(active.map((local) => local.close()));
-    } finally {
-      await db.end();
-    }
+    await closeResources([
+      ...active.reverse().map((local) => () => local.close()),
+      () => db.end(),
+    ]);
   }
 });

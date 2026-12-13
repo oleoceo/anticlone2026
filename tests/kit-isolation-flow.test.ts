@@ -1,3 +1,4 @@
+import { closeResources } from "./close-resources.js";
 import { chromium, type Page, type Request } from "@playwright/test";
 import { Pool } from "pg";
 import { expect, test } from "vitest";
@@ -149,10 +150,6 @@ test("T4 • kits manuais isolados entre dois laboratórios simultâneos", async
       );
     }
   } finally {
-    try {
-      await Promise.all(cleanup.map((close) => close()));
-    } finally {
-      await db.end();
-    }
+    await closeResources([...cleanup, () => db.end()]);
   }
 }, 30000);

@@ -204,3 +204,8 @@ Contrato #118 • GET privado /projects/:id/installations/:installation/kit sem 
 - Painel75 ac/m4-painel75 • apenas apps/web/installation-link.tsx, componente InstallationLink({linked,archived}) booleanos. Se !linked, explicar “Instalação sem vínculo com o laboratório ativo.” e ausência do kit. Se linked e archived, “Kit indisponível enquanto o projeto estiver arquivado.” Se ativo e vinculado retornar null. Sem CSS global.
 - Frontend ac/m4-painel-ux • apenas tests/installation-link-flow.test.ts. T4 360 px, confirmar kit ativo no laboratório, criar instalação irmã, aviso e ausência do botão nela, arquivar e verificar aviso do vínculo arquivado. Conferir largura.
 - Maestro ac/m4a-vinculo126 • integrar em installations.tsx e validar T4 em PG17 e Chromium.
+
+### #128 • T4 • Fechamento dos recursos de isolamento
+- Ingestao75 ac/m4-ingestao75 • apenas tests/close-resources.ts. export async function closeResources(actions: Array<()=>Promise<unknown>>):Promise<void>. Percorrer na ordem fornecida, aguardar cada ação mesmo após falhas, reportar AggregateError com todas as falhas.
+- Frontend ac/m4-painel-ux • apenas tests/close-resources.test.ts. T4 sem serviços, conferir sequência, continuidade, falha síncrona e assíncrona, AggregateError e sucesso. Importar de ./close-resources.js.
+- Maestro ac/m4a-recursos128 • integrar nos dois testes kit-isolation, navegador antes dos laboratórios, pool por último, validar T4.
