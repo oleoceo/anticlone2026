@@ -1,3 +1,4 @@
+import { EndpointEditor } from "./endpoint-editor.js";
 import type { VersionReport } from "../admin/version-report.js";
 import type {
   Distribution,
@@ -133,6 +134,16 @@ export function Installations({
           {labInstallation === i.id && (
             <DistributionEditor
               path={path + "/" + i.id + "/distribution"}
+              archived={project.archived}
+              csrf={csrf}
+              busy={busy}
+              run={run}
+              request={request}
+            />
+          )}
+          {labInstallation === i.id && (
+            <EndpointEditor
+              path={path + "/" + i.id + "/endpoints"}
               archived={project.archived}
               csrf={csrf}
               busy={busy}

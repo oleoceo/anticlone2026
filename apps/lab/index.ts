@@ -1,4 +1,5 @@
-import { getDistribution } from "../admin/distribution.js";
+import { createServer } from "node:http";
+import { labOrigin } from "../admin/origin-access.js";
 import { recordServedPage } from "./discovery.js";
 import { localReceipt, sendLocal } from "./smtp.js";
 import { version } from "./endpoints.js";
@@ -38,7 +39,24 @@ export async function lab(db: Pool, fixed = false) {
   const urls: string[] = [];
   const served = new Set<string>();
   let endpoint = "";
-  type Routes = Awaited<ReturnType<typeof getDistribution>>;
+  let alternateEndpoint = "";
+  async function loadRoutes() {
+    const {
+      rows: [row],
+    } = await db.query<{
+      original_origin: string;
+      bootstrap: string;
+      legacy: string;
+      runtime_endpoint: string;
+      legacy_endpoint: string;
+    }>(
+      `SELECT p.original_origin,i.bootstrap_route AS bootstrap,i.legacy_route AS legacy,i.runtime_endpoint,i.legacy_endpoint
+    FROM public.installations i JOIN public.projects p ON p.id=i.project_id WHERE i.project_id=$1 AND i.id=$2`,
+      [project, id],
+    );
+    return row && labOrigin(row.original_origin) ? row : null;
+  }
+  type Routes = Awaited<ReturnType<typeof loadRoutes>>;
   let lastRoutes: Routes = null;
   let pending: Promise<Routes> | undefined;
   function readRoutes() {
@@ -47,7 +65,7 @@ export async function lab(db: Pool, fixed = false) {
     const timeout = new Promise<Routes>((resolve) => {
       timer = setTimeout(() => resolve(lastRoutes), 500);
     });
-    pending = Promise.race([getDistribution(db, project, id), timeout])
+    pending = Promise.race([loadRoutes(), timeout])
       .then((value) => (lastRoutes = value ?? lastRoutes))
       .catch(() => lastRoutes)
       .finally(() => {
@@ -110,7 +128,17 @@ export async function lab(db: Pool, fixed = false) {
             return "/assets/" + component + "/v" + value + ".js";
           return "/" + component + ".js";
         }
-        const config = JSON.stringify([id, endpoint, urls, true]);
+        const config = (part: string) =>
+          JSON.stringify([
+            id,
+            routes?.[
+              part === "legacy" ? "legacy_endpoint" : "runtime_endpoint"
+            ] === "alternate"
+              ? alternateEndpoint
+              : endpoint,
+            urls,
+            true,
+          ]);
         return reply.type("text/html")
           .send(`<!doctype html><html lang="pt-BR"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>AntiClone • Laboratório</title>
    <style>body{margin:10vh auto;width:min(86%,680px);font:18px/1.6 system-ui;background:#10192b;color:#edf4ff}small,a{color:#6ee7c3}h1{line-height:1.1}section{padding:24px;background:#1a2940;border-radius:18px}strong{font-size:28px}nav{display:flex;gap:24px;flex-wrap:wrap}</style>
@@ -120,7 +148,7 @@ export async function lab(db: Pool, fixed = false) {
    <p>Rota sintética · ${path}</p><nav><a href="/vendas">Página de vendas</a><a href="${urls[1 - i]}">Abrir ${i ? "original" : "cópia"}</a><a href="/?mode=legacy">Só Legacy</a><a href="/?mode=runtime">Só Runtime</a></nav>
    ${diagnosticPanel}
    <script>async function refresh(){try{const s=await (await fetch('/stats')).json();document.querySelector('#stats').textContent='Runtime '+s.runtime+' · Legacy '+s.legacy+' · Incidentes '+s.incidents+' · E-mails locais '+s.emails}catch{document.querySelector('#stats').textContent='Dados indisponíveis'}}refresh();setInterval(refresh,2000)</script>
-   ${parts.map((p) => `<script type=module>import {${p}} from '${asset(p)}';const args=${config};${p}(...args);${p}(...args)</script>`).join("")}`);
+   ${parts.map((p) => `<script type=module>import {${p}} from '${asset(p)}';const args=${config(p)};${p}(...args);${p}(...args)</script>`).join("")}`);
       });
     site.get("/diagnostic", async () => diagnostic(db, id, urls[i]));
     site.get("/stats", async () => ({
@@ -149,6 +177,18 @@ export async function lab(db: Pool, fixed = false) {
       origin === event.origin &&
       served.has(origin + (event.pagePath ?? "")),
   );
+  await api.ready();
+  const secondary = createServer(api.routing);
+  await new Promise<void>((resolve, reject) => {
+    secondary.once("error", reject);
+    secondary.listen(0, host, resolve);
+  });
+  alternateEndpoint =
+    "http://" +
+    host +
+    ":" +
+    (secondary.address() as AddressInfo).port +
+    "/v1/observations";
   endpoint =
     (await api.listen({ host, port: fixed ? 4310 : 0 })) + "/v1/observations";
   await new Promise<void>((resolve, reject) => {
@@ -177,6 +217,7 @@ export async function lab(db: Pool, fixed = false) {
     id,
     project,
     endpoint,
+    alternateEndpoint,
     messages,
     async testNotification() {
       const token = crypto.randomUUID();
@@ -197,6 +238,7 @@ export async function lab(db: Pool, fixed = false) {
     drain,
     close: async () => {
       await Promise.all([
+        new Promise<void>((resolve) => secondary.close(() => resolve())),
         api.close(),
         originalSite.close(),
         copySite.close(),

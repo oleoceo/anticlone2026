@@ -1,3 +1,8 @@
+import {
+  getEndpointSelection,
+  saveEndpointSelection,
+  EndpointConflictError,
+} from "./endpoint-selection.js";
 import { versionReport } from "./version-report.js";
 import {
   getDistribution,
@@ -307,6 +312,30 @@ export async function startAdmin(
       } catch (error) {
         if (error instanceof TypeError) return reply.code(400).send();
         if (error instanceof DistributionConflictError)
+          return reply.code(409).send();
+        throw error;
+      }
+    });
+    const endpoints = "/projects/:id/installations/:installation/endpoints";
+    privateApi.get<Target>(endpoints, async (req, reply) => {
+      const { id, installation } = req.params;
+      if (installation !== labInstallation) return reply.code(404).send();
+      return (
+        (await getEndpointSelection(db, id, installation)) ??
+        reply.code(404).send()
+      );
+    });
+    privateApi.post<Target>(endpoints, async (req, reply) => {
+      const { id, installation } = req.params;
+      if (installation !== labInstallation) return reply.code(404).send();
+      try {
+        return (
+          (await saveEndpointSelection(db, id, installation, req.body)) ??
+          reply.code(404).send()
+        );
+      } catch (error) {
+        if (error instanceof TypeError) return reply.code(400).send();
+        if (error instanceof EndpointConflictError)
           return reply.code(409).send();
         throw error;
       }

@@ -1,4 +1,4 @@
-# M4A • Histórico de versões por instalação
+# M4A • Endpoints locais e painel responsivo
 Referências locais preservadas em docs/Briefing anticlone.md e legacy/ (LEGACY-INTEGRACAO.md, script-referencia-legacy.md e V2anticlone-monitor.zip). Revisão estática integral confirmada pelo Arquiteto Maestri, incluindo 17 arquivos do ZIP. Sem execução histórica. Parecer incorporado em ARCHITECTURE. D3 definido. D4 exige visibilidade no detalhe, coleta e retenção pendentes. D5 aprovado para original e cópia controlada, com autorização de laboratório independente da lista de originais.
 WSL2, Node 24.24.0, Docker 29.8.0, Compose 5.5.1, Git 2.53 e gh 2.46 autenticado. Environment.md indisponível no caminho indicado. Repositório privado oleoceo/anticlone2026. MCP Hermes não localizado nesta sessão.
 M1 #1 integrado no PR #2 (644717e). CI 49052873072 validou lint, tipos, build, auditoria npm, 50 testes unitários, SQL repetível em banco vazio, concorrência e Chromium entre origens. Sem esquema anterior para upgrade. Revisão independente de API e banco pelo agente Contratos. Testes compilados excluídos da descoberta após falha na primeira CI.
@@ -37,3 +37,13 @@ M4A #8 integrado no PR #10 (e014ede). #11 e #12 integrados no PR #13 (54d8592), 
 
 #71 integrada no PR #72 (360e2fd), CI 49126174273 aprovada. Preview confirmou divergência e restauração dos aliases.
 #73 B9.4 B17.3. Migração 018 repetível, histórico transacional e consulta privada. Revisão independente concluída. 181 testes unitários e 55 integrados passaram com PG17 e Chromium. O teste de rollback pode bloquear temporariamente escritas na tabela do banco descartável.
+
+#73 integrada em 19810f8 pelo PR #74. Chromium confirmou duas alterações e retorno aos aliases. #75 em construção nos andares Ingestao75 e Painel75, conforme BACKLOG.
+
+#76 • Frontend dedicado à experiência do painel em paralelo à #75. Revisão visual integrada pendente.
+
+#75 e #76 • Primeira entrega conjunta em ac/m4a-endpoints75, scripts/check.sh aprovado (181 unitários e 57 integrados). Segunda etapa distribuída conforme BACKLOG. Terminais mantidos abertos. Aviso imediato ao Maestro e rotina Maestri 826471 de reserva a cada 5 min, pulando se ocupado. Preview permanece no PR #74.
+
+Segunda rodada #75/#76 • 181 unitários e 62 integrados passaram antes da conexão do editor, incluindo repetição de 019 e T4 de layout. Revisões cruzadas recebidas. API, editor e laboratório conectados na branch, typecheck aprovado. Pendentes nova execução completa com correções, T4 de fluxo e revisão antes de integrar.
+
+#75/#76 • Revisões cruzadas aplicadas. O navegador recusou o sufixo de rota experimental. A segunda porta local preservou os artefatos e o caminho canônico. scripts/check.sh passou com 181 unitários e 63 integrados, incluindo 019 reaplicada, 409 com rascunho preservado, fallback sob bloqueio, quatro combinações nas duas origens, foco e nomes longos em 360/860/1440. Próximo passo após CI é conferir o preview integrado.

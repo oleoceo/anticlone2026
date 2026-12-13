@@ -1,3 +1,11 @@
 # Painel privado
 Login separado. Quatro áreas autenticadas conforme B3. Dashboard com período e projeto globais, Meus Projetos com resumo, políticas, conversões, incidentes e instalação, Incidentes com linha do tempo e evidências, Configurações com conta, rede, notificações, integrações e armazenamento.
 Base de 4 px, texto 16 px, contraste AA, foco visível e controles com rótulos. Tabelas viram cartões em telas estreitas. Estados carregando, vazio, indisponível e erro separados de zero real. Usar texto e ícone para autorizado, pendente e confirmado. Exibir fonte na evidência, horário com fuso, moeda e rótulo de estimativa. Nunca apresentar atribuição incerta como fato.
+
+## Visão geral e navegação · B3
+
+- Alinhar cabeçalho e conteúdo em 90% da janela, até 1120 px. Usar 12 px entre controles, 16 px entre indicadores e 24 px entre grupos.
+- Reservar o verde-menta sobre azul-escuro para ações e destaques. Marcar a área selecionada com `aria-pressed`, fundo e traço inferior. Manter a ordem visual igual à de Tab, controles nativos e foco âmbar de 3 px com afastamento de 3 px.
+- Exibir projetos, incidentes ativos agora e aberturas no período nessa ordem, com números tabulares. Destacar ativos em âmbar apenas acima de zero. Manter o estado por escrito e separar horário UTC e identificador.
+- Ao mudar filtros, retirar o resumo anterior e orientar a atualização. Durante a consulta, anunciar o carregamento. Em caso de falha, indicar nova tentativa e preservar a mensagem global. Mostrar zero e listas vazias somente após resposta válida.
+- Em 1440 px, dispor cobertura e incidentes lado a lado. Até 64 rem, empilhar essas seções, mantendo os três indicadores em linha em 860 px. Até 48 rem, empilhar filtros e indicadores. Até 32 rem, empilhar a navegação e ampliar as ações dos incidentes. Em 360 px, conferir nomes longos, UUIDs e seletores sem rolagem horizontal ou corte do foco.

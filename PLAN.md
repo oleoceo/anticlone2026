@@ -49,7 +49,9 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Seleção de alias ou versão fixa por componente • #69
 - [X] Comparação de versões configuradas e recebidas • #71
 - [X] Histórico de mudanças de versão • #73
-- [  ] Configuração de endpoints, aliases e distribuição versionada
+- [X] Endpoints locais compartilhados ou individuais • #75
+- [X] Dashboard responsivo e navegação por teclado • #76
+- [  ] Distribuição e configuração de endpoints externos autorizados
 - [  ] Notificações externas e gestão de credenciais em ambiente autorizado
 - [  ] Acesso privado por túnel SSH e MFA
 - [  ] Indicadores de sessões, ações e recuperação estimada após M4B e M4C
