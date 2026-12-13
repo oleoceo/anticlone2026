@@ -167,3 +167,6 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 
 #122 • CI pós-merge 49151307122 aprovada.
 #124 • T4 HTTP e Chromium integrados. Revisão aplicada para o relatório revogado durante login e a falha de carregamento inicial dos projetos. Primeira execução falhou no aviso após login, com a versão anterior do painel. Revalidação com build atualizado em andamento.
+
+#124 integrada em c58619b pelo PR #125. CI 49152784492 e 371 testes locais aprovados incluindo relatório revogado durante o login, prazo após erro de projetos e descarte de resposta tardia.
+#126 • Cartões distinguem cadastro sem vínculo e instalação vinculada em projeto arquivado. Revisão independente aprovada. O primeiro seletor do T4 também incluía os blocos internos do kit. Após restringir aos cartões de instalação, o teste passou. Revalidação inclui restauração sem recuperar blocos anteriores.
