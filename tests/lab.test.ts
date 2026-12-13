@@ -1,8 +1,9 @@
+import { createServer, type AddressInfo } from "node:net";
 import { expect, test } from "vitest";
 import { chromium } from "@playwright/test";
 import { Pool } from "pg";
 import { lab } from "../apps/lab/index.js";
-import { processOne } from "../apps/worker/index.js";
+import { deliverOne, processOne } from "../apps/worker/index.js";
 
 test("T2 T3 • original, cópia, fontes independentes e alerta SMTP único", async () => {
   if (!process.env.DATABASE_URL) throw Error("use bash scripts/check.sh");
@@ -22,6 +23,15 @@ test("T2 T3 • original, cópia, fontes independentes e alerta SMTP único", as
         "/checkout",
       );
     }
+    for (const part of ["bootstrap", "legacy"]) {
+      const alias = await fetch(original + "/" + part + ".js");
+      const pinned = await fetch(original + "/assets/" + part + "/v1.0.0.js");
+      expect([alias.status, pinned.status]).toEqual([200, 200]);
+      expect(await alias.text()).toBe(await pinned.text());
+      expect(
+        (await fetch(original + "/assets/" + part + "/v0.0.0.js")).status,
+      ).toBe(404);
+    }
     const forged = await fetch(l.endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json", Origin: copy },
@@ -36,9 +46,11 @@ test("T2 T3 • original, cópia, fontes independentes e alerta SMTP único", as
       }),
     });
     expect(forged.status).toBe(403);
+    const diagnostic = () => fetch(copy + "/diagnostic").then((r) => r.json());
     await visit(original, 1, 1);
     expect(await l.drain()).toBe(false);
     expect(await stats()).toMatchObject({ incidents: 0, emails: 0 });
+    expect((await diagnostic()).incidents).toEqual([]);
     await visit(copy + "/?mode=legacy", 1, 2);
     await Promise.all([l.drain(), l.drain()]);
     expect(await stats()).toMatchObject({ incidents: 1, emails: 1 });
@@ -77,6 +89,20 @@ test("T2 T3 • original, cópia, fontes independentes e alerta SMTP único", as
     );
     expect(batch.every((r) => r.status === 202)).toBe(true);
     await Promise.all([l.drain(), l.drain()]);
+    const result = await diagnostic();
+    expect(result.incidents).toHaveLength(1);
+    expect(result.incidents[0]).toMatchObject({
+      legacy: 52,
+      runtime: 52,
+      delivery: "Entregue localmente",
+    });
+    expect(result.sources).toMatchObject([
+      { source: "legacy", total: 52 },
+      { source: "runtime", total: 52 },
+    ]);
+    await expect
+      .poll(() => page.locator("#incidents").textContent(), { timeout: 6500 })
+      .toContain("Runtime 52 · Legacy 52");
     await page.route(l.endpoint, (route) => route.abort());
     await page.goto(copy);
     await page.locator("section a").click();
@@ -89,6 +115,75 @@ test("T2 T3 • original, cópia, fontes independentes e alerta SMTP único", as
       incidents: 1,
       emails: 1,
     });
+    // Restart a consumer on new connections after closure and replay the entire queue.
+    await db.query("UPDATE incidents SET closed_at=now() WHERE project_id=$1", [
+      l.project,
+    ]);
+    await db.query(
+      "UPDATE jobs SET status='pending' WHERE installation_id=$1",
+      [l.id],
+    );
+    const restarted = new Pool({ connectionString: process.env.DATABASE_URL });
+    try {
+      const run = async () => {
+        while (await processOne(restarted, l.id, copy)) {
+          /* drain */
+        }
+      };
+      await Promise.all([run(), run()]);
+    } finally {
+      await restarted.end();
+    }
+    expect((await diagnostic()).incidents).toMatchObject([
+      {
+        id: result.incidents[0].id,
+        closed_at: expect.any(String),
+        legacy: 52,
+        runtime: 52,
+      },
+    ]);
+    expect(await l.drain()).toBe(false);
+    expect((await stats()).incidents).toBe(1);
+    await page.unroute(l.endpoint);
+    await visit(copy + "/?mode=legacy", 53, 54);
+    expect(await processOne(db, l.id, copy)).toBe(true);
+    const reject = createServer((socket) => socket.end("421 unavailable\r\n"));
+    await new Promise<void>((resolve) =>
+      reject.listen(0, "127.0.0.1", resolve),
+    );
+    try {
+      await expect(
+        deliverOne(db, l.id, (reject.address() as AddressInfo).port),
+      ).rejects.toThrow();
+    } finally {
+      reject.close();
+    }
+    expect(await l.drain()).toBe(false);
+    expect((await diagnostic()).incidents[0].delivery).toBe("Sem confirmação");
+    expect(l.messages).toHaveLength(1);
+    const foreignProject = crypto.randomUUID(),
+      foreignIncident = crypto.randomUUID();
+    await db.query("INSERT INTO projects VALUES($1,'https://synthetic.test')", [
+      foreignProject,
+    ]);
+    await db.query(
+      "INSERT INTO incidents(id,project_id,hostname) VALUES($1,$2,'copy.test')",
+      [foreignIncident, foreignProject],
+    );
+    await expect(
+      db.query(
+        "INSERT INTO incident_evidence(project_id,incident_id,installation_id,source,event_id) SELECT $1,$2,installation_id,source,event_id FROM observations WHERE installation_id=$3 AND payload->>'origin'=$4 LIMIT 1",
+        [foreignProject, foreignIncident, l.id, original],
+      ),
+    ).rejects.toMatchObject({ code: "23503" });
+    await db.query(
+      "DELETE FROM observations WHERE installation_id=$1 AND source='legacy'",
+      [l.id],
+    );
+    expect((await diagnostic()).incidents).toMatchObject([
+      { runtime: 0, legacy: 0, delivery: "Sem confirmação" },
+      { runtime: 52, legacy: 0 },
+    ]);
   } finally {
     await browser.close();
     await l.close();

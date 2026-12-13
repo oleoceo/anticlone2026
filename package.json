@@ -13,7 +13,9 @@
     "test": "vitest run packages",
     "integration": "vitest run tests",
     "start": "node dist/apps/public/server.js",
-    "preview:start": "npm run build && bash scripts/preview.sh"
+    "preview:start": "npm run build && bash scripts/preview.sh",
+    "preview:stop": "bash scripts/control.sh stop",
+    "preview:update": "bash scripts/control.sh update"
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",
