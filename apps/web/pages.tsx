@@ -4,6 +4,8 @@ import type { ProjectDetails } from "../admin/details.js";
 
 export class PageConflict extends Error {}
 export function Pages({
+  linked,
+  remove,
   refreshProject,
   onArchive,
   project,
@@ -12,6 +14,8 @@ export function Pages({
   run,
   csrf,
 }: {
+  linked: boolean;
+  remove: (id: string, revision: string) => Promise<boolean>;
   refreshProject: () => Promise<void>;
   onArchive: (item: Pick<Page, "id" | "archived">) => void;
   project: ProjectDetails;
@@ -22,14 +26,20 @@ export function Pages({
 }) {
   const [pages, setPages] = useState<Page[] | null>(null);
   const [saved, setSaved] = useState("");
+  const [deleting, setDeleting] = useState<Page | null>(null);
+  const [uuid, setUuid] = useState("");
+  function clearDelete() {
+    setDeleting(null);
+    setUuid("");
+  }
   const [confirm, setConfirm] = useState<Page | null>(null);
   const returnTo = useRef<string | null>(null);
   useEffect(() => {
-    if (returnTo.current && !confirm && !busy) {
+    if (returnTo.current && !confirm && !deleting && !busy) {
       document.getElementById(returnTo.current)?.focus();
       returnTo.current = null;
     }
-  }, [confirm, busy]);
+  }, [confirm, busy, deleting]);
   const [draft, setDraft] = useState<{
     id: string;
     revision: string;
@@ -54,6 +64,7 @@ export function Pages({
   async function load() {
     setPages((await request(endpoint)) as Page[]);
     setConfirm(null);
+    clearDelete();
   }
   return (
     <section aria-label="Páginas originais" className="activity">
@@ -66,6 +77,7 @@ export function Pages({
           onClick={() =>
             run(async () => {
               setSaved("");
+              clearDelete();
               await load();
             })
           }
@@ -84,6 +96,7 @@ export function Pages({
             <form
               onSubmit={(event) => {
                 event.preventDefault();
+                clearDelete();
                 const form = event.currentTarget;
                 const path = new FormData(form).get("path");
                 void run(async () => {
@@ -98,6 +111,7 @@ export function Pages({
                   })) as Page;
                   setSaved(entry.path);
                   form.reset();
+                  clearDelete();
                   await load();
                 });
               }}
@@ -201,6 +215,7 @@ export function Pages({
                 value={search}
                 onChange={(event) => {
                   setConfirm(null);
+                  clearDelete();
                   setSearch(event.target.value);
                 }}
               />
@@ -211,6 +226,7 @@ export function Pages({
                 value={filter}
                 onChange={(event) => {
                   setConfirm(null);
+                  clearDelete();
                   setFilter(event.target.value);
                 }}
               >
@@ -225,6 +241,7 @@ export function Pages({
                 setSearch("");
                 setFilter("all");
                 setConfirm(null);
+                clearDelete();
               }}
             >
               Limpar filtros de páginas
@@ -243,29 +260,119 @@ export function Pages({
               {item.name && <h3>{item.name}</h3>}
               <div className="row">
                 <b>{item.path}</b>
-                {!project.archived && !draft && !confirm && !item.archived && (
-                  <button
-                    disabled={busy}
-                    onClick={() => {
-                      setSaved("");
-                      setDraft({
-                        id: item.id,
-                        name: item.name ?? "",
-                        revision: item.revision,
-                      });
-                    }}
-                  >
-                    Editar nome
-                  </button>
-                )}
+                {!project.archived &&
+                  !draft &&
+                  !confirm &&
+                  !deleting &&
+                  !item.archived && (
+                    <button
+                      disabled={busy}
+                      onClick={() => {
+                        setSaved("");
+                        setDraft({
+                          id: item.id,
+                          name: item.name ?? "",
+                          revision: item.revision,
+                        });
+                      }}
+                    >
+                      Editar nome
+                    </button>
+                  )}
               </div>
               <code>
                 {project.originalOrigin}
                 {item.path}
               </code>
-              <code>{item.id}</code>
+              <code id={"page-id-" + item.id}>{item.id}</code>
               {item.archived && <p>Página arquivada</p>}
+              {linked && item.archived && (
+                <p>
+                  Exclusão indisponível durante o vínculo com o laboratório
+                  ativo.
+                </p>
+              )}
               {!project.archived &&
+                !linked &&
+                !draft &&
+                !confirm &&
+                item.archived &&
+                (deleting?.id === item.id ? (
+                  <div aria-live="polite">
+                    <p id="delete-page-warning" className="warning">
+                      Exclusão irreversível de {project.name} · {project.id} ·{" "}
+                      {project.originalOrigin}
+                      {item.path} · {item.id}. A página, os incidentes
+                      exclusivos e os registros deste caminho exato serão
+                      apagados, inclusive os anteriores ao cadastro. Regras de
+                      autorização independentes permanecem.
+                    </p>
+                    <label>
+                      Confirmar UUID da página
+                      <input
+                        autoCorrect="off"
+                        autoCapitalize="none"
+                        value={uuid}
+                        disabled={busy}
+                        autoComplete="off"
+                        spellCheck={false}
+                        onChange={(e) => setUuid(e.target.value)}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      autoFocus
+                      disabled={busy}
+                      aria-describedby="delete-page-warning"
+                      onClick={() => {
+                        returnTo.current = "delete-" + item.id;
+                        clearDelete();
+                      }}
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || uuid !== item.id}
+                      aria-describedby="delete-page-warning"
+                      onClick={async () => {
+                        if (busy || uuid !== deleting.id) return;
+                        const target = deleting;
+                        clearDelete();
+                        if (await remove(target.id, target.revision)) return;
+                        setPages(null);
+                        await run(async () => {
+                          await refreshProject();
+                          await load();
+                          throw Error(
+                            "Exclusão não confirmada. Confira a revisão, os incidentes compartilhados e as tarefas em curso antes de tentar novamente.",
+                          );
+                        });
+                        document.getElementById("section-pages")?.focus();
+                      }}
+                    >
+                      Confirmar exclusão definitiva
+                    </button>
+                  </div>
+                ) : (
+                  !deleting && (
+                    <button
+                      aria-describedby={"page-id-" + item.id}
+                      id={"delete-" + item.id}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        setSaved("");
+                        setUuid("");
+                        setDeleting(item);
+                      }}
+                    >
+                      Excluir página definitivamente
+                    </button>
+                  )
+                ))}
+              {!project.archived &&
+                !deleting &&
                 !draft &&
                 (confirm?.id === item.id ? (
                   <div>
@@ -280,6 +387,7 @@ export function Pages({
                       onClick={() => {
                         returnTo.current = "archive-" + item.id;
                         setConfirm(null);
+                        clearDelete();
                       }}
                     >
                       Cancelar
@@ -289,6 +397,7 @@ export function Pages({
                       onClick={() =>
                         run(async () => {
                           setConfirm(null);
+                          clearDelete();
                           try {
                             const result = (await request(
                               endpoint + "/" + item.id + "/archive",
@@ -315,6 +424,7 @@ export function Pages({
                             if (error instanceof PageConflict) {
                               setPages(null);
                               await refreshProject();
+                              clearDelete();
                               await load();
                             }
                             throw error;

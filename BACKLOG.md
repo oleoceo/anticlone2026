@@ -231,3 +231,7 @@ Contrato #118 • GET privado /projects/:id/installations/:installation/kit sem 
 
 #### #135 • Abas da mesma origem
 - [X] Frontend em ac/m4-painel-ux • tests/delete-project-tabs.test.ts. Maestro em ac/m4a-abas135 • main.tsx e storage.tsx. Ingestao75 revisou sessão e concorrência. Testado no Chromium com duas abas, confirmações concorrentes, retomada e 401.
+
+#### #135 • Página arquivada
+- Maestro ac/m4a-pagina135 • apps/admin/delete-page.ts, server.ts, apps/web/pages.tsx e main.tsx. Exclusão em projeto ativo de laboratório desvinculado, com POST privado, UUID e revisão, sem remover página irmã nem regra independente. Recusar conflito de isolamento.
+- Ingestao75 ac/m4-ingestao75 • tests/delete-page.test.ts. Frontend ac/m4-painel-ux • tests/delete-page-flow.test.ts. Aceite PG17 e Chromium em dados sintéticos com confirmação por teclado, cancelamento, preservação de irmã e bloqueio de incidente compartilhado.

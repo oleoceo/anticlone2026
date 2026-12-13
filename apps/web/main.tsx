@@ -141,7 +141,7 @@ function Panel({
   const [area, setArea] = useState<Area>(settings ? "settings" : "dashboard");
   const changes = useRef<BroadcastChannel | null>(null);
   const deletion = useRef<"idle" | "sending" | "refresh">("idle");
-  const restoring = useRef(settings);
+  const restoring = useRef(settings || (refreshing && !!notice));
   useEffect(() => {
     if (!report && !busy) return;
     function invalidate() {
@@ -178,7 +178,9 @@ function Panel({
   useEffect(() => {
     if (restoring.current && !busy && report) {
       restoring.current = false;
-      document.getElementById("storage-heading")?.focus();
+      document
+        .getElementById(settings ? "storage-heading" : "page-removal-notice")
+        ?.focus();
     }
   }, [report, busy]);
   const returnId = useRef<string | null>(null);
@@ -255,6 +257,13 @@ function Panel({
       }
       end(expiredMessage);
       throw new SessionExpired(expiredMessage);
+    }
+    if (path.includes("/pages/") && path.endsWith("/delete") && !res.ok) {
+      if (res.status === 409)
+        throw Error(
+          "Exclusão bloqueada. Confira a revisão, o vínculo com o laboratório, os incidentes compartilhados e as tarefas em curso.",
+        );
+      throw Error("Exclusão não confirmada. Atualize as páginas.");
     }
     if (path.endsWith("/delete") && !res.ok) {
       if (res.status === 404) throw new ProjectChanged();
@@ -418,6 +427,32 @@ function Panel({
   }
   function refreshQueued() {
     return deletion.current === "refresh";
+  }
+  async function removePage(projectId: string, id: string, revision: string) {
+    if (deletion.current !== "idle") return false;
+    deletion.current = "sending";
+    let removed = false;
+    await run(async () => {
+      await request("/projects/" + projectId + "/pages/" + id + "/delete", {
+        method: "POST",
+        headers: { ...json, "X-CSRF-Token": report!.csrf },
+        body: JSON.stringify({ revision, confirmId: id }),
+      });
+      removed = true;
+      changes.current?.postMessage("projects-changed");
+    });
+    if ((removed || refreshQueued()) && !controller.current.signal.aborted) {
+      controller.current.abort();
+      reset(
+        removed
+          ? "Página excluída definitivamente."
+          : "Exclusão não confirmada. O projeto foi atualizado em outra aba.",
+        true,
+        false,
+      );
+    }
+    deletion.current = "idle";
+    return removed;
   }
   async function removeProject(id: string, revision: string) {
     if (deletion.current !== "idle") return false;
@@ -622,6 +657,11 @@ function Panel({
           <>
             <PrimaryNav active={area} busy={busy} onSelect={navigate} />
             <div className="admin-content">
+              {refreshing && notice && navVersion === 0 && (
+                <p tabIndex={-1} role="status" id="page-removal-notice">
+                  {notice}
+                </p>
+              )}
               {center ? (
                 <IncidentCenter
                   key={navVersion}
@@ -863,6 +903,12 @@ function Panel({
                     run={run}
                   />
                   <Pages
+                    linked={selected.installations.some(
+                      (i) => i.id === report.labInstallation,
+                    )}
+                    remove={(id, revision) =>
+                      removePage(selected.id, id, revision)
+                    }
                     refreshProject={async () => {
                       const fresh = await request("/projects/" + selected.id);
                       setSelected(fresh);
