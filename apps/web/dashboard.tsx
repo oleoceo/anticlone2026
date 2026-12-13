@@ -16,15 +16,23 @@ export function Dashboard({
   request: (path: string) => Promise<Overview>;
   open: (id: string) => void;
 }) {
-  const [data, setData] = useState<Overview | null>(null);
+  const [result, setResult] = useState<
+    Overview | "loading" | "dirty" | "failed"
+  >("loading");
+  const data = typeof result === "object" ? result : null;
   const [project, setProject] = useState("");
   const [days, setDays] = useState("7");
   function refresh() {
     void run(async () => {
-      setData(null);
+      setResult("loading");
       const params = new URLSearchParams({ days });
       if (project) params.set("project", project);
-      setData(await request("/overview?" + params));
+      try {
+        setResult(await request("/overview?" + params));
+      } catch (error) {
+        setResult("failed");
+        throw error;
+      }
     });
   }
   useEffect(() => {
@@ -35,7 +43,7 @@ export function Dashboard({
       <h2>Visão geral</h2>
       <form
         className="range"
-        onChange={() => setData(null)}
+        onChange={() => setResult("dirty")}
         onSubmit={(event) => {
           event.preventDefault();
           refresh();
@@ -70,51 +78,75 @@ export function Dashboard({
             ))}
           </select>
         </label>
-        <button disabled={busy}>Atualizar visão geral</button>
+        <button className="primary" disabled={busy}>
+          Atualizar visão geral
+        </button>
       </form>
-      {!data && !busy && (
-        <p aria-live="polite">
-          Selecione “Atualizar visão geral” para consultar os filtros
-          escolhidos.
-        </p>
-      )}
+      <p
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className={data ? undefined : "notice"}
+      >
+        {data
+          ? "Visão geral atualizada."
+          : result === "loading"
+            ? "Consultando visão geral…"
+            : result === "failed"
+              ? "Não foi possível carregar a visão geral. Tente atualizar novamente."
+              : "Selecione “Atualizar visão geral” para consultar os filtros escolhidos."}
+      </p>
       {data && (
         <>
-          <div className="metrics" aria-live="polite">
+          <div className="metrics">
             <div>
               Projetos cadastrados<strong>{data.projects}</strong>
             </div>
-            <div>
+            <div className={data.active > 0 ? "has-active" : undefined}>
               Incidentes ativos agora<strong>{data.active}</strong>
             </div>
             <div>
               Abertos no período<strong>{data.opened}</strong>
             </div>
           </div>
-          <CoverageSummary coverage={data.coverage} />
-          <h2>Incidentes recentes</h2>
-          {data.recent.length > 0 && (
-            <p>
-              Até cinco aberturas no período, da mais recente à mais antiga. O
-              total de ativos inclui também incidentes anteriores.
-            </p>
-          )}
-          {!data.recent.length && <p>Nenhum incidente aberto no período.</p>}
-          {data.recent.map((i) => (
-            <article key={i.id} className="row">
-              <div>
-                <small>{i.closedAt ? "ENCERRADO" : "ATIVO"}</small>
-                <div>
-                  {i.projectName} · {i.hostname}
-                </div>
-                <code>{i.openedAt.replace("T", " ").replace("Z", " UTC")}</code>
-                <code>{i.id}</code>
-              </div>
-              <button disabled={busy} onClick={() => open(i.projectId)}>
-                Abrir projeto
-              </button>
-            </article>
-          ))}
+          <div className="overview-details">
+            <CoverageSummary coverage={data.coverage} />
+            <section aria-label="Incidentes recentes">
+              <h2>Incidentes recentes</h2>
+              {data.recent.length > 0 && (
+                <p>
+                  Até cinco aberturas no período, da mais recente à mais antiga.
+                  O total de ativos inclui também incidentes anteriores.
+                </p>
+              )}
+              {!data.recent.length && (
+                <p className="notice">Nenhum incidente aberto no período.</p>
+              )}
+              {data.recent.map((i) => (
+                <article key={i.id} className="row">
+                  <div>
+                    <small className={i.closedAt ? "closed" : "warning"}>
+                      {i.closedAt ? "ENCERRADO" : "ATIVO"}
+                    </small>
+                    <div id={`incident-project-${i.id}`}>
+                      {i.projectName} · {i.hostname}
+                    </div>
+                    <time dateTime={i.openedAt}>
+                      {i.openedAt.replace("T", " ").replace("Z", " UTC")}
+                    </time>
+                    <code>{i.id}</code>
+                  </div>
+                  <button
+                    aria-describedby={`incident-project-${i.id}`}
+                    disabled={busy}
+                    onClick={() => open(i.projectId)}
+                  >
+                    Abrir projeto
+                  </button>
+                </article>
+              ))}
+            </section>
+          </div>
         </>
       )}
     </section>

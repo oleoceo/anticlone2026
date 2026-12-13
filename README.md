@@ -158,3 +158,5 @@ Selecione **Ver versões → Comparar versões recebidas**. O painel lê a confi
 Os relatórios exibem apenas versões numéricas válidas com até 32 caracteres. Rótulos de pré-lançamento e metadados são omitidos. A versão informada pelo navegador não comprova a integridade do arquivo.
 
 No laboratório, abra **Ver versões → Ver histórico de versões** em uma instalação conectada para consultar as últimas 25 mudanças efetivas em UTC. O registro começa na migração 018, sem reconstruir alterações anteriores.
+
+Na instalação conectada ao laboratório, abra **Ver endpoints da instalação**. Escolha o modo compartilhado ou individual, selecione Padrão ou Alternativo e salve. Recarregue as páginas para aplicar. Os dois destinos usam o mesmo backend local em portas diferentes. Se houver edição concorrente, copie o rascunho antes de clicar em **Recarregar endpoints**, que substitui os campos pelos valores salvos.

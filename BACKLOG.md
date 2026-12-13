@@ -14,3 +14,23 @@ Cada ID é branch ac/<id> e unidade de rastreio em issue, PR, commit, teste e re
 |M4C B11–14,16.4|M4B e escopo autorizado|Navegador runtime e web|modos página, CTA e combinado em laboratório T5. Alerta de alteração de checkout futuro em tarefa separada|
 |M5 B17–19|M4B, M4C e aceite D5|Operações deploy e scripts/backup|T6 e homologação delegada|
 |M6 B20–21|M5 e escopo da versão aprovado|Maestro release|DoD e autorização explícita|
+
+### M4A #75 • B8.7 e B9 • base #73
+- [X] Ingestao75 • Codex • ac/m4-ingestao75 • tests/ingestion-alias.test.ts. T3 verifica origem, limite e deduplicação entre portas locais.
+- [X] Painel75 • Antigravity • ac/m4-painel75 • apps/web/endpoint-fields.tsx. T4 verifica seleção compartilhada, individual e bloqueio durante gravação.
+- [X] Maestro • ac/m4a-endpoints75 • migração, API privada, integração web e laboratório. T4 PostgreSQL 17 e Chromium com persistência, concorrência e recebimento por fonte. Catálogo fechado default e alternate, sem destinos externos.
+
+### M4A #76 • B3 • feedback do proprietário
+- [X] Frontend • ac/m4-painel-ux • base #73, paralelo à #75. Impacto visual transversal. apps/web/style.css, dashboard.tsx e DESIGN-SYSTEM.md. Melhorar navegação, hierarquia, leitura e responsividade. Maestro valida T4 com #75 em 360, 860 e 1440 px, teclado, contraste AA e ausência de transbordamento.
+
+### Segunda etapa • #75 e #76
+- [X] Ingestao75 • db/019.sql, apps/admin/endpoint-selection.ts e tests/endpoint-selection.test.ts. Revisão concorrente, isolamento e migração repetível.
+- [X] Painel75 • apps/web/endpoint-editor.tsx. Leitura e gravação autenticadas, conflito e arquivo.
+- [X] Frontend • tests/dashboard-layout.test.ts. T4 Chromium, teclado e largura em três telas.
+- [X] Maestro • integrar as entregas e revisar antes de atualizar o preview. Manter terminais abertos e conferir entregas ao receber aviso.
+
+### Retorno das revisões #75/#76
+- [X] Frontend • status acessível, contexto de botões e teste com nome longo.
+- [X] Painel75 • rascunho, anúncio de persistência e validação de respostas em endpoint-editor.tsx.
+- [X] Ingestao75 • tests/endpoint-flow.test.ts com tráfego sintético por fonte e conflitos.
+- [  ] Maestro • conferir conflito 409, executar a suíte integrada e validar o preview antes de concluir.
