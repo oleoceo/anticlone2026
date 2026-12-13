@@ -5,3 +5,8 @@ Backup diário cifrado com acesso restrito. Ensaiar restauração isolada com en
 
 ### Diagnóstico de alertas locais • #92
 Em Meus projetos, abra o projeto e consulte Ver alertas. Uma rejeição temporária (4xx) ou permanente (5xx) identifica a etapa do SMTP local. Sem confirmação pode indicar interrupção ou ausência de evidência na tentativa antiga. O coletor reconcilia recibos ao iniciar e após processar a fila no mesmo banco. Não limpe attempted_at nem force reenvio. O preview descartável perde os dados ao encerrar o ambiente. A confirmação vale somente para o coletor local.
+
+## Exclusão definitiva e recuperação • #135
+O preview usa PostgreSQL descartável. O encerramento normal remove o contêiner, sem comprovar eliminação física de blocos, WAL ou cópias. Não há rotina de backup do laboratório implementada. Em caso de interrupção, verificar o processo e os recursos da instância antes de reiniciar. Não remover volumes ou contêineres de terceiros.
+Antes da homologação, inventariar com Hermes snapshots, réplicas, arquivos de WAL, exportações e cópias externas controladas pelo sistema. Impedir a operação antes da escrita quando a eliminação completa não puder ser garantida. Impedir restauração de gerações anteriores incompatíveis e eliminar as cópias atingidas, sem reter identificadores dos alvos. Um bloqueio de restauração por si só não satisfaz retenção zero.
+Validar com dois projetos sintéticos homônimos e páginas irmãs. Ensaiar recuperação em ambiente isolado, verificar ausência dos registros removidos e derivados, além da integridade do sobrevivente. Não reabrir tráfego até o aceite. Reverter o código não recupera um alvo excluído.

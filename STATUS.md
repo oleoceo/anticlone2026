@@ -198,3 +198,9 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 #135 • PR #138 em b12a435, CI pós-merge aprovada. T4 de páginas passou com PG17 e Chromium em 360 px, 385 testes locais incluindo as etapas anteriores. Página arquivada em projeto local ativo sem vínculo ao laboratório. A exclusão alcança observações por caminho exato no projeto, inclusive anteriores ao cadastro, e por vínculo histórico. Preserva regras de autorização independentes e registros sem associação. Ocorrências compartilhadas, vínculos contraditórios ou disputas de bloqueio impedem a escrita. Tarefas reservadas e alertas incertos são verificados no projeto inteiro. Não há exclusão em dados reais.
 
 #139 • Timeout reproduzido em portas efêmeras com pré-conexões HTTP e SMTP sem QUIT. Após correção, os seis clientes encerraram dentro do prazo de dois segundos em T4. O teste cobre essa causa possível, sem atribuir o travamento histórico a um socket específico.
+
+## Fechamento local da M4A
+- [X] 024a263 • PR #140, CI 49168387963 aprovada. 386 testes locais (181 + 205). Preview validado em 360, 860 e 1440 px. O encerramento da versão anterior exigiu novo sinal. A versão corrigida encerrou em 1,23 s com o portal aberto e reiniciou com sucesso.
+- [X] Exclusão lógica integral dos registros atribuíveis ao alvo no banco sintético, condicionada ao isolamento. Arquivar primeiro foi uma decisão de implementação. Quando uma ocorrência pertence a mais de uma página, a exclusão individual fica bloqueada. Autorização por rota tem ciclo independente.
+- [  ] M4B • Atribuição e métricas em laboratório. Ações de proteção e pausas por página dependem das políticas do motor. Sessões não podem ser inferidas de eventos sem vínculo.
+- [  ] M5 • #135 segue aberta para garantias de retenção zero em recuperação, WAL, réplicas e cópias. Não habilitar exclusão definitiva fora do laboratório até ensaio de recuperação e verificação com Hermes. Nenhum acesso à VPS ou dado real.
