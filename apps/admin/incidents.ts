@@ -26,7 +26,10 @@ type Evidence = {
   receivedAt: string;
 };
 
-export type IncidentDetails = Incident & { evidence: Evidence[] };
+export type IncidentDetails = Incident & {
+  evidence: Evidence[];
+  routes: { pagePath: Evidence["pagePath"]; runtime: number; legacy: number }[];
+};
 
 const uuid =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -81,49 +84,65 @@ export async function incidentDetails(
   const { rows } = await db.query<{
     incident: Incident;
     evidence: Evidence[];
+    routes: IncidentDetails["routes"];
   }>(
-    `SELECT row_to_json(s) AS incident, ARRAY(
-       SELECT json_build_object(
-         'source', e.source,
-         'artifactVersion', o.payload->>'artifactVersion',
-         'origin', CASE WHEN o.payload->>'context'='http'
-                          AND o.payload->>'origin' <> p.original_origin
-                          AND s.hostname='127.0.0.1'
-                        THEN o.payload->>'origin' END,
-         'pagePath', CASE WHEN o.payload->>'artifactVersion'='1.1.0' AND o.payload->>'pagePath' IN ('/','/vendas') THEN o.payload->>'pagePath' END,
-         'catalogPage', CASE WHEN page.id IS NOT NULL THEN
-           json_build_object('id', page.id, 'served', page.first_served_at IS NOT NULL)
-         END,
-         'observedAt', o.payload->>'observedAt',
-         'receivedAt', to_char(o.received_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
-       )
-       FROM public.incident_evidence e
-       JOIN public.observations o USING (installation_id, source, event_id)
-       LEFT JOIN public.pages page
-         ON page.project_id=e.project_id AND page.path=(o.payload->>'pagePath')
-       WHERE e.project_id=p.id AND e.incident_id=s.id
-       ORDER BY o.received_at DESC, e.installation_id, e.source, e.event_id
-       LIMIT 50
-     ) AS evidence
+    `SELECT row_to_json(s) AS incident, details.*
      FROM public.projects p
      CROSS JOIN LATERAL (${summary} AND i.id=$2) s
+     CROSS JOIN LATERAL (
+       WITH validated AS (
+         SELECT e.installation_id, e.source, e.event_id, o.received_at,
+                o.payload->>'artifactVersion' AS version,
+                o.payload->>'observedAt' AS observed_at,
+                o.payload->>'pagePath' AS path,
+                CASE WHEN o.payload->>'context'='http'
+                       AND s.hostname='127.0.0.1'
+                       AND o.payload->>'origin' <> p.original_origin
+                       AND substring(o.payload->>'origin' FROM
+                         '^http://127[.]0[.]0[.]1:([1-9][0-9]{0,4})$')::int BETWEEN 1 AND 65535
+                       AND o.payload->>'origin' <> 'http://127.0.0.1:80'
+                     THEN o.payload->>'origin' END AS origin
+         FROM public.incident_evidence e
+         JOIN public.observations o USING (installation_id, source, event_id)
+         WHERE e.project_id=p.id AND e.incident_id=s.id
+       ), classified AS (
+         SELECT validated.*,
+                CASE WHEN origin IS NOT NULL AND version='1.1.0'
+                       AND path IN ('/','/vendas') THEN path END AS page_path
+         FROM validated
+       )
+       SELECT ARRAY(
+         SELECT json_build_object(
+           'pagePath', page_path,
+           'runtime', count(*) FILTER (WHERE source='runtime'),
+           'legacy', count(*) FILTER (WHERE source='legacy')
+         )
+         FROM classified
+         GROUP BY page_path
+         ORDER BY CASE page_path WHEN '/' THEN 1 WHEN '/vendas' THEN 2 ELSE 3 END
+       ) AS routes, ARRAY(
+         SELECT json_build_object(
+           'source', e.source,
+           'artifactVersion', e.version,
+           'origin', e.origin,
+           'pagePath', e.page_path,
+           'catalogPage', CASE WHEN page.id IS NOT NULL THEN
+             json_build_object('id', page.id, 'served', page.first_served_at IS NOT NULL)
+           END,
+           'observedAt', e.observed_at,
+           'receivedAt', to_char(e.received_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+         )
+         FROM classified e
+         LEFT JOIN public.pages page ON page.project_id=p.id AND page.path=e.page_path
+         ORDER BY e.received_at DESC, e.installation_id, e.source, e.event_id
+         LIMIT 50
+       ) AS evidence
+     ) details
      WHERE p.id=$1`,
     [projectId, incidentId],
   );
   const row = rows[0];
-  if (!row) return null;
-  for (const item of row.evidence) {
-    const url = item.origin && URL.parse(item.origin);
-    if (
-      !url ||
-      url.origin !== item.origin ||
-      url.protocol !== "http:" ||
-      url.hostname !== "127.0.0.1" ||
-      Number(url.port) <= 0
-    )
-      item.origin = null;
-    if (!item.origin) item.pagePath = null;
-    if (!item.pagePath) item.catalogPage = null;
-  }
-  return { ...row.incident, evidence: row.evidence };
+  return row
+    ? { ...row.incident, routes: row.routes, evidence: row.evidence }
+    : null;
 }

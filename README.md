@@ -113,3 +113,5 @@ Aplique também a migração 011. Abra [a página de vendas original](http://127
 ### Comparação com o catálogo
 
 Nos detalhes de um incidente, cada evidência recente indica se o caminho coincide com uma página do projeto. O painel distingue cadastro manual, página servida pelo original, caminho fora do catálogo e evidência sem caminho. Abra os detalhes novamente para consultar o catálogo atualizado. Essa comparação é feita na leitura. Não altera o histórico nem prova igualdade de conteúdo.
+
+Em **Caminhos do incidente**, os totais por fonte incluem todas as evidências retidas. Uma rota pode aparecer no resumo mesmo que nenhuma das últimas 50 evidências a mencione. As instalações antigas sem caminho entram no grupo de caminho não informado ou inválido. O expurgo reduz esses totais.

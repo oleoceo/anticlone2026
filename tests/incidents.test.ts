@@ -54,10 +54,20 @@ test("T4 • incidentes privados, limites, entrega e expurgo", async () => {
       `WITH inserted AS (
          INSERT INTO observations (installation_id,source,event_id,payload,received_at)
          SELECT $1, CASE WHEN n%2=0 THEN 'runtime' ELSE 'legacy' END, gen_random_uuid(),
-           jsonb_strip_nulls(jsonb_build_object('context','http','private','secret',
-             'artifactVersion',CASE WHEN n BETWEEN 48 AND 50 THEN '1.1.0' ELSE '1.2.3' END,
-             'pagePath',CASE WHEN n<>48 THEN '/vendas' END,
-             'origin',CASE WHEN n=50 THEN 'http://127.0.0.1:5050/?secret' ELSE 'http://127.0.0.1:5050' END,
+           jsonb_strip_nulls(jsonb_build_object('context',CASE WHEN n=3 THEN 'file' ELSE 'http' END,'private','secret',
+             'artifactVersion',CASE WHEN n<=10 OR n BETWEEN 48 AND 50 THEN '1.1.0' ELSE '1.2.3' END,
+             'pagePath',CASE WHEN n=1 THEN '/' WHEN n=4 THEN '/vendas/' WHEN n<>48 THEN '/vendas' END,
+             'origin',CASE n
+               WHEN 1 THEN 'http://127.0.0.1:1'
+               WHEN 2 THEN 'http://127.0.0.1:65535'
+               WHEN 5 THEN 'http://127.0.0.1:5010'
+               WHEN 6 THEN 'http://127.0.0.1:80'
+               WHEN 7 THEN 'http://127.0.0.1:0'
+               WHEN 8 THEN 'http://127.0.0.1:65536'
+               WHEN 9 THEN 'http://127.0.0.1:05050'
+               WHEN 10 THEN 'http://127.0.0.2:5050'
+               WHEN 50 THEN 'http://127.0.0.1:5050/?secret'
+               ELSE 'http://127.0.0.1:5050' END,
              'observedAt',CASE WHEN n=51 THEN $4::text END)),
            timestamptz '2026-01-01 02:00:00+02' + n * interval '1 second'
          FROM generate_series(1,51) n RETURNING installation_id,source,event_id
@@ -65,6 +75,38 @@ test("T4 • incidentes privados, limites, entrega e expurgo", async () => {
        INSERT INTO incident_evidence SELECT $2,$3,inserted.* FROM inserted`,
       [installation, project, id, observedAt],
     );
+    const outside = randomUUID();
+    const otherInstallation = randomUUID();
+    await db.query("INSERT INTO installations VALUES ($1,$2)", [
+      otherInstallation,
+      other,
+    ]);
+    await db.query(
+      "INSERT INTO incidents (id,project_id,hostname) VALUES ($1,$2,'127.0.0.1')",
+      [outside, other],
+    );
+    await db.query(
+      `WITH copied AS (
+         INSERT INTO observations (installation_id,source,event_id,payload)
+         SELECT $1,source,event_id,payload FROM observations
+         WHERE installation_id=$2 ORDER BY received_at LIMIT 1
+         RETURNING installation_id,source,event_id
+       )
+       INSERT INTO incident_evidence SELECT $3,$4,copied.* FROM copied`,
+      [otherInstallation, installation, other, outside],
+    );
+    expect(await incidentDetails(db, other, id)).toBeNull();
+    expect((await incidentDetails(db, other, outside))?.routes).toEqual([
+      { pagePath: "/", runtime: 0, legacy: 1 },
+    ]);
+    await db.query("UPDATE incidents SET hostname='localhost' WHERE id=$1", [
+      outside,
+    ]);
+    expect(await incidentDetails(db, other, outside)).toMatchObject({
+      routes: [{ pagePath: null, runtime: 0, legacy: 1 }],
+      evidence: [{ origin: null, pagePath: null }],
+    });
+
     const list = await listIncidents(db, project);
     expect(list).toHaveLength(50);
     expect(list?.[0]).toEqual({
@@ -78,6 +120,19 @@ test("T4 • incidentes privados, limites, entrega e expurgo", async () => {
     });
     const detail = await incidentDetails(db, project, id);
     expect(detail?.evidence).toHaveLength(50);
+    expect(detail?.routes).toEqual([
+      { pagePath: "/", runtime: 0, legacy: 1 },
+      { pagePath: "/vendas", runtime: 1, legacy: 1 },
+      { pagePath: null, runtime: 24, legacy: 24 },
+    ]);
+    expect(detail?.evidence.some((item) => item.pagePath === "/")).toBe(false);
+    expect(detail?.evidence[49]).toMatchObject({
+      origin: "http://127.0.0.1:65535",
+      pagePath: "/vendas",
+    });
+    for (const item of detail?.evidence.slice(41, 49) ?? []) {
+      expect(item.pagePath).toBeNull();
+    }
     expect(detail?.evidence[0]).toEqual({
       source: "legacy",
       artifactVersion: "1.2.3",
@@ -141,6 +196,7 @@ test("T4 • incidentes privados, limites, entrega e expurgo", async () => {
     expect((await listIncidents(db, project))?.[0]).toEqual(retained);
     expect(await incidentDetails(db, project, id)).toEqual({
       ...retained,
+      routes: [],
       evidence: [],
     });
   } finally {
