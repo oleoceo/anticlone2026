@@ -189,12 +189,89 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
     await page
       .getByText(/O incidente foi preservado/)
       .waitFor({ timeout: 4000 });
+    const installPath = "/projects/" + id + "/installations";
+    const post = { requestId: crypto.randomUUID(), name: "Oferta" };
+    expect(
+      (await request.post(url + installPath, { headers, data: post })).status(),
+    ).toBe(403);
+    expect(
+      (await api.inject({ url: installPath, method: "POST", payload: post }))
+        .statusCode,
+    ).toBe(404);
+    expect(
+      (await request.get(url + installPath + "/" + foreign)).status(),
+    ).toBe(404);
+    expect(
+      (
+        await request.post(url + installPath, {
+          headers: auth,
+          data: { requestId: "no" },
+        })
+      ).status(),
+    ).toBe(400);
+    await page.getByText("Nova instalação").click();
+    await page.getByLabel("Nome da instalação").fill("Oferta");
+    const createdInstallation = page.waitForResponse(
+      (r) => r.url() === url + installPath && r.request().method() === "POST",
+    );
+    await page.getByText("Criar instalação").click();
+    const receipt = await createdInstallation;
+    expect(receipt.status()).toBe(201);
+    const saved = await receipt.json();
+    const replay = receipt.request().postDataJSON();
+    const repeated = await request.post(url + installPath, {
+      headers: auth,
+      data: replay,
+    });
+    expect(await repeated.json()).toEqual(saved);
+    expect(
+      (
+        await request.post(url + installPath, {
+          headers: auth,
+          data: { ...replay, name: "outro" },
+        })
+      ).status(),
+    ).toBe(409);
+    const card = page.getByRole("article").filter({ hasText: "Oferta" });
+    const verify = card.getByText("Verificar recebimentos");
+    await verify.click();
+    await card.getByText("Runtime · Sem registro").waitFor({ timeout: 4000 });
+    await db.query(
+      `INSERT INTO observations(installation_id,source,event_id,payload,received_at)
+      VALUES ($1,'legacy',gen_random_uuid(),'{"context":"http","origin":"http://127.0.0.1:4550","artifactVersion":"1.1.0"}','2026-01-02'),
+      ($1,'legacy',gen_random_uuid(),'{"context":"http","origin":"http://127.0.0.1:4500","artifactVersion":"1.0.0"}','2026-01-01')`,
+      [saved.id],
+    );
+    await verify.click();
+    await card.getByText(/Legacy · v1.1.0/).waitFor({ timeout: 4000 });
+    expect(await card.innerText()).toContain("http://127.0.0.1:4550");
+    expect(await card.innerText()).toContain("Runtime 0 · Legacy 2");
+    expect(
+      (
+        await request.get(
+          projects + "/" + legacy + "/installations/" + saved.id,
+        )
+      ).status(),
+    ).toBe(404);
+    await page.reload();
+    await page.getByRole("button", { name: /Projeto T4/ }).click();
+    expect(await card.locator("code").innerText({ timeout: 4000 })).toBe(
+      saved.id,
+    );
     const named = { ...data, name: "a".repeat(80) };
     const first = await request.post(projects, { headers: auth, data: named });
     const second = await request.post(projects, { headers: auth, data: named });
     expect([first.status(), second.status()]).toEqual([201, 201]);
     expect((await first.json()).id).not.toBe((await second.json()).id);
     now += 30 * 60_000;
+    expect(
+      (
+        await request.post(url + installPath, { headers: auth, data: post })
+      ).status(),
+    ).toBe(401);
+    expect(
+      (await request.get(url + installPath + "/" + saved.id)).status(),
+    ).toBe(401);
     for (const path of [
       incidentPath,
       incidentPath + "/" + incident,

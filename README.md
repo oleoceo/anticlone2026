@@ -35,3 +35,8 @@ Cada cadastro recebe um UUID, mesmo se nome e origem coincidirem. Selecione o pr
 Selecione um projeto e use **Ver incidentes** para consultar as 50 ocorrências mais recentes. Cada detalhe traz até 50 evidências ordenadas por recebimento e os totais de todos os vínculos ainda preservados. Após o expurgo das observações, o incidente e o estado do alerta permanecem consultáveis.
 
 **Consultar resumo** conta observações pelo horário de recebimento, novos incidentes pela abertura e alertas iniciais entregues pela confirmação SMTP. Cada métrica usa seu próprio horário. Um alerta entregue hoje pode corresponder a um incidente anterior. Os períodos rápidos usam janelas móveis de 7, 30 ou 90 dias. Datas personalizadas incluem o dia final inteiro em UTC. A seleção de período não altera a lista de incidentes.
+
+### Instalações locais
+Abra **Meus projetos**, selecione um projeto e escolha **Nova instalação**. O nome é opcional. O servidor gera o UUID. O reenvio da mesma solicitação reutiliza o identificador no mesmo projeto e retorna conflito se o nome mudou. Uma nova abertura do formulário inicia outra solicitação. O cadastro exige a mesma origem canônica dos projetos, com porta explícita diferente de 80.
+
+**Verificar recebimentos** consulta o PostgreSQL e atualiza as contagens e a última observação de cada fonte, com horário de recepção UTC. Sem registro significa ausência de observações preservadas. O laboratório inicial continua sendo a única instalação conectada às páginas de demonstração. Novos cadastros não instalam JS nem habilitam ingestão em outras páginas.

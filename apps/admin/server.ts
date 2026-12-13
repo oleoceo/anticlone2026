@@ -1,3 +1,8 @@
+import {
+  createInstallation,
+  InstallationConflictError,
+  verifyInstallation,
+} from "./installations.js";
 import { projectSummary } from "./summary.js";
 import { incidentDetails, listIncidents } from "./incidents.js";
 import type { Pool } from "pg";
@@ -132,6 +137,34 @@ export async function startAdmin(
         return reply.code(400).send({ error: "invalid_range_or_project" });
       return result;
     });
+    privateApi.post<{ Params: { id: string } }>(
+      "/projects/:id/installations",
+      async (req, reply) => {
+        try {
+          const result = await createInstallation(db, req.params.id, req.body);
+          if (!result) return reply.code(404).send();
+          return reply.code(201).send(result);
+        } catch (error) {
+          if (error instanceof InstallationConflictError)
+            return reply.code(409).send({ error: "request_conflict" });
+          if (error instanceof TypeError)
+            return reply.code(400).send({ error: "invalid_installation" });
+          throw error;
+        }
+      },
+    );
+    privateApi.get<{ Params: { id: string; installation: string } }>(
+      "/projects/:id/installations/:installation",
+      async (req, reply) => {
+        const result = await verifyInstallation(
+          db,
+          req.params.id,
+          req.params.installation,
+        );
+        if (!result) return reply.code(404).send();
+        return result;
+      },
+    );
     privateApi.post("/projects", async (req, reply) => {
       try {
         const project = await createProject(db, req.body);

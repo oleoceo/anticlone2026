@@ -30,6 +30,20 @@ BEGIN
  END IF;
 END $$;
 SQL
+docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+INSERT INTO installations VALUES ('20000000-0000-4000-8000-000000000000','10000000-0000-4000-8000-000000000000');
+SQL
+for pass in 1 2; do
+  docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/005.sql
+done
+docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+DO $$
+BEGIN
+ IF NOT EXISTS (SELECT FROM installations WHERE id='20000000-0000-4000-8000-000000000000' AND project_id='10000000-0000-4000-8000-000000000000' AND request_id IS NULL AND name IS NULL) THEN
+   RAISE EXCEPTION 'Instalação M4A perdida';
+ END IF;
+END $$;
+SQL
 port=$(docker port "$id" 5432/tcp | cut -d: -f2)
 export DATABASE_URL="postgresql://postgres:$POSTGRES_PASSWORD@127.0.0.1:$port/postgres"
 npm run integration
