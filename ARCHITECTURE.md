@@ -33,3 +33,6 @@ Apenas o servidor original registra respostas GET 200 das duas rotas sintéticas
 
 ### M4B • Indicadores privados (#142)
 A consulta de visão geral relaciona evidências à ocorrência por projeto e incidente e à observação por instalação, fonte e evento. O mesmo comando SQL calcula aberturas e evidências com seus respectivos relógios. O contrato puro em packages/analytics recebe o total sem vínculo e, quando disponíveis, contagens deduplicadas do mesmo escopo. A API privada v1 fornece somente cobertura indisponível. O painel formata a fração em português. Nenhum identificador adicional é coletado.
+
+### M4B • Classificação de tráfego (#146)
+packages/analytics/traffic.ts avalia um conjunto JSON de sinais sintéticos já normalizados por observação. A entrada nula indica medição ausente. Os sinais aceitos indicam categoria (paid, organic, referral) com plataforma opcional, ou apenas plataforma (platform). O resultado contém categoria, plataforma e motivo. Atribuição não comprova identidade, intenção, sessão ou autorização. O módulo não consome URL, campanha bruta ou identificador de clique. A coleta v1 e a visão geral permanecem inalteradas.

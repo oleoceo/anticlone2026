@@ -55,3 +55,6 @@ O período filtra a hora de recebimento UTC das evidências ainda retidas, inclu
 
 ### #143 • Sessões sintéticas compartilhadas
 Dentro de uma janela previamente filtrada e sem replays, uma sessão vinculada conta uma vez por instalação, origem HTTP local canônica e UUID de sessão autorizado, independentemente da fonte. A instalação identifica um único projeto. A origem é obrigatória para agrupar. Cada evidência sem UUID conta separadamente mesmo se faltar a origem. Não somar sessões com evidências ou entre janelas sobrepostas. O contrato não estabelece autorização, elegibilidade nem duração. Não alimenta a API v1.
+
+### #146 • Atribuição sintética B13
+Sem medição, a categoria fica indisponível. Com medição vazia ou somente uma indicação de plataforma, o grupo “Direto ou desconhecido” recebe o motivo de sinais insuficientes. Sinais de categorias distintas recebem motivo de conflito, sem precedência presumida. Plataforma isolada não prova mídia paga. Plataformas divergentes ficam sem identificação mesmo que haja consenso sobre a categoria. Sinais repetidos não têm peso extra.

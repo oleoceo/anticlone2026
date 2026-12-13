@@ -98,3 +98,5 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] #142 • Distinguir contagens observáveis, ausência de vínculo e taxa calculável na visão geral.
 - [X] #143 • Validar deduplicação de fontes com vínculos sintéticos explícitos e isolamento por instalação e contexto.
 - [  ] Definir autorização, duração e retenção antes de medir sessões. Validar atribuição, elegibilidade, percentuais e políticas antes das ações M4C.
+- [X] #146 • Classificação sintética por categoria e plataforma, incluindo conflitos e medição indisponível.
+- [  ] #147 • Configurar percentuais independentes por categoria em testes do motor.
