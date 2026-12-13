@@ -291,3 +291,9 @@ fieldset p {
   font-size: 14px;
   margin: 6px 0;
 }
+input[type="checkbox"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  vertical-align: middle;
+  accent-color: #94f1d5;
+}

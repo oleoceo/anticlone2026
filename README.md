@@ -77,3 +77,13 @@ Aplique a migração 007 antes de atualizar a aplicação. Os scripts de preview
 ### Encontrar um projeto
 
 Em **Meus projetos**, busque por nome, UUID ou origem. A busca ignora acentos e diferenças entre maiúsculas e minúsculas. O filtro **Cobertura do projeto** usa todas as instalações cadastradas. A cobertura é completa quando cada instalação tem registros das duas fontes, parcial quando existem sinais e falta pelo menos uma fonte, e sem sinais quando nenhuma instalação comunicou nos registros preservados. Projetos sem instalações têm filtro próprio. Ao retornar dos detalhes, a lista consulta o servidor e mantém os filtros. **Limpar filtros** restaura a relação completa.
+
+### Pausa de alertas locais
+
+Em **Editar projeto**, marque **Pausar alertas locais** e salve. Desmarque e salve para reativar. A pausa afeta os alertas automáticos daquele projeto. O teste manual do coletor continua disponível. A ingestão e o registro de incidentes continuam.
+
+- **Fila pausada** indica que o alerta aguardava envio antes da pausa. A fila volta a andar quando os alertas são reativados.
+- **Pausado na abertura** indica que o incidente foi aberto enquanto os alertas estavam pausados. Ele não gera alerta retroativo, mesmo se receber novas evidências.
+- Tentativas reservadas antes da pausa podem terminar. Tentativas sem confirmação continuam sujeitas a reconciliação.
+
+A migração 008 deve preceder a atualização do worker e do painel. Ela mantém os alertas ativos por padrão nos projetos existentes.

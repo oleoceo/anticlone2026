@@ -8,7 +8,7 @@ export type Alert = {
   createdAt: string;
   attemptedAt: string | null;
   sentAt: string | null;
-  delivery: Exclude<Incident["delivery"], "Sem alerta">;
+  delivery: Exclude<Incident["delivery"], "Sem alerta" | "Pausado na abertura">;
 };
 
 const uuid =
@@ -28,7 +28,7 @@ export async function listAlerts(
                 to_char(a.sent_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "sentAt",
                 CASE WHEN a.sent_at IS NOT NULL THEN 'Entregue localmente'
                      WHEN a.attempted_at IS NOT NULL THEN 'Sem confirmação'
-                     ELSE 'Na fila' END AS delivery
+                     WHEN p.alerts_paused THEN 'Fila pausada' ELSE 'Na fila' END AS delivery
          FROM public.incidents i
          JOIN public.outbox a ON a.incident_id=i.id
          WHERE i.project_id=p.id AND a.type='initial'
