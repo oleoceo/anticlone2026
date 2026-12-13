@@ -279,3 +279,8 @@ Contrato #118 • GET privado /projects/:id/installations/:installation/kit sem 
 - Maestro no andar Sessao154, ac/m4b-sessao154. Contrato opcional, Runtime, Legacy, ingestão, migração 023 e testes de navegação.
 - Ingestao75 entregou tests/session-ingestion.test.ts. Frontend revisou a persistência. Dúvidas técnicas seguem ao Maestro.
 - Aceite em PG17 e Chromium com isolamento, abas, navegação, repetição, vencimento e preservação de evidências.
+
+## #153 • Avaliação local das políticas
+
+- Maestro em Politicas153, ac/m4c-politicas153. packages/policies/evaluate.ts e evaluate.test.ts. Dependências #146, #149, #151, #154.
+- Frontend revisa somente leitura. T5 cobre original, escopo, autorização, pausas, prazo, destino, sessão e percentuais independentes. A execução no navegador e a persistência das políticas seguem pendentes.
