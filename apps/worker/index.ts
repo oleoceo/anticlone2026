@@ -1,3 +1,4 @@
+import { initialMessage } from "./message.js";
 import nodemailer from "nodemailer";
 import type { Pool } from "pg";
 
@@ -102,8 +103,15 @@ export async function deliverOne(
   // Commit the claim before SMTP. An unfinished attempt needs reconciliation.
   const {
     rows: [alert],
-  } = await db.query<{ id: string; incident_id: string }>(
-    `UPDATE outbox SET attempted_at = statement_timestamp()
+  } = await db.query<{
+    id: string;
+    incident_id: string;
+    project: string;
+    original_origin: string;
+    hostname: string;
+    observed: Date | null;
+  }>(
+    `WITH claimed AS (UPDATE outbox SET attempted_at = statement_timestamp()
      WHERE id = (
        SELECT id FROM outbox
        WHERE installation_id = $1 AND type = 'initial'
@@ -111,7 +119,14 @@ export async function deliverOne(
        ORDER BY created_at, id
        LIMIT 1 FOR UPDATE SKIP LOCKED
      )
-     RETURNING id, incident_id`,
+     RETURNING id, incident_id)
+     SELECT c.*, p.name AS project, p.original_origin, i.hostname,
+       (SELECT min(CASE WHEN pg_input_is_valid(o.payload->>'observedAt','timestamptz')
+              THEN (o.payload->>'observedAt')::timestamptz END)
+          FROM incident_evidence e JOIN observations o USING(installation_id, source, event_id)
+         WHERE e.incident_id=i.id) AS observed
+     FROM claimed c JOIN incidents i ON i.id=c.incident_id
+     JOIN projects p ON p.id=i.project_id`,
     [installationId],
   );
   if (!alert) return false;
@@ -128,7 +143,18 @@ export async function deliverOne(
     to: "owner@example.test",
     messageId: `<${alert.id}@example.test>`,
     subject: "AntiClone • Cópia confirmada no laboratório",
-    text: `Incidente ${alert.incident_id} no host ${loopback}.`,
+    textEncoding: "base64",
+    text: initialMessage({
+      project: alert.project,
+      originalOrigin: alert.original_origin,
+      hostname: alert.hostname,
+      incidentId: alert.incident_id,
+      observedAt:
+        alert.observed instanceof Date &&
+        Number.isFinite(alert.observed.getTime())
+          ? alert.observed
+          : null,
+    }),
   });
   await db.query(
     "UPDATE outbox SET sent_at = statement_timestamp() WHERE id = $1",
