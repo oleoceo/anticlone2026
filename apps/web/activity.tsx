@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Incident, IncidentDetails } from "../admin/incidents.js";
 
 type ActivityProps = {
+  openCenter: (filters: IncidentFilterValues, query: URLSearchParams) => void;
   pageChange: { id: string; archived: boolean } | null;
   projectId: string;
   busy: boolean;
@@ -23,6 +24,7 @@ function time(value: string | null) {
   return new Date(value).toISOString().replace("T", " ").replace("Z", " UTC");
 }
 export function ProjectActivity({
+  openCenter,
   pageChange,
   projectId,
   busy,
@@ -195,6 +197,13 @@ export function ProjectActivity({
                     ? "Nenhum incidente com estes filtros."
                     : "Nenhum incidente neste projeto."}
               </p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => openCenter(filters, query)}
+              >
+                Abrir na Central
+              </button>
               {incidents.map((i) => (
                 <button
                   key={i.id}
@@ -213,6 +222,7 @@ export function ProjectActivity({
                 >
                   <span>
                     {i.hostname} · {i.closedAt ? "Encerrado" : "Confirmado"}
+                    <code>ID · {i.id}</code>
                     <code>
                       {time(i.openedAt)} · {i.delivery}
                     </code>

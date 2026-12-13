@@ -107,3 +107,6 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 
 #100 • A primeira execução identificou perda da atualização de arquivo no detalhe. A alteração de catálogo agora atualiza as evidências visíveis. Nova execução passou com 181 unitários e 162 testes integrados. O teste de Chromium foi ampliado para cobrir posição independente na Central, falha de avanço e expurgo durante a navegação.
 #100 • 343 testes aprovados após revisão. Três entradas exercitadas em Chromium, pilhas independentes, erro 400 recuperável, expurgo e foco. Mudanças de catálogo anteriores à abertura não sobrescrevem a leitura atual.
+
+#101 • A lista do projeto mostra o ID após o domínio e o estado para preservar o nome acessível do botão. Abrir na Central usa os filtros aplicados e move o foco para o resumo de resultados. A execução inicial expôs regressão no nome acessível e usou o build anterior à correção do foco. Validar novamente com build completo.
+#101 • Validação limpa com 181 unitários e 164 integrados, lint, tipos, build e auditoria. Chromium confirmou foco no resumo nas três etapas da navegação 50 → 1 → 50.

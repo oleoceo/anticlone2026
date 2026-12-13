@@ -1,3 +1,4 @@
+import type { IncidentFilterValues } from "./incident-filters.js";
 import { NotificationHistory } from "./notification-history.js";
 import { PrimaryNav, type Area } from "./primary-nav.js";
 import { IncidentCenter } from "./incident-center.js";
@@ -58,7 +59,11 @@ function Admin() {
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
-  const [center, setCenter] = useState<IncidentPage | null>(null);
+  const [center, setCenter] = useState<{
+    data: IncidentPage;
+    filters?: IncidentFilterValues;
+    project?: string;
+  } | null>(null);
   const [navVersion, setNavVersion] = useState(0);
   const [area, setArea] = useState<Area>("dashboard");
   const returnId = useRef<string | null>(null);
@@ -71,7 +76,14 @@ function Admin() {
       returnId.current = null;
     }
   }, [busy, area, selected]);
-  function navigate(next: Area) {
+  function navigate(
+    next: Area,
+    context?: {
+      project: string;
+      filters: IncidentFilterValues;
+      query: URLSearchParams;
+    },
+  ) {
     if (next === "projects") {
       back();
       return;
@@ -82,12 +94,16 @@ function Admin() {
         throw new SessionExpired("Sessão expirada. Entre novamente.");
       if (next === "incidents") {
         const [data, fresh] = await Promise.all([
-          request("/incidents"),
+          request(context ? "/incidents?" + context.query : "/incidents"),
           request("/projects"),
         ]);
         setProjects(fresh.sort(projectOrder));
         setStale(false);
-        setCenter(data);
+        setCenter({
+          data,
+          filters: context?.filters,
+          project: context?.project,
+        });
       } else {
         if (next === "dashboard") {
           setProjects((await request("/projects")).sort(projectOrder));
@@ -348,7 +364,9 @@ function Admin() {
               {center ? (
                 <IncidentCenter
                   key={navVersion}
-                  initial={center}
+                  initial={center.data}
+                  initialFilters={center.filters}
+                  initialProject={center.project}
                   busy={busy}
                   projects={projects}
                   request={request}
@@ -558,6 +576,15 @@ function Admin() {
                     run={run}
                   />
                   <ProjectActivity
+                    openCenter={(filters, query) => {
+                      const params = new URLSearchParams(query);
+                      params.set("project", selected.id);
+                      navigate("incidents", {
+                        filters,
+                        query: params,
+                        project: selected.id,
+                      });
+                    }}
                     pageChange={pageChange}
                     key={
                       selected.id + selected.archived + selected.alertsPaused
