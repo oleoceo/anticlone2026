@@ -79,6 +79,7 @@ test("T4 • incidentes privados, limites, entrega e expurgo", async () => {
       source: "legacy",
       artifactVersion: "1.2.3",
       origin: "http://127.0.0.1:5050",
+      pagePath: null,
       observedAt,
       receivedAt: "2026-01-01T00:00:51.000Z",
     });

@@ -35,7 +35,10 @@ export async function createApp(
     } catch {
       return reply.code(400).send({ error: "invalid_event" });
     }
-    if (allow && !allow(event, req.headers.origin))
+    if (
+      (event.pagePath && !allow) ||
+      (allow && !allow(event, req.headers.origin))
+    )
       return reply.code(403).send({ error: "outside_lab" });
     const values = [event.installationId, event.source, event.eventId, event];
     try {

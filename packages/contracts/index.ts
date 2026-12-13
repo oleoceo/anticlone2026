@@ -6,6 +6,7 @@ export interface Observation {
   artifactVersion: string;
   context: "http" | "https" | "file" | "srcdoc" | "unknown";
   origin?: string | null;
+  pagePath?: "/" | "/vendas";
   observedAt?: string;
 }
 
@@ -17,6 +18,7 @@ const fields = new Set<string>([
   "artifactVersion",
   "context",
   "origin",
+  "pagePath",
   "observedAt",
 ] satisfies (keyof Observation)[]);
 
@@ -89,6 +91,7 @@ export function parseObservation(input: unknown): Observation {
     artifactVersion,
     context,
     origin,
+    pagePath,
     observedAt,
   } = data;
   if (
@@ -119,6 +122,19 @@ export function parseObservation(input: unknown): Observation {
   if ("origin" in data) {
     if (!isOrigin(origin)) throw new Error("Invalid origin");
     result.origin = origin;
+  }
+  if ("pagePath" in data) {
+    // isOrigin already checks canonical serialization and the port upper bound.
+    if (
+      (pagePath !== "/" && pagePath !== "/vendas") ||
+      context !== "http" ||
+      artifactVersion !== "1.1.0" ||
+      !result.origin ||
+      !/^http:\/\/127\.0\.0\.1:[1-9]\d*$/.test(result.origin)
+    ) {
+      throw new Error("Invalid pagePath");
+    }
+    result.pagePath = pagePath;
   }
   if ("observedAt" in data) {
     if (!isUtc(observedAt)) throw new Error("Invalid observedAt");

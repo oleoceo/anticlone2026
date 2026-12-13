@@ -7,6 +7,7 @@ export function runtime(
   installationId: string,
   endpoint: string,
   allowedOrigins: readonly string[],
+  reportLabPath = false,
 ): void {
   try {
     const origin = location.origin;
@@ -25,13 +26,15 @@ export function runtime(
     )
       return;
 
+    const path = reportLabPath === true ? location.pathname : undefined;
     const observation: Observation = {
       schemaVersion: 1,
       eventId: crypto.randomUUID(),
       installationId,
       source: "runtime",
-      artifactVersion: "1.0.0",
+      artifactVersion: "1.1.0",
       context: "http",
+      ...(path === "/" || path === "/vendas" ? { pagePath: path } : {}),
       origin,
     };
     started.add(installationId);

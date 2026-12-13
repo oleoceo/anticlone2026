@@ -4,6 +4,7 @@ export function bootstrap(
   installationId: string,
   endpoint: string,
   allowedOrigins: readonly string[],
+  reportLabPath = false,
 ): void {
-  runtime(installationId, endpoint, allowedOrigins);
+  runtime(installationId, endpoint, allowedOrigins, reportLabPath);
 }

@@ -33,6 +33,7 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [  ] Exclusão definitiva com confirmação explícita
 - [  ] Diagnóstico de inatividade com evidência suficiente
 - [X] Catálogo manual de páginas originais do laboratório • #43
+- [X] Caminho sintético nas evidências • #45
 - [  ] Descoberta de páginas e atribuição de incidentes
 - [  ] Origens adicionais autorizadas e regras de correspondência
 - [  ] Configuração de endpoints, aliases e distribuição versionada

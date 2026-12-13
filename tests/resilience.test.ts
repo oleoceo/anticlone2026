@@ -80,7 +80,7 @@ test("M3 #7 T2 • falhas de ingestão preservam a página e o checkout, file e 
     const scripts = await Promise.all(
       ["bootstrap", "legacy"].map(async (name) => {
         const code = await readFile(
-          "dist/browser/" + name + "/v1.0.0.js",
+          "dist/browser/" + name + "/v1.1.0.js",
           "base64",
         );
         return `<script type="module">
@@ -113,7 +113,7 @@ test("M3 #7 T2 • falhas de ingestão preservam a página e o checkout, file e 
 
     posts.length = 0;
     // Reutiliza um arquivo local como documento inicial sem gravar fixtures.
-    await page.goto(pathToFileURL("dist/browser/bootstrap/v1.0.0.js").href);
+    await page.goto(pathToFileURL("dist/browser/bootstrap/v1.1.0.js").href);
     await page.setContent(html);
     expect(new URL(page.url()).protocol).toBe("file:");
     await verifyLocal(page.mainFrame());
