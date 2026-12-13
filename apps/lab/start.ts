@@ -4,7 +4,11 @@ import { writeFile, rm } from "node:fs/promises";
 import { Pool } from "pg";
 import { lab } from "./index.js";
 if (!process.env.DATABASE_URL) throw Error("use npm run preview:start");
-const db = new Pool({ connectionString: process.env.DATABASE_URL });
+const db = new Pool({
+  connectionTimeoutMillis: 2000,
+  statement_timeout: 5000,
+  connectionString: process.env.DATABASE_URL,
+});
 db.on("error", () => console.error("Conexão indisponível"));
 const local = await lab(db, true);
 const admin = await startAdmin(
@@ -13,6 +17,7 @@ const admin = await startAdmin(
   4340,
   Date.now,
   local.testNotification,
+  local.id,
 );
 const keyPath = ".local/admin.key";
 await rm(keyPath, { force: true });

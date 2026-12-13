@@ -1,3 +1,8 @@
+import {
+  getDistribution,
+  setDistribution,
+  DistributionConflictError,
+} from "./distribution.js";
 import { installationActivity } from "./inactivity.js";
 import { listAuthorizations } from "./origin-access.js";
 import {
@@ -46,6 +51,7 @@ export async function startAdmin(
   port = 0,
   now = Date.now,
   testNotification?: () => Promise<{ receivedAt: string }>,
+  labInstallation?: string,
 ) {
   const app = Fastify({ bodyLimit: 1024 });
   const sessions = createAdminSessions({ now });
@@ -98,7 +104,12 @@ export async function startAdmin(
   app.get("/report", async (req, reply) => {
     const session = sessions.get(extract(req.headers.cookie));
     if (!session) return reply.code(401).send();
-    return { recipient, csrf: session.csrf, data: await report() };
+    return {
+      labInstallation,
+      recipient,
+      csrf: session.csrf,
+      data: await report(),
+    };
   });
   app.post("/logout", async (req, reply) => {
     const id = extract(req.headers.cookie);
@@ -259,6 +270,30 @@ export async function startAdmin(
         },
       );
     }
+    const route = "/projects/:id/installations/:installation/distribution";
+    type Target = { Params: { id: string; installation: string } };
+    privateApi.get<Target>(route, async (req, reply) => {
+      const { id, installation } = req.params;
+      if (installation !== labInstallation) return reply.code(404).send();
+      return (
+        (await getDistribution(db, id, installation)) ?? reply.code(404).send()
+      );
+    });
+    privateApi.post<Target>(route, async (req, reply) => {
+      const { id, installation } = req.params;
+      if (installation !== labInstallation) return reply.code(404).send();
+      try {
+        return (
+          (await setDistribution(db, id, installation, req.body)) ??
+          reply.code(404).send()
+        );
+      } catch (error) {
+        if (error instanceof TypeError) return reply.code(400).send();
+        if (error instanceof DistributionConflictError)
+          return reply.code(409).send();
+        throw error;
+      }
+    });
     privateApi.get("/projects", () => listProjects(db));
     privateApi.get<{ Params: { id: string } }>(
       "/projects/:id",

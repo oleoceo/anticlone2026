@@ -1,3 +1,4 @@
+import type { Distribution } from "../admin/distribution.js";
 import type { Activity } from "../admin/inactivity.js";
 import { InstallationCoverage } from "./coverage.js";
 import { useState } from "react";
@@ -5,6 +6,7 @@ import type { Installation, Receipt } from "../admin/installations.js";
 import type { ProjectDetails } from "../admin/details.js";
 
 export function Installations({
+  labInstallation,
   project,
   csrf,
   busy,
@@ -13,6 +15,7 @@ export function Installations({
   onCreate,
   onVerify,
 }: {
+  labInstallation?: string;
   project: ProjectDetails;
   csrf: string;
   busy: boolean;
@@ -123,6 +126,16 @@ export function Installations({
           >
             Verificar recebimentos
           </button>
+          {labInstallation === i.id && (
+            <DistributionEditor
+              path={path + "/" + i.id + "/distribution"}
+              archived={project.archived}
+              csrf={csrf}
+              busy={busy}
+              run={run}
+              request={request}
+            />
+          )}
           <ActivityCheck
             path={path + "/" + i.id + "/activity"}
             busy={busy}
@@ -235,5 +248,96 @@ function ActivityCheck({
         </div>
       )}
     </div>
+  );
+}
+
+function DistributionEditor({
+  path,
+  archived,
+  csrf,
+  busy,
+  run,
+  request,
+}: {
+  path: string;
+  archived: boolean;
+  csrf: string;
+  busy: boolean;
+  run: (action: () => Promise<void>) => Promise<void>;
+  request: (path: string, options?: RequestInit) => Promise<unknown>;
+}) {
+  const [draft, setDraft] = useState<Distribution | null>(null);
+  const [saved, setSaved] = useState(false);
+  return (
+    <section aria-label="Distribuição do laboratório">
+      <button
+        disabled={busy}
+        onClick={() =>
+          run(async () => {
+            setSaved(false);
+            setDraft((await request(path)) as Distribution);
+          })
+        }
+      >
+        {draft ? "Recarregar versões" : "Ver versões"}
+      </button>
+      {draft && (
+        <>
+          <p>
+            As duas páginas do laboratório usarão estas versões no próximo
+            carregamento. O alias acompanha a versão atual. A versão 1.0.0 omite
+            o caminho, por isso autorizações por caminho não se aplicam aos
+            eventos dessa fonte.
+          </p>
+          <div className="range">
+            {(["bootstrap", "legacy"] as const).map((part) => (
+              <label key={part}>
+                {part === "bootstrap"
+                  ? "Versão do Bootstrap"
+                  : "Versão do Legacy"}
+                <select
+                  disabled={busy || archived}
+                  value={draft[part]}
+                  onChange={(event) => {
+                    setSaved(false);
+                    setDraft({ ...draft, [part]: event.target.value });
+                  }}
+                >
+                  <option value="alias">Alias atual</option>
+                  <option value="1.1.0">Fixa 1.1.0</option>
+                  <option value="1.0.0">Fixa 1.0.0</option>
+                </select>
+              </label>
+            ))}
+            {!archived && (
+              <button
+                disabled={busy}
+                onClick={() =>
+                  run(async () => {
+                    setSaved(false);
+                    setDraft(
+                      (await request(path, {
+                        method: "POST",
+                        headers: {
+                          "Content-Type": "application/json",
+                          "X-CSRF-Token": csrf,
+                        },
+                        body: JSON.stringify(draft),
+                      })) as Distribution,
+                    );
+                    setSaved(true);
+                  })
+                }
+              >
+                Salvar versões
+              </button>
+            )}
+          </div>
+          {saved && (
+            <p role="status">Versões salvas para os próximos carregamentos.</p>
+          )}
+        </>
+      )}
+    </section>
   );
 }

@@ -20,7 +20,7 @@ for i in {1..60}; do
   if docker exec "$id" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then break; fi
   sleep 1
 done
-for file in db/001.sql db/002.sql db/003.sql db/004.sql db/005.sql db/006.sql db/007.sql db/008.sql db/009.sql db/010.sql db/011.sql db/012.sql db/013.sql db/014.sql db/015.sql db/016.sql; do
+for file in db/001.sql db/002.sql db/003.sql db/004.sql db/005.sql db/006.sql db/007.sql db/008.sql db/009.sql db/010.sql db/011.sql db/012.sql db/013.sql db/014.sql db/015.sql db/016.sql db/017.sql; do
   docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < "$file"
 done
 port=$(docker port "$id" 5432/tcp | cut -d: -f2)

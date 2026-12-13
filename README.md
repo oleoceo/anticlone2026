@@ -145,3 +145,9 @@ Após a migração 016, selecione **Somente /vendas** ou **Somente /** em **Esco
 ### Atividade de uma instalação
 
 Em **Instalações do projeto**, escolha a última hora, 24 horas ou sete dias e selecione **Consultar atividade**. O padrão é 24 horas. O banco compara os últimos recebimentos de Runtime e Legacy ao horário da consulta em UTC, incluindo o instante exato do início da janela. Uma fonte recente basta para indicar comunicação. Se todas as fontes observadas ficaram fora da janela, a instalação aparece como inativa nesse período. Sem registros retidos, o estado é desconhecido. O resultado é uma consulta pontual, independente da cobertura histórica e sem disparo de alertas.
+
+### Escolher versões no laboratório
+
+Depois de aplicar a migração 017, abra a instalação conectada em **Laboratório AntiClone → Ver versões**. Selecione o alias atual ou uma versão fixa para Bootstrap e Legacy. **Salvar versões** afeta os próximos carregamentos do original e da cópia local. Não altera os arquivos publicados. Para desfazer, selecione **Alias atual** nos dois componentes e salve.
+
+A versão 1.0.0 não informa o caminho. As observações dessa versão não recebem autorização específica por rota. Se outra sessão salvar antes, recarregue as versões para consultar a revisão atual. Se o banco não responder em 500 ms durante a abertura da página, o laboratório usa a última configuração lida ou os aliases quando não há uma leitura anterior. O preview usa banco descartável e volta aos padrões ao reiniciar.

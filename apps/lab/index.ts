@@ -1,3 +1,4 @@
+import { getDistribution } from "../admin/distribution.js";
 import { recordServedPage } from "./discovery.js";
 import { localReceipt, sendLocal } from "./smtp.js";
 import { version } from "./endpoints.js";
@@ -37,22 +38,37 @@ export async function lab(db: Pool, fixed = false) {
   const urls: string[] = [];
   const served = new Set<string>();
   let endpoint = "";
+  type Routes = Awaited<ReturnType<typeof getDistribution>>;
+  let lastRoutes: Routes = null;
+  let pending: Promise<Routes> | undefined;
+  function readRoutes() {
+    if (pending) return pending;
+    let timer: ReturnType<typeof setTimeout>;
+    const timeout = new Promise<Routes>((resolve) => {
+      timer = setTimeout(() => resolve(lastRoutes), 500);
+    });
+    pending = Promise.race([getDistribution(db, project, id), timeout])
+      .then((value) => (lastRoutes = value ?? lastRoutes))
+      .catch(() => lastRoutes)
+      .finally(() => {
+        clearTimeout(timer);
+        pending = undefined;
+      });
+    return pending;
+  }
   for (const [i, site] of [originalSite, copySite].entries()) {
     for (const part of ["bootstrap", "legacy"]) {
-      const previous = await readFile("dist/browser/" + part + "/v1.0.0.js");
-      site.get("/assets/" + part + "/v1.0.0.js", async (_, reply) =>
-        reply.type("text/javascript").send(previous),
-      );
-      const code = await readFile(
-        "dist/browser/" + part + "/v" + version + ".js",
-      );
-      for (const asset of [
-        "/" + part + ".js",
-        "/assets/" + part + "/v" + version + ".js",
-      ])
-        site.get(asset, async (_, reply) =>
-          reply.type("text/javascript").send(code),
+      for (const release of new Set(["1.0.0", "1.1.0", version])) {
+        const bytes = await readFile(
+          "dist/browser/" + part + "/v" + release + ".js",
         );
+        const paths = ["/assets/" + part + "/v" + release + ".js"];
+        if (release === version) paths.push("/" + part + ".js");
+        for (const path of paths)
+          site.get(path, async (_, reply) =>
+            reply.type("text/javascript").send(bytes),
+          );
+      }
     }
     if (i === 0) {
       site.addHook("onResponse", async (req, reply) => {
@@ -86,6 +102,14 @@ export async function lab(db: Pool, fixed = false) {
               : mode === "reverse"
                 ? ["legacy", "bootstrap"]
                 : ["bootstrap", "legacy"];
+        const routes = await readRoutes();
+        function asset(component: string) {
+          const value =
+            component === "legacy" ? routes?.legacy : routes?.bootstrap;
+          if (value === "1.0.0" || value === "1.1.0")
+            return "/assets/" + component + "/v" + value + ".js";
+          return "/" + component + ".js";
+        }
         const config = JSON.stringify([id, endpoint, urls, true]);
         return reply.type("text/html")
           .send(`<!doctype html><html lang="pt-BR"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>AntiClone • Laboratório</title>
@@ -96,7 +120,7 @@ export async function lab(db: Pool, fixed = false) {
    <p>Rota sintética · ${path}</p><nav><a href="/vendas">Página de vendas</a><a href="${urls[1 - i]}">Abrir ${i ? "original" : "cópia"}</a><a href="/?mode=legacy">Só Legacy</a><a href="/?mode=runtime">Só Runtime</a></nav>
    ${diagnosticPanel}
    <script>async function refresh(){try{const s=await (await fetch('/stats')).json();document.querySelector('#stats').textContent='Runtime '+s.runtime+' · Legacy '+s.legacy+' · Incidentes '+s.incidents+' · E-mails locais '+s.emails}catch{document.querySelector('#stats').textContent='Dados indisponíveis'}}refresh();setInterval(refresh,2000)</script>
-   ${parts.map((p) => `<script type=module>import {${p}} from '/${p}.js';const args=${config};${p}(...args);${p}(...args)</script>`).join("")}`);
+   ${parts.map((p) => `<script type=module>import {${p}} from '${asset(p)}';const args=${config};${p}(...args);${p}(...args)</script>`).join("")}`);
       });
     site.get("/diagnostic", async () => diagnostic(db, id, urls[i]));
     site.get("/stats", async () => ({
