@@ -1,4 +1,10 @@
-import { createPage, listPages, editPage, PageConflictError } from "./pages.js";
+import {
+  createPage,
+  listPages,
+  editPage,
+  setPageArchived,
+  PageConflictError,
+} from "./pages.js";
 import { setArchived } from "./archive.js";
 import { overview } from "./overview.js";
 import { recipient } from "../lab/smtp.js";
@@ -173,26 +179,32 @@ export async function startAdmin(
         }
       },
     );
-    privateApi.post<{ Params: { id: string; pageId: string } }>(
-      "/projects/:id/pages/:pageId/edit",
-      { bodyLimit: 4096 },
-      async (req, reply) => {
-        try {
-          const result = await editPage(
-            db,
-            req.params.id,
-            req.params.pageId,
-            req.body,
-          );
-          if (!result) return reply.code(404).send();
-          return result;
-        } catch (error) {
-          if (error instanceof TypeError) return reply.code(400).send();
-          if (error instanceof PageConflictError) return reply.code(409).send();
-          throw error;
-        }
-      },
-    );
+    for (const [action, update] of [
+      ["edit", editPage],
+      ["archive", setPageArchived],
+    ] as const) {
+      privateApi.post<{ Params: { id: string; pageId: string } }>(
+        "/projects/:id/pages/:pageId/" + action,
+        { bodyLimit: 4096 },
+        async (req, reply) => {
+          try {
+            const result = await update(
+              db,
+              req.params.id,
+              req.params.pageId,
+              req.body,
+            );
+            if (!result) return reply.code(404).send();
+            return result;
+          } catch (error) {
+            if (error instanceof TypeError) return reply.code(400).send();
+            if (error instanceof PageConflictError)
+              return reply.code(409).send();
+            throw error;
+          }
+        },
+      );
+    }
     privateApi.get("/projects", () => listProjects(db));
     privateApi.get<{ Params: { id: string } }>(
       "/projects/:id",

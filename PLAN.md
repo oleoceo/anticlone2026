@@ -40,7 +40,8 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [  ] Atribuição histórica a páginas
 - [X] Pesquisa e filtros de páginas • #53
 - [X] Edição de nome de página • #55
-- [  ] Pausa e arquivo de páginas
+- [X] Arquivo reversível de páginas • #57
+- [  ] Pausa de políticas por página
 - [  ] Origens adicionais autorizadas e regras de correspondência
 - [  ] Configuração de endpoints, aliases e distribuição versionada
 - [  ] Notificações externas e gestão de credenciais em ambiente autorizado

@@ -123,3 +123,7 @@ Em **Ver páginas**, pesquise pelo caminho, URL original ou UUID, inclusive no a
 Aplique a migração 012 antes de iniciar o painel. Na lista de páginas, selecione **Editar nome**. O nome é opcional, permite até 80 caracteres e participa da pesquisa. Salvar em branco remove o nome. O caminho, o UUID e as datas de descoberta permanecem os mesmos.
 
 Se outra sessão alterar a página, selecione **Atualizar páginas** para comparar o nome atual com o rascunho. **Cancelar edição de nome** conserva a versão do servidor. Para aplicar sua versão, selecione **Manter meu rascunho** e depois **Salvar nome**. Projetos arquivados permanecem disponíveis para consulta.
+
+### Arquivar uma página
+
+A migração 013 habilita **Arquivar página** e **Restaurar página**. As duas ações pedem confirmação. O filtro **Arquivadas** mostra as páginas nesse estado. A lista completa continua incluindo o arquivo. Arquivar suspende a edição da página e a atualização das datas de descoberta, preservando nome, caminho e evidências. A coleta de incidentes continua. Para restaurar uma página de um projeto arquivado, restaure o projeto primeiro.

@@ -3,12 +3,14 @@ import type { Page } from "../admin/pages.js";
 import type { ProjectDetails } from "../admin/details.js";
 
 export function Pages({
+  onArchive,
   project,
   request,
   busy,
   run,
   csrf,
 }: {
+  onArchive: (item: Pick<Page, "id" | "archived">) => void;
   project: ProjectDetails;
   request: (path: string, options?: RequestInit) => Promise<unknown>;
   busy: boolean;
@@ -17,6 +19,7 @@ export function Pages({
 }) {
   const [pages, setPages] = useState<Page[] | null>(null);
   const [saved, setSaved] = useState("");
+  const [confirm, setConfirm] = useState<Page | null>(null);
   const [draft, setDraft] = useState<{
     id: string;
     revision: string;
@@ -27,6 +30,7 @@ export function Pages({
   const [filter, setFilter] = useState("all");
   const query = search.trim().normalize("NFC").toLowerCase();
   const results = pages?.filter((item) => {
+    if (filter === "archived" && !item.archived) return false;
     if (filter === "manual" && item.served) return false;
     if (filter === "served" && !item.served) return false;
     return (
@@ -39,6 +43,7 @@ export function Pages({
   const endpoint = "/projects/" + project.id + "/pages";
   async function load() {
     setPages((await request(endpoint)) as Page[]);
+    setConfirm(null);
   }
   return (
     <section aria-label="Páginas originais" className="activity">
@@ -108,7 +113,8 @@ export function Pages({
             <form
               onSubmit={(event) => {
                 event.preventDefault();
-                if (current.revision !== draft.revision) return;
+                if (current.archived || current.revision !== draft.revision)
+                  return;
                 void run(async () => {
                   const updated = (await request(
                     endpoint + "/" + draft.id + "/edit",
@@ -147,7 +153,9 @@ export function Pages({
                 />
               </label>
               <p>Até 80 caracteres. Deixe em branco para remover o nome.</p>
-              {current.revision !== draft.revision ? (
+              {current.archived ? (
+                <p>Página arquivada. A edição está suspensa.</p>
+              ) : current.revision !== draft.revision ? (
                 <>
                   <p>Nome atual · {current.name ?? "Sem nome"}</p>
                   <button
@@ -179,16 +187,23 @@ export function Pages({
                 type="search"
                 placeholder="Nome, caminho, URL ou UUID"
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  setConfirm(null);
+                  setSearch(event.target.value);
+                }}
               />
             </label>
             <label>
               Filtrar páginas
               <select
                 value={filter}
-                onChange={(event) => setFilter(event.target.value)}
+                onChange={(event) => {
+                  setConfirm(null);
+                  setFilter(event.target.value);
+                }}
               >
                 <option value="all">Todas</option>
+                <option value="archived">Arquivadas</option>
                 <option value="manual">Cadastro manual</option>
                 <option value="served">Resposta do original</option>
               </select>
@@ -197,6 +212,7 @@ export function Pages({
               onClick={() => {
                 setSearch("");
                 setFilter("all");
+                setConfirm(null);
               }}
             >
               Limpar filtros de páginas
@@ -215,7 +231,7 @@ export function Pages({
               {item.name && <h3>{item.name}</h3>}
               <div className="row">
                 <b>{item.path}</b>
-                {!project.archived && !draft && (
+                {!project.archived && !draft && !confirm && !item.archived && (
                   <button
                     disabled={busy}
                     onClick={() => {
@@ -236,6 +252,64 @@ export function Pages({
                 {item.path}
               </code>
               <code>{item.id}</code>
+              {item.archived && <p>Página arquivada</p>}
+              {!project.archived &&
+                !draft &&
+                (confirm?.id === item.id ? (
+                  <div>
+                    <p>
+                      {item.archived
+                        ? "Restaurar esta página no projeto?"
+                        : "Arquivar esta página? O histórico será preservado e a descoberta deixará de atualizar as datas."}
+                    </p>
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        run(async () => {
+                          const result = (await request(
+                            endpoint + "/" + item.id + "/archive",
+                            {
+                              method: "POST",
+                              headers: {
+                                "Content-Type": "application/json",
+                                "X-CSRF-Token": csrf,
+                              },
+                              body: JSON.stringify({
+                                revision: confirm.revision,
+                                archived: !confirm.archived,
+                              }),
+                            },
+                          )) as Pick<Page, "id" | "archived" | "revision">;
+                          setPages(
+                            (old) =>
+                              old?.map((p) =>
+                                p.id === result.id ? { ...p, ...result } : p,
+                              ) ?? null,
+                          );
+                          onArchive(result);
+                          setConfirm(null);
+                        })
+                      }
+                    >
+                      {item.archived
+                        ? "Confirmar restauração da página"
+                        : "Confirmar arquivamento da página"}
+                    </button>
+                    <button disabled={busy} onClick={() => setConfirm(null)}>
+                      Cancelar
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    disabled={busy}
+                    onClick={() => {
+                      setSaved("");
+                      setConfirm(item);
+                    }}
+                  >
+                    {item.archived ? "Restaurar página" : "Arquivar página"}
+                  </button>
+                ))}
               {item.served ? (
                 <div>
                   <p>Servida pelo original</p>

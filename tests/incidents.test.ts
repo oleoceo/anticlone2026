@@ -162,7 +162,11 @@ test("T4 • incidentes privados, limites, entrega e expurgo", async () => {
     const page = await createPage(db, project, { path: "/vendas" });
     expect(page).not.toBeNull();
     const manual = await evidence();
-    expect(manual?.[2].catalogPage).toEqual({ id: page?.id, served: false });
+    expect(manual?.[2].catalogPage).toEqual({
+      id: page?.id,
+      archived: false,
+      served: false,
+    });
     expect(manual?.[0].catalogPage).toBeNull();
     expect(manual?.[1]).toMatchObject({
       origin: null,
@@ -175,8 +179,10 @@ test("T4 • incidentes privados, limites, entrega e expurgo", async () => {
       "UPDATE pages SET first_served_at=now(), last_served_at=now() WHERE id=$1",
       [page?.id],
     );
-    const served = { id: page?.id, served: true };
+    const served = { id: page?.id, archived: false, served: true };
     expect((await evidence())?.[2].catalogPage).toEqual(served);
+    await db.query("UPDATE pages SET archived=true WHERE id=$1", [page?.id]);
+    served.archived = true;
     await db.query("UPDATE projects SET archived=true WHERE id=$1", [project]);
     expect((await evidence())?.[2].catalogPage).toEqual(served);
 

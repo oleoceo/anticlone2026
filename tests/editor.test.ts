@@ -262,6 +262,35 @@ test("T4 • edição privada, rascunho concorrente e parâmetros comerciais", a
     await filter.selectOption("manual");
     expect(await articles.count()).toBe(1);
     await articles.getByText(entry.id).waitFor();
+    const pageArchive = pages + "/" + entry.id + "/archive";
+    expect(
+      (
+        await request.post(pageArchive, {
+          headers: origin,
+          data: { revision: entry.revision, archived: true },
+        })
+      ).status(),
+    ).toBe(403);
+    expect(
+      (await api.inject({ url: new URL(pageArchive).pathname, method: "POST" }))
+        .statusCode,
+    ).toBe(404);
+    await button("Arquivar página").click();
+    await catalog
+      .getByRole("button", { name: "Cancelar", exact: true })
+      .click();
+    await button("Arquivar página").click();
+    await button("Confirmar arquivamento da página").click();
+    await catalog.getByText("Página arquivada", { exact: true }).waitFor();
+    expect(await button("Editar nome").count()).toBe(0);
+    await filter.selectOption("archived");
+    await button("Atualizar páginas").click();
+    await catalog.getByText(entry.id).waitFor();
+    await button("Restaurar página").click();
+    await button("Confirmar restauração da página").click();
+    await catalog.getByText(/Nenhuma página encontrada/).waitFor();
+    await clear.click();
+    await catalog.getByText("Oferta especial", { exact: true }).waitFor();
     const archive = project + "/archive";
     const current = await read();
     const change = { archived: true, revision: current.revision };

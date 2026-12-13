@@ -33,7 +33,8 @@ export async function recordServedPage(
      SELECT id, $3, $4, $4 FROM eligible
      ON CONFLICT (project_id, path) DO UPDATE SET
        first_served_at = LEAST(page.first_served_at, EXCLUDED.first_served_at),
-       last_served_at = GREATEST(page.last_served_at, EXCLUDED.last_served_at)`,
+       last_served_at = GREATEST(page.last_served_at, EXCLUDED.last_served_at)
+     WHERE NOT page.archived`,
     [installationId, origin, path, servedAt],
   );
   return result.rowCount === 1;
