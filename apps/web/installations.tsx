@@ -1,3 +1,4 @@
+import { ProjectActivitySummary } from "./project-activity.js";
 import { EndpointEditor } from "./endpoint-editor.js";
 import type { VersionReport } from "../admin/version-report.js";
 import type {
@@ -46,6 +47,14 @@ export function Installations({
           </button>
         )}
       </div>
+      <ProjectActivitySummary
+        empty={project.installations.length === 0}
+        key={project.id + "-" + project.installations.length}
+        path={path + "/activity"}
+        busy={busy}
+        request={request}
+        run={run}
+      />
       {!project.archived && key && (
         <form
           onSubmit={(event) => {
@@ -102,9 +111,6 @@ export function Installations({
             </button>
           </div>
         </form>
-      )}
-      {project.installations.length === 0 && (
-        <p>Nenhuma instalação vinculada.</p>
       )}
       {project.installations.length > 0 && (
         <p>

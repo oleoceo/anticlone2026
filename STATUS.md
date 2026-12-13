@@ -125,3 +125,8 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 #108 • Revisão independente identificou risco de sobrescrever uma edição concorrente. O editor conserva a revisão do início do rascunho e bloqueia o salvamento após mudança externa. A recarga da página verifica também o estado do projeto.
 #108 • scripts/check.sh aprovado com 350 testes locais. Chromium validou cancelamento por Enter, foco, revisão concorrente, rascunho preservado, filtros e novo consentimento nos dois fluxos.
 #108 • CI 49143619455 falhou ao pressionar Enter durante recarga do rascunho. O teste espera o formulário fechar e o botão ser habilitado antes do segundo ciclo de confirmação.
+
+#108 integrada pelo PR #109 em 6a78cab. Após a correção da espera do editor, 350 testes locais, CI do PR 49143894584 e CI da main 49144195528 aprovados. Preview validado. #110 em análise, independente da decisão sobre retenção.
+
+#110 • Resumo por projeto em Instalações com janelas de 1, 24 e 168 horas. Consulta GET privada em /projects/:id/installations/activity?hours=24. Leitura também em projetos arquivados. O painel invalida o resultado ao alterar a janela ou cadastrar instalação. Os horários são os últimos recebimentos retidos por fonte.
+#110 • Revisão independente sem bloqueios. scripts/check.sh aprovado com 181 testes unitários e 171 em tests/, incluindo PG17, expurgo, limites de microssegundos e Chromium em 360 px.

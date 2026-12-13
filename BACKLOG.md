@@ -147,3 +147,9 @@ Cada ID é branch ac/<id> e unidade de rastreio em issue, PR, commit, teste e re
 - [X] Ingestao75 • ac/m4-ingestao75 • tests/page-archive-conflict.test.ts. Página, revisão vencida, estado preservado e nova decisão.
 - [X] Painel75 • ac/m4-painel75 • apps/web/archive-control.tsx. Desarmar confirmação de projeto, foco e cancelamento.
 - [X] Maestro • ac/m4a-conflict108 • integrar recarga do projeto e página, testar e publicar após validação.
+
+### #110 • B5 e B9.5 • Inatividade por projeto
+- [X] Painel75 • ac/m4-painel75 • project-activity.tsx, diagnóstico acessível em UTC.
+- [X] Frontend • ac/m4-painel-ux • project-activity-flow.test.ts, sessão e teclado em 360 px.
+- [X] Ingestao75 • ac/m4-ingestao75 • project-activity.test.ts, isolamento e expurgo no PG17.
+- [X] Maestro • ac/m4a-inactivity110 • consulta, rota privada e integração. Classificar todas as instalações incluindo as sem histórico.

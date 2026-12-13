@@ -17,7 +17,7 @@ import {
   setDistribution,
   DistributionConflictError,
 } from "./distribution.js";
-import { installationActivity } from "./inactivity.js";
+import { installationActivity, projectActivity } from "./inactivity.js";
 import { listAuthorizations } from "./origin-access.js";
 import {
   listAuthorizedPaths,
@@ -447,12 +447,14 @@ export async function startAdmin(
         }
       },
     );
-    privateApi.get<{
-      Params: { id: string; installation: string };
-      Querystring: Record<string, unknown>;
-    }>(
+    for (const route of [
+      "/projects/:id/installations/activity",
       "/projects/:id/installations/:installation/activity",
-      async (req, reply) => {
+    ]) {
+      privateApi.get<{
+        Params: { id: string; installation?: string };
+        Querystring: Record<string, unknown>;
+      }>(route, async (req, reply) => {
         const { hours } = req.query;
         if (
           Object.keys(req.query).length !== 1 ||
@@ -460,15 +462,18 @@ export async function startAdmin(
           !["1", "24", "168"].includes(hours)
         )
           return reply.code(400).send();
-        const activity = await installationActivity(
-          db,
-          req.params.id,
-          req.params.installation,
-          Number(hours),
-        );
+        const activity =
+          req.params.installation === undefined
+            ? await projectActivity(db, req.params.id, Number(hours))
+            : await installationActivity(
+                db,
+                req.params.id,
+                req.params.installation,
+                Number(hours),
+              );
         return activity ?? reply.code(404).send();
-      },
-    );
+      });
+    }
     privateApi.get<{ Params: { id: string; installation: string } }>(
       "/projects/:id/installations/:installation",
       async (req, reply) => {

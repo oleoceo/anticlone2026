@@ -35,6 +35,7 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Dependências de exclusão e histórico • #106
 - [  ] Exclusão definitiva com confirmação explícita
 - [X] Diagnóstico de inatividade por janela de observação • #65
+- [X] Resumo da inatividade por projeto • #110
 - [X] Catálogo manual de páginas originais do laboratório • #43
 - [X] Caminho sintético nas evidências • #45
 - [X] Descoberta de páginas no original • #46
