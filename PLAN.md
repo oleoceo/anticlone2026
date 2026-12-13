@@ -104,3 +104,6 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [  ] Validar autorização, elegibilidade e pausas antes de aplicar políticas.
 - [X] #149 • Persistir configurações com controle de revisão e disponibilizar edição no painel privado.
 - [X] #151 • Seleção determinística e estável por escopo sintético, categoria e ação. Sem avaliar política nem executar ações.
+
+- [X] #154 • Validar sessão de 24 horas entre páginas e abas no laboratório.
+- [ ] #153 • Avaliação das políticas de página e CTA no laboratório.

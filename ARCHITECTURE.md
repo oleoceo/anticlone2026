@@ -47,3 +47,9 @@ A migração 022 armazena oito valores smallint em projects. Cada grupo de quatr
 
 ### M4B • Seleção percentual estável (#151)
 O módulo packages/analytics/traffic-selection.ts gera decisão determinística sem persistência usando os identificadores sintéticos fornecidos explicitamente, mais ação e categoria. Sua saída se limita a seleção da amostra. Não avaliar política ou redirecionar. A unidade é installation + origin + authorized session e os escopos de projeto, ação e categoria. O bucket permanece estável quando a configuração muda. Assim, ampliar a porcentagem acrescenta buckets em vez de reordenar a amostra.
+
+## #154 • Sessão de medição no laboratório
+
+Runtime e Legacy 1.1 compartilham um UUID v4 por instalação em localStorage da origem. Web Locks serializa a criação. Sem Web Locks, abas abertas simultaneamente podem divergir na primeira observação. Sem armazenamento compartilhado, o vínculo dura apenas na página. O navegador substitui o registro vencido no próximo uso. Fechar todas as abas impede limpeza física enquanto o código não roda.
+
+O cliente grava atividade no máximo uma vez por minuto e comunica atividade ao servidor em intervalos mínimos de 15 minutos. O prazo no servidor parte da última comunicação recebida e pode divergir do prazo no navegador. A API usa SHA-256 sobre projeto, instalação, origem e UUID para localizar um vínculo ativo. Cada vínculo recebe uma chave aleatória de 256 bits para as observações. Reapresentar o UUID após o expurgo gera outra chave. A limpeza roda na inicialização, na ingestão e a cada cinco minutos. Preserva as evidências e remove a associação vencida. O campo sessionId é opcional e sai do payload antes da persistência.

@@ -1,4 +1,5 @@
 import type { Observation } from "../contracts/index.js";
+import { getOrCreateSessionId } from "./session.js";
 
 const started = new Set<string>();
 const labOrigin = /^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/;
@@ -27,26 +28,38 @@ export function runtime(
       return;
 
     const path = reportLabPath === true ? location.pathname : undefined;
-    const observation: Observation = {
-      schemaVersion: 1,
-      eventId: crypto.randomUUID(),
-      installationId,
-      source: "runtime",
-      artifactVersion: "1.1.0",
-      context: "http",
-      ...(path === "/" || path === "/vendas" ? { pagePath: path } : {}),
-      origin,
-    };
     started.add(installationId);
-    void fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(observation),
-      credentials: "omit",
-      referrerPolicy: "no-referrer",
-      redirect: "error",
-      signal: AbortSignal.timeout(3000),
-    }).catch(() => undefined);
+    void (async () => {
+      try {
+        const sessionId = await getOrCreateSessionId(
+          installationId,
+          Date.now(),
+          new URL("/v1/sessions/heartbeat", endpoint).toString(),
+        );
+        const observation: Observation = {
+          schemaVersion: 1,
+          eventId: crypto.randomUUID(),
+          installationId,
+          source: "runtime",
+          artifactVersion: "1.1.0",
+          context: "http",
+          ...(path === "/" || path === "/vendas" ? { pagePath: path } : {}),
+          origin,
+          ...(sessionId ? { sessionId } : {}),
+        };
+        await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(observation),
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+          redirect: "error",
+          signal: AbortSignal.timeout(3000),
+        });
+      } catch {
+        // Measurement failure never blocks the page.
+      }
+    })();
   } catch {
     // A página deve continuar funcionando mesmo sem as APIs do navegador.
   }

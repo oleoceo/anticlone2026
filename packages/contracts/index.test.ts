@@ -22,6 +22,11 @@ describe("parseObservation", () => {
     (origin) => {
       const input = { ...base, origin };
       expect(parseObservation(input)).toStrictEqual(input);
+      for (const id of [base.eventId, base.installationId]) {
+        expect(() =>
+          parseObservation({ ...input, sessionId: id.toUpperCase() }),
+        ).toThrow();
+      }
     },
   );
 
@@ -42,6 +47,25 @@ describe("parseObservation", () => {
   it("accepts UTC without fractional seconds", () => {
     const input = { ...base, observedAt: "2026-01-01T00:00:00Z" };
     expect(parseObservation(input)).toStrictEqual(input);
+  });
+
+  it("accepts a temporary session UUID only with an HTTP origin", () => {
+    const input = {
+      ...base,
+      context: "http",
+      origin: "https://clone.example",
+      sessionId: "01900000-0000-4000-8000-000000000001",
+    };
+    expect(parseObservation(input)).toStrictEqual(input);
+    expect(() =>
+      parseObservation({
+        ...input,
+        sessionId: "01900000-0000-3000-8000-000000000001",
+      }),
+    ).toThrow(Error);
+    expect(() =>
+      parseObservation({ ...input, context: "file", origin: null }),
+    ).toThrow(Error);
   });
 
   it.each(Object.keys(base))("requires %s", (key) => {
