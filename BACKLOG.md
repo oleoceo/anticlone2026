@@ -273,3 +273,9 @@ Contrato #118 • GET privado /projects/:id/installations/:installation/kit sem 
 - Ingestao75 ac/m4-ingestao75 • packages/analytics/traffic-selection.test.ts. Repetição entre fontes, isolamento dos escopos, monotonicidade, bordas, ausência e indisponibilidade.
 - Frontend ac/m4-painel-ux • revisão somente leitura da saída e privacidade.
 - A saída de seleção não comprova elegibilidade, autorização ou mitigação. Sem navegação ou aplicação real.
+
+## #154 • M4B T5 • Sessões locais
+
+- Maestro no andar Sessao154, ac/m4b-sessao154. Contrato opcional, Runtime, Legacy, ingestão, migração 023 e testes de navegação.
+- Ingestao75 entregou tests/session-ingestion.test.ts. Frontend revisou a persistência. Dúvidas técnicas seguem ao Maestro.
+- Aceite em PG17 e Chromium com isolamento, abas, navegação, repetição, vencimento e preservação de evidências.

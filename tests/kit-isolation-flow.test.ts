@@ -51,6 +51,12 @@ async function executeBlock(tab: Page, block: string) {
           '\n;window.dispatchEvent(new Event("kit-finished"));';
         document.body.append(script);
       });
+      // Os módulos aguardam o lock da sessão antes de iniciar o fetch.
+      const registry = Reflect.get(
+        window,
+        Symbol.for("anticlone.session.v1"),
+      ) as { pending: Map<string, Promise<unknown>> } | undefined;
+      if (registry) await Promise.all(registry.pending.values());
       await Promise.allSettled(pending);
     } finally {
       window.fetch = original;

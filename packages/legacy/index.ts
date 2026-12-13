@@ -1,3 +1,5 @@
+import { getOrCreateSessionId } from "../runtime/session.js";
+
 const ARTIFACT_VERSION = "1.1.0";
 const OBSERVATIONS_PATH = "/v1/observations";
 const REQUEST_TIMEOUT_MS = 3000;
@@ -119,18 +121,6 @@ export function legacy(
 
     const path =
       reportLabPath === true ? globalThis.location?.pathname : undefined;
-    const body = JSON.stringify({
-      schemaVersion: 1,
-      eventId,
-      installationId,
-      source: "legacy",
-      artifactVersion: ARTIFACT_VERSION,
-      context: "http",
-      ...(path === "/" || path === "/vendas" ? { pagePath: path } : {}),
-      origin: currentOrigin,
-      observedAt: new Date().toISOString(),
-    });
-
     sent.add(dedupeKey);
 
     const controller =
@@ -145,18 +135,35 @@ export function legacy(
       }, REQUEST_TIMEOUT_MS);
     }
 
-    void globalThis
-      .fetch(targetEndpoint, {
-        method: "POST",
-        mode: "cors",
-        credentials: "omit",
-        cache: "no-store",
-        redirect: "error",
-        referrerPolicy: "no-referrer",
-        headers: { "Content-Type": "application/json" },
-        body,
-        ...(controller ? { signal: controller.signal } : {}),
-      })
+    void getOrCreateSessionId(
+      installationId,
+      Date.now(),
+      new URL("/v1/sessions/heartbeat", targetEndpoint).toString(),
+    )
+      .then((sessionId) =>
+        globalThis.fetch(targetEndpoint, {
+          method: "POST",
+          mode: "cors",
+          credentials: "omit",
+          cache: "no-store",
+          redirect: "error",
+          referrerPolicy: "no-referrer",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            schemaVersion: 1,
+            eventId,
+            installationId,
+            source: "legacy",
+            artifactVersion: ARTIFACT_VERSION,
+            context: "http",
+            ...(path === "/" || path === "/vendas" ? { pagePath: path } : {}),
+            origin: currentOrigin,
+            observedAt: new Date().toISOString(),
+            ...(sessionId ? { sessionId } : {}),
+          }),
+          ...(controller ? { signal: controller.signal } : {}),
+        }),
+      )
       .catch(() => undefined)
       .finally(() => {
         clearTimer(timer);

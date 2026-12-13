@@ -1,4 +1,9 @@
 import cors from "@fastify/cors";
+import type { PoolClient } from "pg";
+import {
+  cleanupExpiredSessionLinks,
+  refreshSessionLink,
+} from "./session-links.js";
 import Fastify from "fastify";
 import rateLimit from "@fastify/rate-limit";
 import type { Pool } from "pg";
@@ -11,14 +16,69 @@ export async function createApp(
     event: ReturnType<typeof parseObservation>,
     origin?: string,
   ) => boolean,
+  heartbeatInstallation?: string,
 ) {
   const app = Fastify({ forceCloseConnections: true, bodyLimit: 4096 });
+  let expiryTimer: ReturnType<typeof setInterval> | undefined;
+  app.addHook("onReady", async () => {
+    await cleanupExpiredSessionLinks(db);
+    expiryTimer = setInterval(
+      () => {
+        void cleanupExpiredSessionLinks(db).catch(() => undefined);
+      },
+      5 * 60 * 1000,
+    );
+    expiryTimer.unref();
+  });
+  app.addHook("onClose", async () => {
+    if (expiryTimer) clearInterval(expiryTimer);
+  });
   await app.register(cors, {
     origin: origins,
     methods: ["POST"],
     allowedHeaders: ["Content-Type"],
   });
   await app.register(rateLimit, { max: 120, timeWindow: "1 minute" });
+  app.post("/v1/sessions/heartbeat", { bodyLimit: 512 }, async (req, reply) => {
+    const body = req.body;
+    if (
+      !body ||
+      typeof body !== "object" ||
+      Array.isArray(body) ||
+      Object.getPrototypeOf(body) !== Object.prototype ||
+      Reflect.ownKeys(body).length !== 2
+    ) {
+      return reply.code(400).send({ error: "invalid_session" });
+    }
+    const descriptors = Object.getOwnPropertyDescriptors(body);
+    const installationId = descriptors.installationId?.value;
+    const sessionId = descriptors.sessionId?.value;
+    const origin = req.headers.origin;
+    if (
+      !descriptors.installationId?.enumerable ||
+      !("value" in descriptors.installationId) ||
+      !descriptors.sessionId?.enumerable ||
+      !("value" in descriptors.sessionId) ||
+      typeof origin !== "string" ||
+      !origins.includes(origin) ||
+      !heartbeatInstallation ||
+      installationId !== heartbeatInstallation
+    ) {
+      return reply.code(400).send({ error: "invalid_session" });
+    }
+    try {
+      const sessionHash = await refreshSessionLink(
+        db,
+        installationId,
+        origin,
+        sessionId,
+      );
+      if (!sessionHash) return reply.code(404).send({ error: "unavailable" });
+      return reply.code(204).send();
+    } catch {
+      return reply.code(503).send({ error: "unavailable" });
+    }
+  });
   app.get("/live", async () => ({ live: true }));
   app.get("/ready", async (_, reply) => {
     try {
@@ -40,29 +100,64 @@ export async function createApp(
       (allow && !allow(event, req.headers.origin))
     )
       return reply.code(403).send({ error: "outside_lab" });
-    const values = [event.installationId, event.source, event.eventId, event];
+    if (event.sessionId && req.headers.origin !== event.origin)
+      return reply.code(403).send({ error: "outside_lab" });
+
+    let client: PoolClient | undefined;
     try {
-      const insert = await db.query(
-        `INSERT INTO observations(installation_id,source,event_id,payload)
-         VALUES ($1,$2,$3,$4)
+      client = await db.connect();
+      await client.query("BEGIN");
+      if (!event.sessionId) await cleanupExpiredSessionLinks(client);
+
+      let sessionHash: string | null = null;
+      if (event.sessionId && event.origin) {
+        sessionHash = await refreshSessionLink(
+          client,
+          event.installationId,
+          event.origin,
+          event.sessionId,
+        );
+        if (!sessionHash) {
+          await client.query("ROLLBACK");
+          return reply.code(400).send({ error: "invalid_event" });
+        }
+      }
+
+      const storedEvent = { ...event };
+      delete storedEvent.sessionId;
+      const values = [
+        event.installationId,
+        event.source,
+        event.eventId,
+        storedEvent,
+        sessionHash,
+      ];
+      const insert = await client.query(
+        `INSERT INTO public.observations(installation_id,source,event_id,payload,session_hash)
+         VALUES ($1,$2,$3,$4,$5)
          ON CONFLICT (installation_id,source,event_id) DO NOTHING`,
         values,
       );
-      // A fresh snapshot sees the winner even after a concurrent insert.
       if (!insert.rowCount) {
-        const match = await db.query(
-          `SELECT 1 FROM observations WHERE installation_id=$1 AND source=$2
-           AND event_id=$3 AND payload=$4::jsonb`,
+        const match = await client.query(
+          `SELECT 1 FROM public.observations WHERE installation_id=$1 AND source=$2
+           AND event_id=$3 AND payload=$4::jsonb AND session_hash IS NOT DISTINCT FROM $5`,
           values,
         );
-        if (!match.rowCount)
+        if (!match.rowCount) {
+          await client.query("ROLLBACK");
           return reply.code(409).send({ error: "event_conflict" });
+        }
       }
+      await client.query("COMMIT");
       return reply.code(202).send({ accepted: true });
     } catch (error) {
+      if (client) await client.query("ROLLBACK").catch(() => undefined);
       if ((error as { code?: string }).code === "23503")
         return reply.code(400).send({ error: "invalid_event" });
       return reply.code(503).send({ error: "unavailable" });
+    } finally {
+      client?.release();
     }
   });
   return app;

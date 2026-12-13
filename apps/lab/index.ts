@@ -190,6 +190,7 @@ export async function lab(db: Pool, fixed = false) {
       !!origin &&
       origin === event.origin &&
       served.has(origin + (event.pagePath ?? "")),
+    id,
   );
   await api.ready();
   const secondary = createServer(api.routing);

@@ -1,0 +1,82 @@
+import type { Pool, PoolClient } from "pg";
+import { createHash, randomBytes } from "node:crypto";
+
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export async function cleanupExpiredSessionLinks(
+  db: Pool | PoolClient,
+): Promise<void> {
+  await db.query(`
+    WITH expired AS (
+      DELETE FROM public.active_session_links
+      WHERE expires_at <= statement_timestamp()
+      RETURNING installation_id, session_hash
+    )
+    UPDATE public.observations AS o
+    SET session_hash = NULL
+    FROM expired AS e
+    WHERE o.installation_id = e.installation_id
+      AND o.session_hash = e.session_hash
+  `);
+}
+
+export async function refreshSessionLink(
+  db: Pool | PoolClient,
+  installationId: unknown,
+  origin: unknown,
+  sessionId: unknown,
+): Promise<string | null> {
+  if (
+    typeof installationId !== "string" ||
+    !UUID.test(installationId) ||
+    typeof sessionId !== "string" ||
+    !UUID.test(sessionId) ||
+    typeof origin !== "string"
+  )
+    return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    return null;
+  }
+  if (
+    parsed.origin !== origin ||
+    !["http:", "https:"].includes(parsed.protocol)
+  )
+    return null;
+  await cleanupExpiredSessionLinks(db);
+  const {
+    rows: [installation],
+  } = await db.query<{ project_id: string }>(
+    "SELECT project_id FROM public.installations WHERE id=$1",
+    [installationId],
+  );
+  if (!installation) return null;
+  const lookupHash = createHash("sha256")
+    .update(
+      JSON.stringify([
+        installation.project_id,
+        installationId.toLowerCase(),
+        origin,
+        sessionId.toLowerCase(),
+      ]),
+    )
+    .digest("hex");
+  const result = await db.query<{ session_hash: string }>(
+    `INSERT INTO public.active_session_links
+       (project_id,installation_id,origin,lookup_hash,session_hash,expires_at)
+     VALUES ($1,$2,$3,$4,$5,statement_timestamp()+interval '24 hours')
+     ON CONFLICT (project_id,installation_id,origin,lookup_hash)
+     DO UPDATE SET expires_at=statement_timestamp()+interval '24 hours' RETURNING session_hash`,
+    [
+      installation.project_id,
+      installationId,
+      origin,
+      lookupHash,
+      randomBytes(32).toString("hex"),
+    ],
+  );
+  return result.rows[0].session_hash;
+}

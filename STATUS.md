@@ -182,7 +182,7 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 ## M4A • Verificação após PR #131
 - [X] #130 integrada em 99c7aff. Após o timeout inicial, os 376 testes locais passaram. CI do PR 49154520993 e pós-merge 49154814463 aprovadas. Preview validado em 360, 860 e 1440 px. Em 520 × 296, Enter em Atualizar visão geral transferiu o foco para overview-status.
 - [X] Preparação T5 • Conferência de B5, B13 e B14 com o contrato v1. A categoria de tráfego direto ou desconhecido descreve atribuição insuficiente. Sem vínculo de sessão confiável, a contagem de sessões permanece desconhecida. Não usar o total de eventos como substituto.
-- [  ] M4B • Definir duração, renovação, escopo entre abas e páginas, cortes de período e autorização de identificadores efêmeros antes de ampliar o contrato.
+- [  ] M4B • Definir cortes de período para métricas de sessões. Duração e escopo registrados em #154.
 - [X] #106 • Proprietário definiu retenção zero após exclusão definitiva.
 - [  ] #135 • Implementar e validar a exclusão integral com confirmação explícita. Arquivamento e restauração seguem disponíveis. Nenhuma exclusão executada.
 
@@ -216,4 +216,6 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] #149 • Matriz privada por projeto, migração 022 reaplicada e editor acessível. scripts/check.sh passou com 308 testes unitários e 212 de integração. Chromium em 360 px confirmou persistência, conflito sem reenvio e recuperação do foco. Não há ativação de ações.
 - [  ] M4B • Estabilidade da seleção percentual, elegibilidade, pausas e autorização de medição. M4C depende do motor e de destinos de laboratório autorizados.
 - [X] #151 • Seleção percentual estável por escopo sintético. SHA-256 com bucket uniforme de 0 a 99; ajuste de percentual preserva os casos já incluídos. Revisão independente sem bloqueios. scripts/check.sh passou com 316 testes unitários e 212 de integração, PostgreSQL 17, Chromium, lint, tipos, build e auditoria. Nenhuma ação é executada.
-- [  ] #152 • Avaliador das políticas de página e CTA no laboratório. Definir a relação com classificação, seleção, elegibilidade e pausas antes da execução.
+- [  ] #153 • Avaliador das políticas de página e CTA no laboratório. Definir a relação com classificação, seleção, elegibilidade e pausas antes da execução.
+
+- [X] #154 • Sessões locais entre páginas e abas por 24 horas de inatividade. scripts/check.sh passou com 319 testes unitários, 214 de integração, PG17, Chromium, migração repetida, lint, tipos, build e auditoria. Limites de sincronização e armazenamento registrados em ARCHITECTURE.md.

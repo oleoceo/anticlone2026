@@ -8,6 +8,7 @@ export interface Observation {
   origin?: string | null;
   pagePath?: "/" | "/vendas";
   observedAt?: string;
+  sessionId?: string;
 }
 
 const fields = new Set<string>([
@@ -20,6 +21,7 @@ const fields = new Set<string>([
   "origin",
   "pagePath",
   "observedAt",
+  "sessionId",
 ] satisfies (keyof Observation)[]);
 
 const uuid =
@@ -100,6 +102,7 @@ export function parseObservation(input: unknown): Observation {
     origin,
     pagePath,
     observedAt,
+    sessionId,
   } = data;
   if (
     schemaVersion !== 1 ||
@@ -146,6 +149,22 @@ export function parseObservation(input: unknown): Observation {
   if ("observedAt" in data) {
     if (!isUtc(observedAt)) throw new Error("Invalid observedAt");
     result.observedAt = observedAt;
+  }
+  if ("sessionId" in data) {
+    if (
+      typeof sessionId !== "string" ||
+      sessionId.toLowerCase() === eventId.toLowerCase() ||
+      sessionId.toLowerCase() === installationId.toLowerCase() ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        sessionId,
+      ) ||
+      (context !== "http" && context !== "https") ||
+      typeof origin !== "string" ||
+      origin === ""
+    ) {
+      throw new Error("Invalid sessionId");
+    }
+    result.sessionId = sessionId.toLowerCase();
   }
   return result;
 }

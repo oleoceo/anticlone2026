@@ -67,3 +67,7 @@ A matriz inicial é toda zero, inclusive nos projetos existentes. Guardamos os o
 
 ### #151 • Seleção percentual estável
 Para testes determinísticos, calcular um bucket uniforme de 0–99 por hash de projeto, instalação, origem, sessão autorizada, ação e categoria. A porcentagem inclui buckets abaixo do limiar. Alterar o percentual preserva a posição do mesmo escopo e produz inclusão monotônica. Percentuais diferentes para página e conversão não compartilham amostra. Ausência de medição ou vínculo não produz seleção. Esta saída não demonstra elegibilidade, autorização nem mitigação e não aciona políticas.
+
+## #154 • Duração da sessão local
+
+O proprietário escolheu compartilhamento entre páginas e prazo de 24 horas. Adotamos 24 horas de inatividade por instalação e origem, inclusive entre abas do mesmo navegador. A sessão do painel privado continua independente. O UUID não identifica uma pessoa nem comprova autorização. A medição fica limitada às páginas locais controladas.
