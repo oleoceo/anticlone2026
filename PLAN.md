@@ -56,6 +56,7 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Status, domínio e abertura UTC antes do limite de 50 por projeto • #82
 - [X] Primeiro e último recebimento das evidências retidas • #84
 - [X] Central privada de incidentes entre projetos • #86
+- [X] Linha do tempo privada do incidente • #88
 - [  ] Relevância e sessões de incidentes após métricas do motor
 - [  ] Filtro de origem de tráfego após atribuição em M4B
 - [  ] Distribuição e configuração de endpoints externos autorizados

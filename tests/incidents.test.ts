@@ -207,6 +207,11 @@ test("T4 • incidentes privados, limites, entrega e expurgo", async () => {
     expect((await listIncidents(db, project))?.[0]).toEqual(retained);
     expect(await incidentDetails(db, project, id)).toEqual({
       ...retained,
+      timeline: expect.arrayContaining(
+        ["opened", "queued", "attempted", "sent"].map((kind) =>
+          expect.objectContaining({ kind }),
+        ),
+      ),
       routes: [],
       evidence: [],
     });

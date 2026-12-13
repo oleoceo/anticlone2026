@@ -1,4 +1,4 @@
-# M4A • Central privada de incidentes
+# M4A • Linha do tempo do incidente
 Referências locais preservadas em docs/Briefing anticlone.md e legacy/ (LEGACY-INTEGRACAO.md, script-referencia-legacy.md e V2anticlone-monitor.zip). Revisão estática integral confirmada pelo Arquiteto Maestri, incluindo 17 arquivos do ZIP. Sem execução histórica. Parecer incorporado em ARCHITECTURE. D3 definido. D4 exige visibilidade no detalhe, coleta e retenção pendentes. D5 aprovado para original e cópia controlada, com autorização de laboratório independente da lista de originais.
 WSL2, Node 24.24.0, Docker 29.8.0, Compose 5.5.1, Git 2.53 e gh 2.46 autenticado. Environment.md indisponível no caminho indicado. Repositório privado oleoceo/anticlone2026. MCP Hermes não localizado nesta sessão.
 M1 #1 integrado no PR #2 (644717e). CI 49052873072 validou lint, tipos, build, auditoria npm, 50 testes unitários, SQL repetível em banco vazio, concorrência e Chromium entre origens. Sem esquema anterior para upgrade. Revisão independente de API e banco pelo agente Contratos. Testes compilados excluídos da descoberta após falha na primeira CI.
@@ -73,3 +73,10 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 #86 B15.1–3 • Central privada e GET /incidents, inclusive projetos arquivados. Lista paginada por horário e UUID, filtros antes do limite e detalhe compartilhado com a tela de projeto. A revisão identificou a necessidade de recarregar projetos, limpar a seleção e restabelecer o foco. Relevância, sessões e métricas comerciais permanecem pendentes.
 
 #86 • scripts/check.sh aprovado após revisão, com 181 unitários e 134 em tests/. T4 cobre cursor de microssegundos, 54 registros em duas páginas sem duplicação, filtros, estado arquivado, limpeza, foco, 400, 401 e 404 cruzado.
+
+#86 integrada pelo PR #87 em ad78823, CI do PR aprovada. Preview validou central em três larguras, detalhe e restauração de foco. #88 atribuída aos três andares para linha do tempo privada.
+
+#86 • CI da main aprovada em 49136387510.
+#88 B15.5 • Consulta única de detalhes para lista do projeto e central. API calcula a cronologia, interface usa o mesmo contrato e não reordena os marcos. Revisão independente aplicada para rótulos, precisão e restauração de foco no projeto.
+
+#88 • scripts/check.sh aprovado novamente com 181 unitários e 136 em tests/. T4 cobriu expurgo, alerta extra, entrega parcial, UTC, textos dos marcos, empates e retorno por teclado nas duas telas.

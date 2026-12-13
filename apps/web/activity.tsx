@@ -1,3 +1,4 @@
+import { IncidentTimeline } from "./incident-timeline.js";
 import { IncidentReceipts } from "./incident-receipts.js";
 import {
   IncidentFilters,
@@ -5,7 +6,7 @@ import {
 } from "./incident-filters.js";
 import type { Alert } from "../admin/alerts.js";
 import type { Summary } from "../admin/summary.js";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Incident, IncidentDetails } from "../admin/incidents.js";
 
 type ActivityProps = {
@@ -27,7 +28,13 @@ export function ProjectActivity({
   request,
 }: ActivityProps) {
   const [incidents, setIncidents] = useState<Incident[] | null>(null);
+  const focusTarget = useRef<string | null>(null);
   const [detail, setDetail] = useState<IncidentDetails | null>(null);
+  useEffect(() => {
+    if (!focusTarget.current || busy) return;
+    document.getElementById(focusTarget.current)?.focus();
+    focusTarget.current = null;
+  }, [busy, detail]);
   useEffect(() => {
     if (pageChange)
       setDetail(
@@ -181,7 +188,10 @@ export function ProjectActivity({
           <IncidentView
             busy={busy}
             detail={detail}
-            back={() => setDetail(null)}
+            back={() => {
+              focusTarget.current = "project-incident-" + detail.id;
+              setDetail(null);
+            }}
           />
         ) : (
           !dirty &&
@@ -199,12 +209,15 @@ export function ProjectActivity({
                   key={i.id}
                   disabled={busy}
                   className="project"
+                  id={"project-incident-" + i.id}
                   onClick={() =>
-                    run(async () =>
-                      setDetail(
-                        (await request(path + "/" + i.id)) as IncidentDetails,
-                      ),
-                    )
+                    run(async () => {
+                      const data = (await request(
+                        path + "/" + i.id,
+                      )) as IncidentDetails;
+                      focusTarget.current = "back-to-incidents";
+                      setDetail(data);
+                    })
                   }
                 >
                   <span>
@@ -299,6 +312,7 @@ export function IncidentView({
         firstReceivedAt={detail.firstReceivedAt}
         lastReceivedAt={detail.lastReceivedAt}
       />
+      <IncidentTimeline events={detail.timeline} />
       {detail.routes.length > 0 && (
         <section aria-label="Caminhos do incidente">
           <h3>Caminhos do incidente</h3>
