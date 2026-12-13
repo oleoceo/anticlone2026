@@ -30,6 +30,7 @@ test("T2 T4 • versões independentes nas páginas controladas", async () => {
       local.id +
       "/distribution";
     expect((await page.request.get(base)).status()).toBe(401);
+    expect((await page.request.get(base + "/report")).status()).toBe(401);
     await page.goto(admin.url);
     await page.getByLabel("Chave local").fill(admin.key);
     await page.getByText("Entrar").click();
@@ -97,6 +98,11 @@ test("T2 T4 • versões independentes nas páginas controladas", async () => {
           { source: "runtime", version: "1.1.0", path: "/vendas" },
         ]);
     }
+    const compare = () => click("Comparar versões recebidas");
+    await legacy.selectOption("alias");
+    await compare();
+    await page.getByText("Legacy · Coincide", { exact: true }).waitFor();
+    expect(await legacy.inputValue()).toBe("alias");
     const lock = await db.connect();
     try {
       await lock.query("BEGIN");
@@ -112,7 +118,21 @@ test("T2 T4 • versões independentes nas páginas controladas", async () => {
     await legacy.selectOption("alias");
     await click("Salvar versões");
     await page.getByText(/Versões salvas/).waitFor();
+    await compare();
+    await page
+      .getByText("Legacy · Versão diferente", { exact: true })
+      .waitFor();
     await tab.reload({ timeout: 5000 });
+    await expect
+      .poll(
+        async () =>
+          (await (await page.request.get(base + "/report")).json()).legacy
+            .state,
+        { timeout: 5000 },
+      )
+      .toBe("match");
+    await compare();
+    await page.getByText("Legacy · Coincide", { exact: true }).waitFor();
     expect(urls.sort()).toEqual([
       local.urls[1] + "/bootstrap.js",
       local.urls[1] + "/legacy.js",

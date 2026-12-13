@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseObservation, type Observation } from "./index.js";
+import { displayVersion, parseObservation, type Observation } from "./index.js";
 
 const base = {
   schemaVersion: 1,
@@ -191,4 +191,18 @@ describe("parseObservation pagePath", () => {
   ])("rejects path %j", (pagePath) => {
     expect(() => parseObservation({ ...valid, pagePath })).toThrow(Error);
   });
+});
+
+it("omite metadados e pré-lançamentos dos relatórios sem alterar a ingestão", () => {
+  expect(displayVersion("1.1.0")).toBe("1.1.0");
+  for (const artifactVersion of [
+    "1.0.0+privado",
+    "1.0.0-rc.1",
+    "1." + "8".repeat(32) + ".0",
+  ]) {
+    expect(parseObservation({ ...base, artifactVersion }).artifactVersion).toBe(
+      artifactVersion,
+    );
+    expect(displayVersion(artifactVersion)).toBeNull();
+  }
 });

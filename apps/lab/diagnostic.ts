@@ -1,3 +1,4 @@
+import { displayVersion } from "../../packages/contracts/index.js";
 import type { Pool } from "pg";
 
 // Compare only the fields allowed in v1. Never send raw payloads to the page.
@@ -30,6 +31,7 @@ export async function diagnostic(
    AND (a.installation_id=ins.id OR e.installation_id IS NOT NULL) GROUP BY i.id,a.id,p.id ORDER BY i.opened_at DESC LIMIT 10`,
     [installation],
   );
+  for (const entry of sources) entry.version = displayVersion(entry.version);
   return { sources, incidents };
 }
 
@@ -61,7 +63,7 @@ async function diagnose(){
    const data=await response.json()
    sources.replaceChildren(...['Runtime','Legacy'].map(name=>{
      const s=data.sources.find(row=>row.source===name.toLowerCase())
-     return s ? fields(name+' · v'+s.version+' · '+s.total+' registros',
+     return s ? fields(name+' · '+(s.version?'v'+s.version:'Versão ausente')+' · '+s.total+' registros',
        'Recebido em '+utc(s.received_at),
        s.observed_at?'Observado em '+utc(s.observed_at):'Horário do navegador ausente')
        :fields(name+' · Sem registro nesta origem')

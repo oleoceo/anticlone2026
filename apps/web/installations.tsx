@@ -1,3 +1,4 @@
+import type { VersionReport } from "../admin/version-report.js";
 import type { Distribution } from "../admin/distribution.js";
 import type { Activity } from "../admin/inactivity.js";
 import { InstallationCoverage } from "./coverage.js";
@@ -266,6 +267,7 @@ function DistributionEditor({
   run: (action: () => Promise<void>) => Promise<void>;
   request: (path: string, options?: RequestInit) => Promise<unknown>;
 }) {
+  const [report, setReport] = useState<VersionReport | null>(null);
   const [draft, setDraft] = useState<Distribution | null>(null);
   const [saved, setSaved] = useState(false);
   return (
@@ -275,6 +277,7 @@ function DistributionEditor({
         onClick={() =>
           run(async () => {
             setSaved(false);
+            setReport(null);
             setDraft((await request(path)) as Distribution);
           })
         }
@@ -300,6 +303,7 @@ function DistributionEditor({
                   value={draft[part]}
                   onChange={(event) => {
                     setSaved(false);
+                    setReport(null);
                     setDraft({ ...draft, [part]: event.target.value });
                   }}
                 >
@@ -315,6 +319,7 @@ function DistributionEditor({
                 onClick={() =>
                   run(async () => {
                     setSaved(false);
+                    setReport(null);
                     setDraft(
                       (await request(path, {
                         method: "POST",
@@ -335,6 +340,60 @@ function DistributionEditor({
           </div>
           {saved && (
             <p role="status">Versões salvas para os próximos carregamentos.</p>
+          )}
+          <button
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                setReport(null);
+                setReport((await request(path + "/report")) as VersionReport);
+              })
+            }
+          >
+            Comparar versões recebidas
+          </button>
+          {report && (
+            <div aria-live="polite">
+              <h3>Configuração salva e último recebimento</h3>
+              <p>
+                A comparação usa a configuração salva. Uma diferença pode
+                indicar que a página ainda não foi recarregada ou que uma aba
+                antiga continua aberta.
+              </p>
+              {report.revision !== draft.revision && (
+                <p role="alert">
+                  Outra sessão alterou as versões. Recarregar substitui o
+                  rascunho atual.
+                </p>
+              )}
+              {(["runtime", "legacy"] as const).map((source) => {
+                const row = report[source];
+                return (
+                  <div key={source}>
+                    <strong>
+                      {source === "runtime" ? "Runtime" : "Legacy"} ·{" "}
+                      {
+                        {
+                          match: "Coincide",
+                          different: "Versão diferente",
+                          unknown: "Sem versão disponível",
+                        }[row.state]
+                      }
+                    </strong>
+                    <p>
+                      Esperada · {row.expected} · Recebida ·{" "}
+                      {row.received ?? "—"}
+                    </p>
+                    {row.receivedAt && (
+                      <p>
+                        Recebimento ·{" "}
+                        {row.receivedAt.replace("T", " ").replace("Z", " UTC")}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           )}
         </>
       )}

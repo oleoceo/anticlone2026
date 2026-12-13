@@ -1,3 +1,4 @@
+import { displayVersion } from "../../packages/contracts/index.js";
 import type { Pool } from "pg";
 
 export type Installation = {
@@ -114,6 +115,7 @@ export async function verifyInstallation(
   const receipts = result.rows[0]?.receipts;
   if (!receipts) return null;
   for (const entry of receipts) {
+    entry.version = displayVersion(entry.version);
     const url = entry.origin && URL.parse(entry.origin);
     if (
       !url ||
