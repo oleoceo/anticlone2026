@@ -1,3 +1,4 @@
+import { EndpointPanel } from "./endpoints.js";
 import { Installations } from "./installations.js";
 import { ProjectActivity } from "./activity.js";
 import { useEffect, useState, type FormEvent } from "react";
@@ -190,6 +191,16 @@ function Admin() {
               <>
                 <h1>Diagnóstico da cópia</h1>
                 <p>Dados sintéticos do laboratório inicial</p>
+                <EndpointPanel
+                  busy={busy}
+                  run={run}
+                  inspect={() =>
+                    request("/lab/endpoints", {
+                      method: "POST",
+                      headers: { "X-CSRF-Token": report.csrf },
+                    })
+                  }
+                />
                 {report.data.sources.map((s) => (
                   <article key={s.source}>
                     {s.source} · v{s.version} · {s.total} registros

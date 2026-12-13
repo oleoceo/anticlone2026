@@ -1,3 +1,4 @@
+import { inspectEndpoints } from "../lab/endpoints.js";
 import {
   createInstallation,
   InstallationConflictError,
@@ -94,6 +95,15 @@ export async function startAdmin(
       )
         return reply.code(403).send();
     });
+    privateApi.post(
+      "/lab/endpoints",
+      { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } },
+      async (req, reply) => {
+        if (req.body !== undefined || Object.keys(req.query as object).length)
+          return reply.code(400).send();
+        return inspectEndpoints();
+      },
+    );
     privateApi.get("/projects", () => listProjects(db));
     privateApi.get<{ Params: { id: string } }>(
       "/projects/:id",

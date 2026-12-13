@@ -1,3 +1,4 @@
+import { version } from "./endpoints.js";
 import { diagnostic, diagnosticPanel } from "./diagnostic.js";
 import Fastify from "fastify";
 import { readFile } from "node:fs/promises";
@@ -31,10 +32,12 @@ export async function lab(db: Pool, fixed = false) {
   let endpoint = "";
   for (const [i, site] of [originalSite, copySite].entries()) {
     for (const part of ["bootstrap", "legacy"]) {
-      const code = await readFile("dist/browser/" + part + "/v1.0.0.js");
+      const code = await readFile(
+        "dist/browser/" + part + "/v" + version + ".js",
+      );
       for (const asset of [
         "/" + part + ".js",
-        "/assets/" + part + "/v1.0.0.js",
+        "/assets/" + part + "/v" + version + ".js",
       ])
         site.get(asset, async (_, reply) =>
           reply.type("text/javascript").send(code),
