@@ -32,8 +32,10 @@ function parseStatus(input: string): IncidentFilterValues["status"] {
 export function IncidentFilters({
   value,
   onChange,
+  onReset,
   disabled,
 }: {
+  onReset?: () => void;
   value: IncidentFilterValues;
   onChange: (next: IncidentFilterValues) => void;
   disabled: boolean;
@@ -129,6 +131,7 @@ export function IncidentFilters({
           disabled={disabled}
           onClick={() => {
             if (!disabled) {
+              onReset?.();
               onChange({ status: "all", domain: "", from: "", to: "" });
             }
           }}

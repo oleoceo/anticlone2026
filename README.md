@@ -160,3 +160,5 @@ Os relatórios exibem apenas versões numéricas válidas com até 32 caracteres
 No laboratório, abra **Ver versões → Ver histórico de versões** em uma instalação conectada para consultar as últimas 25 mudanças efetivas em UTC. O registro começa na migração 018, sem reconstruir alterações anteriores.
 
 Na instalação conectada ao laboratório, abra **Ver endpoints da instalação**. Escolha o modo compartilhado ou individual, selecione Padrão ou Alternativo e salve. Recarregue as páginas para aplicar. Os dois destinos usam o mesmo backend local em portas diferentes. Se houver edição concorrente, copie o rascunho antes de clicar em **Recarregar endpoints**, que substitui os campos pelos valores salvos.
+
+Em **Central de incidentes**, selecione um projeto ou consulte todos, inclusive os arquivados. Combine domínio exato, estado e datas de abertura em UTC. Use **Aplicar filtros** para atualizar a lista e **Lista de incidentes** para voltar do detalhe sem perder a página.

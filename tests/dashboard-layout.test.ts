@@ -81,6 +81,7 @@ test("T4 • login e visão geral por teclado sem rolagem horizontal", async () 
       await overview.locator(".metrics").waitFor();
       await tabTo(page, button("Sair"));
       await tabTo(page, button("Meus projetos"));
+      await tabTo(page, button("Central de incidentes"));
       await tabTo(page, button("Diagnóstico da cópia"));
       await tabTo(page, button("+ Novo projeto"));
       await tabTo(page, overview.getByLabel("Projeto do resumo"));

@@ -1,3 +1,5 @@
+import { IncidentCenter } from "./incident-center.js";
+import type { IncidentPage } from "../admin/incident-center.js";
 import { Origins } from "./origins.js";
 import { Pages } from "./pages.js";
 import { ArchiveControl } from "./archive-control.js";
@@ -53,6 +55,7 @@ function Admin() {
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
+  const [center, setCenter] = useState<IncidentPage | null>(null);
   const [diagnosis, setDiagnosis] = useState(false);
 
   function clear() {
@@ -64,6 +67,7 @@ function Admin() {
     setCoverage("all");
     setStale(false);
     setCreating(false);
+    setCenter(null);
     setDiagnosis(false);
   }
   async function request(path: string, options?: RequestInit) {
@@ -234,6 +238,7 @@ function Admin() {
       } finally {
         setSelected(null);
         setCreating(false);
+        setCenter(null);
         setDiagnosis(false);
       }
     });
@@ -279,22 +284,58 @@ function Admin() {
         ) : (
           <>
             <nav>
-              <button disabled={busy} aria-pressed={!diagnosis} onClick={back}>
+              <button
+                disabled={busy}
+                aria-pressed={!diagnosis && !center}
+                onClick={back}
+              >
                 Meus projetos
+              </button>
+              <button
+                disabled={busy}
+                aria-pressed={!!center}
+                onClick={() => {
+                  if (center) return;
+                  void run(async () => {
+                    const [data, fresh] = await Promise.all([
+                      request("/incidents"),
+                      request("/projects"),
+                    ]);
+                    setProjects(fresh.sort(projectOrder));
+                    setStale(false);
+                    setDiagnosis(false);
+                    setSelected(null);
+                    setCreating(false);
+                    setCenter(data);
+                  });
+                }}
+              >
+                Central de incidentes
               </button>
               <button
                 disabled={busy}
                 aria-pressed={diagnosis}
                 onClick={() =>
                   run(async () => {
-                    if (await load()) setDiagnosis(true);
+                    if (await load()) {
+                      setCenter(null);
+                      setDiagnosis(true);
+                    }
                   })
                 }
               >
                 Diagnóstico da cópia
               </button>
             </nav>
-            {diagnosis ? (
+            {center ? (
+              <IncidentCenter
+                initial={center}
+                busy={busy}
+                projects={projects}
+                request={request}
+                run={run}
+              />
+            ) : diagnosis ? (
               <>
                 <h1>Diagnóstico da cópia</h1>
                 <p>Dados sintéticos do laboratório inicial</p>
