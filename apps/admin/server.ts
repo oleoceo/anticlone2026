@@ -1,3 +1,5 @@
+import { projectSummary } from "./summary.js";
+import { incidentDetails, listIncidents } from "./incidents.js";
 import type { Pool } from "pg";
 import { readFile } from "node:fs/promises";
 import { createProject, listProjects } from "./projects.js";
@@ -12,9 +14,10 @@ export async function startAdmin(
   db: Pool,
   report: () => Promise<unknown>,
   port = 0,
+  now = Date.now,
 ) {
   const app = Fastify({ bodyLimit: 1024 });
-  const sessions = createAdminSessions();
+  const sessions = createAdminSessions({ now });
   const key = randomBytes(32).toString("base64url");
   const cookie = "__Host-anticlone";
   const attributes = "; Path=/; HttpOnly; Secure; SameSite=Strict";
@@ -95,6 +98,40 @@ export async function startAdmin(
         return details;
       },
     );
+    privateApi.get<{ Params: { id: string } }>(
+      "/projects/:id/incidents",
+      async (req, reply) => {
+        const result = await listIncidents(db, req.params.id);
+        if (!result) return reply.code(404).send();
+        return result;
+      },
+    );
+    privateApi.get<{ Params: { id: string; incident: string } }>(
+      "/projects/:id/incidents/:incident",
+      async (req, reply) => {
+        const result = await incidentDetails(
+          db,
+          req.params.id,
+          req.params.incident,
+        );
+        if (!result) return reply.code(404).send();
+        return result;
+      },
+    );
+    privateApi.get<{
+      Params: { id: string };
+      Querystring: { from: string; to: string };
+    }>("/projects/:id/summary", async (req, reply) => {
+      const result = await projectSummary(
+        db,
+        req.params.id,
+        req.query.from,
+        req.query.to,
+      );
+      if (!result)
+        return reply.code(400).send({ error: "invalid_range_or_project" });
+      return result;
+    });
     privateApi.post("/projects", async (req, reply) => {
       try {
         const project = await createProject(db, req.body);

@@ -136,3 +136,54 @@ label {
 b {
   font-size: 24px;
 }
+.activity {
+  margin: 24px 0;
+  padding: 18px 0;
+  border-block: 1px solid #354966;
+}
+.activity h2 {
+  margin: 0;
+}
+.activity article {
+  font-size: 15px;
+}
+.activity small {
+  font-size: 13px;
+  letter-spacing: 0.3px;
+}
+.range {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  flex-wrap: wrap;
+  padding: 0;
+  background: none;
+  border: none;
+}
+.range input,
+.range select {
+  display: block;
+  max-width: 100%;
+  margin: 5px 0 0;
+  background: #10192b;
+  color-scheme: dark;
+  color: inherit;
+  font: inherit;
+  padding: 10px;
+  border: 1px solid #637994;
+  border-radius: 9px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 8px;
+}
+.metrics div {
+  background: #1a2940;
+  border-radius: 12px;
+  padding: 14px;
+}
+.metrics strong {
+  display: block;
+  color: #6ee7c3;
+}

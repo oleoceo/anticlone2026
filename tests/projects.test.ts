@@ -7,10 +7,16 @@ import { createApp } from "../apps/public/app.js";
 test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", async () => {
   if (!process.env.DATABASE_URL) throw Error("use bash scripts/check.sh");
   const db = new Pool({ connectionString: process.env.DATABASE_URL });
-  const { app, key, url } = await startAdmin(db, async () => ({
-    sources: [],
-    incidents: [],
-  }));
+  let now = Date.now();
+  const { app, key, url } = await startAdmin(
+    db,
+    async () => ({
+      sources: [],
+      incidents: [],
+    }),
+    0,
+    () => now,
+  );
   const api = await createApp(db);
   const browser = await chromium.launch();
   try {
@@ -29,7 +35,11 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
       legacy,
       "http://127.0.0.1:5001",
     ]);
-    for (const path of ["/projects", "/projects/" + legacy]) {
+    for (const path of [
+      "/projects",
+      "/projects/" + legacy,
+      "/projects/" + legacy + "/summary",
+    ]) {
       expect((await api.inject(path)).statusCode).toBe(404);
       expect((await request.get(url + path)).status()).toBe(401);
     }
@@ -121,12 +131,76 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
     });
     for (const unknown of ["bad-id", crypto.randomUUID()])
       expect((await request.get(projects + "/" + unknown)).status()).toBe(404);
+    await page.getByText("Consultar resumo").click();
+    await page.locator(".metrics").waitFor({ timeout: 4000 });
+    expect(await page.locator(".metrics strong").allTextContents()).toEqual([
+      "0",
+      "1",
+      "0",
+      "0",
+    ]);
+    await page.getByLabel("Período do resumo").selectOption("custom");
+    await page.getByLabel("Início").fill("2000-01-01");
+    await page.getByLabel("Fim inclusivo").fill("2000-01-01");
+    await page.getByText("Consultar resumo").click();
+    await page.locator(".metrics").waitFor({ timeout: 4000 });
+    expect(await page.locator(".metrics strong").allTextContents()).toEqual([
+      "0",
+      "0",
+      "0",
+      "0",
+    ]);
+    const incident = crypto.randomUUID();
+    const incidentPath = "/projects/" + id + "/incidents";
+    await page.getByRole("button", { name: "Ver incidentes" }).press("Enter");
+    await page
+      .getByText("Nenhum incidente neste projeto.")
+      .waitFor({ timeout: 4000 });
+    await db.query(
+      "INSERT INTO incidents(id,project_id,hostname) VALUES($1,$2,'127.0.0.1')",
+      [incident, id],
+    );
+    await db.query(
+      "INSERT INTO incident_evidence SELECT $1,$2,installation_id,source,event_id FROM observations WHERE installation_id=$3",
+      [id, incident, own],
+    );
+    expect(
+      (
+        await request.get(projects + "/" + legacy + "/incidents/" + incident)
+      ).status(),
+    ).toBe(404);
+    expect((await api.inject(incidentPath)).statusCode).toBe(404);
+    await page.getByRole("button", { name: "Atualizar incidentes" }).click();
+    await page.getByRole("button", { name: /127.0.0.1 · Confirmado/ }).click();
+    await page.getByText("Origem indisponível").waitFor({ timeout: 4000 });
+    expect(
+      await page
+        .getByRole("region", { name: "Incidentes do projeto" })
+        .innerText(),
+    ).toContain(incident);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await db.query("DELETE FROM observations WHERE installation_id=$1", [own]);
+    await page.getByRole("button", { name: "Atualizar incidentes" }).click();
+    await page.getByRole("button", { name: /127.0.0.1 · Confirmado/ }).click();
+    await page
+      .getByText(/O incidente foi preservado/)
+      .waitFor({ timeout: 4000 });
     const named = { ...data, name: "a".repeat(80) };
     const first = await request.post(projects, { headers: auth, data: named });
     const second = await request.post(projects, { headers: auth, data: named });
     expect([first.status(), second.status()]).toEqual([201, 201]);
     expect((await first.json()).id).not.toBe((await second.json()).id);
-    await page.context().clearCookies();
+    now += 30 * 60_000;
+    for (const path of [
+      incidentPath,
+      incidentPath + "/" + incident,
+      "/projects/" + id + "/summary",
+    ])
+      expect((await request.get(url + path)).status()).toBe(401);
     await page.getByRole("button", { name: "Diagnóstico da cópia" }).click();
     await page.getByLabel("Chave local").fill(key);
     await page.getByRole("button", { name: "Entrar" }).click();

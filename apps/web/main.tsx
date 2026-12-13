@@ -1,3 +1,4 @@
+import { ProjectActivity } from "./activity.js";
 import { useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import type { Project } from "../admin/projects.js";
@@ -233,11 +234,20 @@ function Admin() {
               </form>
             ) : selected ? (
               <>
-                <button onClick={back}>← Voltar</button>
+                <button disabled={busy} onClick={back}>
+                  ← Voltar
+                </button>
                 <h1>{selected.name}</h1>
                 <p>{selected.originalOrigin}</p>
                 <small>ID DO PROJETO</small>
                 <code>{selected.id}</code>
+                <ProjectActivity
+                  key={selected.id}
+                  projectId={selected.id}
+                  busy={busy}
+                  run={run}
+                  request={request}
+                />
                 <h2>Instalações</h2>
                 {selected.installations.length === 0 && (
                   <p>Nenhuma instalação vinculada.</p>
