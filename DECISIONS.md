@@ -35,3 +35,6 @@ M4A #110 • O resumo classifica cada instalação usando a consulta do diagnós
 
 ### #112 • Histórico dos destinos do laboratório
 O modo e os destinos usam revisão independente das versões dos scripts. A gravação da nova revisão e do histórico ocorre na mesma transação. Repetições idênticas preservam a revisão e conflitos não geram registros. Sem reconstrução de estados anteriores à migração 021. A consulta privada limita a resposta às últimas 25 mudanças da instalação do laboratório e preserva leitura após arquivamento. A FK acompanha o ciclo da instalação. Exclusão definitiva continua pendente na #106.
+
+### #114 • Saúde da fila
+Uma consulta privada sem filtros agrega tarefas e alertas iniciais no mesmo instante. O mínimo elegível exclui alertas sem instalação, pausados, arquivados ou já tentados. Recibos aguardando reconciliação seguem o predicado do worker. Rejeições são acumuladas sobre dados retidos. A leitura não dispara reconciliação, envio ou diagnóstico de indisponibilidade.

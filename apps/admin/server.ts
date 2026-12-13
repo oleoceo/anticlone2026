@@ -1,3 +1,4 @@
+import { getQueueHealth } from "./queue-health.js";
 import {
   validNotificationQuery,
   listNotifications,
@@ -176,6 +177,13 @@ export async function startAdmin(
         if (req.body !== undefined || Object.keys(req.query as object).length)
           return reply.code(400).send();
         return inspectEndpoints();
+      },
+    );
+    privateApi.get<{ Querystring: Record<string, unknown> }>(
+      "/lab/queue-health",
+      async (req, reply) => {
+        if (Object.keys(req.query).length) return reply.code(400).send();
+        return getQueueHealth(db);
       },
     );
     privateApi.get<{ Querystring: Record<string, unknown> }>(

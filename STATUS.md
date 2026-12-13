@@ -136,3 +136,8 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 #112 • API, migração e editor integrados no andar. Lint, tipos, build, 181 unitários e 9 regressões com PG17 e Chromium aprovados. Aguardando T4 específicos do histórico antes da validação completa.
 #112 • Painel75 aprovou a revisão independente do backend sem bloqueios. Conferiu atomicidade, isolamento, reaplicação da migração e contrato do editor. Pendentes os T4 específicos e a execução integral de scripts/check.sh.
 #112 • T4 integrados. Quatro testes PG17 e um fluxo Chromium com verificação de modo e omissão do destino inalterado. Validação completa iniciada em scripts/check.sh.
+
+#112 integrada em 322f9d2 pelo PR #113. scripts/check.sh aprovou 181 unitários e 176 testes com PG17 e Chromium. CI do PR 49147516703 aprovada. Histórico no preview validado em 360, 860 e 1440 px.
+#114 em desenvolvimento no andar Fila114. Diagnóstico privado sob demanda, sem reenvio ou mutação.
+#112 • CI da main 49147812921 aprovada.
+#114 • Consulta e T4 integrados. Primeira execução com 181 unitários e 179 testes em tests/ aprovada. Revisão independente aplicada para registros sem instalação, recibos, rejeições acumuladas e tarefas futuras. Revalidação integral em andamento.

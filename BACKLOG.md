@@ -159,3 +159,9 @@ Cada ID é branch ac/<id> e unidade de rastreio em issue, PR, commit, teste e re
 - Painel75 ac/m4-painel75 • endpoint-editor.tsx com base na main 4a8bd02, consulta sob demanda e horários UTC.
 - Frontend ac/m4-painel-ux • tests/endpoint-history-flow.test.ts, T4 privado e Chromium 360 px.
 - Ingestao75 ac/m4-ingestao75 • tests/endpoint-history.test.ts, T4 PG17, concorrência, isolamento e rollback.
+
+### #114 • B16.5 e B17.4 • Diagnóstico global da fila local
+- Maestro ac/m4a-fila114 • apps/admin/queue-health.ts e server.ts, main.tsx. GET /lab/queue-health privado sem parâmetros. getQueueHealth(db: Pool) retorna Promise<QueueHealth> com checkedAt ISO UTC, horários UTC ou null oldestQueuedAt, lastAttemptAt, lastAcceptedAt, oldestPendingJobAt (available_at), contagens pendingReconciliation, unfinishedAttempts, temporaryRejected, permanentRejected, pendingJobsReady, expiredLeases, quarantinedJobs. Snapshot único, somente initial para alertas.
+- Painel75 ac/m4-painel75 • apps/web/queue-health.tsx, QueueHealthPanel({busy,request,run}) sob demanda, região Saúde da fila local, botões Consultar saúde da fila / Atualizar saúde da fila, time UTC, sem inferir entrega.
+- Frontend ac/m4-painel-ux • tests/queue-health-flow.test.ts T4 HTTP 401/400/200, teclado, Configurações, 360 px.
+- Ingestao75 ac/m4-ingestao75 • tests/queue-health.test.ts T4 PG17, elegibilidade, reconciliação, horários e jobs, isolar via baseline ou transação.

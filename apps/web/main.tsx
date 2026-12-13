@@ -1,3 +1,4 @@
+import { QueueHealthPanel } from "./queue-health.js";
 import { Storage } from "./storage.js";
 import type { IncidentFilterValues } from "./incident-filters.js";
 import { NotificationHistory } from "./notification-history.js";
@@ -457,6 +458,7 @@ function Admin() {
                       })
                     }
                   />
+                  <QueueHealthPanel busy={busy} request={request} run={run} />
                   <NotificationHistory
                     projects={projects}
                     busy={busy}
