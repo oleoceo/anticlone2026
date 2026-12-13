@@ -161,3 +161,9 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 #122 em desenvolvimento no andar Alertas122. Acesso ao detalhe pelo par projeto e incidente nos dois históricos, sem nova API.
 
 #122 • Abertura e retorno em ambos os históricos validados. Revisão independente aplicada para contextualizar o 404 e devolver o foco na falha de paginação. A CI da main 49150543333 falhou no teste de fila aguardando a seção de Configurações. O teste agora aguarda as métricas da visão geral antes da navegação por teclado. Revalidação em andamento.
+
+#120 • Reexecução da CI da main 49150543333 aprovada. #122 integrada em 536ef67 pelo PR #123 com 181 unitários e 187 testes em tests/. CI 49151015413 aprovada. Preview com incidente sintético da cópia, abertura e retorno por teclado em 360, 860 e 1440 px.
+#124 em andamento no andar Sessao124. Prazo absoluto de 30 minutos e validação no servidor preservados.
+
+#122 • CI pós-merge 49151307122 aprovada.
+#124 • T4 HTTP e Chromium integrados. Revisão aplicada para o relatório revogado durante login e a falha de carregamento inicial dos projetos. Primeira execução falhou no aviso após login, com a versão anterior do painel. Revalidação com build atualizado em andamento.

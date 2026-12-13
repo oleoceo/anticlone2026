@@ -127,11 +127,16 @@ export async function startAdmin(
   app.get("/report", async (req, reply) => {
     const session = sessions.get(extract(req.headers.cookie));
     if (!session) return reply.code(401).send();
+    const data = await report();
+    const remainingMs = session.expiresAt - now();
+    if (remainingMs <= 0 || sessions.get(session.id) !== session)
+      return reply.code(401).send();
     return {
+      remainingMs,
       labInstallation,
       recipient,
       csrf: session.csrf,
-      data: await report(),
+      data,
     };
   });
   app.post("/logout", async (req, reply) => {
