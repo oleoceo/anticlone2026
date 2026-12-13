@@ -54,6 +54,25 @@ test("T2 T3 • original, cópia, fontes independentes e alerta SMTP único", as
     await visit(copy + "/?mode=legacy", 1, 2);
     await Promise.all([l.drain(), l.drain()]);
     expect(await stats()).toMatchObject({ incidents: 1, emails: 1 });
+    expect(l.messages[0]).toMatch(/Content-Transfer-Encoding: base64/i);
+    const body = Buffer.from(
+      l.messages[0].split("\r\n\r\n")[1],
+      "base64",
+    ).toString("utf8");
+    const {
+      rows: [evidence],
+    } = await db.query(
+      "SELECT e.incident_id, o.payload->>'observedAt' AS observed FROM incident_evidence e JOIN observations o USING(installation_id,source,event_id) WHERE e.installation_id=$1",
+      [l.id],
+    );
+    for (const field of [
+      "Laboratório AntiClone",
+      original,
+      "127.0.0.1",
+      evidence.incident_id,
+      new Date(evidence.observed).toISOString(),
+    ])
+      expect(body).toContain(field);
     await db.query("UPDATE outbox SET sent_at=NULL WHERE installation_id=$1", [
       l.id,
     ]);
@@ -190,3 +209,46 @@ test("T2 T3 • original, cópia, fontes independentes e alerta SMTP único", as
     await db.end();
   }
 }, 30000);
+
+test("T3 • horário mais antigo entre evidências disponíveis no envio SMTP", async () => {
+  if (!process.env.DATABASE_URL) throw Error("use bash scripts/check.sh");
+  const db = new Pool({ connectionString: process.env.DATABASE_URL });
+  const l = await lab(db);
+  try {
+    for (const timestamps of [
+      ["2026-02-02T00:00:00Z", "2026-01-01T00:00:00Z", "inválida"],
+      [null, "inválida"],
+    ]) {
+      const incident = crypto.randomUUID();
+      await db.query(
+        "INSERT INTO incidents(id,project_id,hostname,opened_at,closed_at) VALUES($1,$2,'127.0.0.1','2026-02-02','2026-02-03')",
+        [incident, l.project],
+      );
+      for (const observedAt of timestamps) {
+        await db.query(
+          `WITH obs AS (
+INSERT INTO observations(installation_id,source,event_id,payload) VALUES($1,'legacy',gen_random_uuid(),$2)
+RETURNING installation_id,source,event_id)
+INSERT INTO incident_evidence SELECT $3,$4,installation_id,source,event_id FROM obs`,
+          [l.id, observedAt ? { observedAt } : {}, l.project, incident],
+        );
+      }
+      await db.query(
+        "INSERT INTO outbox(incident_id,installation_id) VALUES($1,$2)",
+        [incident, l.id],
+      );
+      expect(await l.drain()).toBe(true);
+      const text = Buffer.from(
+        l.messages.at(-1)!.split("\r\n\r\n")[1],
+        "base64",
+      ).toString();
+      expect(text).toContain(
+        "Primeira observação: " +
+          (timestamps[0] ? "2026-01-01T00:00:00.000Z" : "indisponível"),
+      );
+    }
+  } finally {
+    await l.close();
+    await db.end();
+  }
+});
