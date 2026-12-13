@@ -1,3 +1,4 @@
+import { Pages } from "./pages.js";
 import { ArchiveControl } from "./archive-control.js";
 import { ProjectList } from "./project-list.js";
 import {
@@ -75,6 +76,12 @@ function Admin() {
     if (res.status === 409)
       throw Error(
         "A solicitação já foi registrada com outro nome. Atualize o projeto.",
+      );
+    if (res.status === 400 && path.endsWith("/pages"))
+      throw Error("Confira o caminho da página.");
+    if (res.status === 404 && path.endsWith("/pages"))
+      throw Error(
+        "Cadastro indisponível. Confira o projeto e sua origem local.",
       );
     if (res.status === 400 && path.endsWith("/installations"))
       throw Error("Confira o nome da instalação e tente novamente.");
@@ -378,6 +385,14 @@ function Admin() {
                       setArchived(updated.archived);
                     })
                   }
+                />
+                <Pages
+                  key={"pages-" + selected.id + selected.archived}
+                  project={selected}
+                  csrf={report.csrf}
+                  busy={busy}
+                  request={request}
+                  run={run}
                 />
                 <ProjectActivity
                   key={selected.id + selected.archived + selected.alertsPaused}

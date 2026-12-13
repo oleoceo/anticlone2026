@@ -1,3 +1,4 @@
+import { createPage } from "../apps/admin/pages.js";
 import { createInstallation } from "../apps/admin/installations.js";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
@@ -123,43 +124,50 @@ test("T4 • arquivar e restaurar preservam pausa, vínculos e outro projeto", a
   }
 });
 
-test("T4 • cadastro concorrente aguarda decisão de arquivamento", async () => {
-  if (!process.env.DATABASE_URL) throw Error("use bash scripts/check.sh");
-  const db = new Pool({ connectionString: process.env.DATABASE_URL });
-  const lock = await db.connect();
-  const id = randomUUID();
-  try {
-    await db.query(
-      "INSERT INTO projects(id,original_origin) VALUES($1,'http://127.0.0.1:5555')",
-      [id],
-    );
-    await lock.query("BEGIN");
-    const {
-      rows: [owner],
-    } = await lock.query(
-      "UPDATE projects SET archived=true WHERE id=$1 RETURNING pg_backend_pid() AS pid",
-      [id],
-    );
-    const pending = createInstallation(db, id, { requestId: randomUUID() });
-    await expect
-      .poll(
-        async () =>
-          (
-            await db.query(
-              "SELECT EXISTS (SELECT FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))) AS waiting",
-              [owner.pid],
-            )
-          ).rows[0].waiting,
-        { timeout: 3000 },
-      )
-      .toBe(true);
-    await lock.query("COMMIT");
-    expect(await pending).toBeNull();
-  } finally {
-    await lock.query("ROLLBACK");
-    lock.release();
-    await db.query("DELETE FROM installations WHERE project_id=$1", [id]);
-    await db.query("DELETE FROM projects WHERE id=$1", [id]);
-    await db.end();
-  }
-});
+test.each(["page", "installation"])(
+  "T4 • cadastro concorrente %s aguarda decisão de arquivamento",
+  async (kind) => {
+    if (!process.env.DATABASE_URL) throw Error("use bash scripts/check.sh");
+    const db = new Pool({ connectionString: process.env.DATABASE_URL });
+    const lock = await db.connect();
+    const id = randomUUID();
+    try {
+      await db.query(
+        "INSERT INTO projects(id,original_origin) VALUES($1,'http://127.0.0.1:5555')",
+        [id],
+      );
+      await lock.query("BEGIN");
+      const {
+        rows: [owner],
+      } = await lock.query(
+        "UPDATE projects SET archived=true WHERE id=$1 RETURNING pg_backend_pid() AS pid",
+        [id],
+      );
+      const pending =
+        kind === "page"
+          ? createPage(db, id, { path: "/" })
+          : createInstallation(db, id, { requestId: randomUUID() });
+      await expect
+        .poll(
+          async () =>
+            (
+              await db.query(
+                "SELECT EXISTS (SELECT FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))) AS waiting",
+                [owner.pid],
+              )
+            ).rows[0].waiting,
+          { timeout: 3000 },
+        )
+        .toBe(true);
+      await lock.query("COMMIT");
+      expect(await pending).toBeNull();
+    } finally {
+      await lock.query("ROLLBACK");
+      lock.release();
+      await db.query("DELETE FROM pages WHERE project_id=$1", [id]);
+      await db.query("DELETE FROM installations WHERE project_id=$1", [id]);
+      await db.query("DELETE FROM projects WHERE id=$1", [id]);
+      await db.end();
+    }
+  },
+);

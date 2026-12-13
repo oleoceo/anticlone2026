@@ -32,7 +32,9 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Arquivamento e restauração de projetos • #41
 - [  ] Exclusão definitiva com confirmação explícita
 - [  ] Diagnóstico de inatividade com evidência suficiente
-- [  ] Gestão de páginas, origens autorizadas e regras de correspondência
+- [X] Catálogo manual de páginas originais do laboratório • #43
+- [  ] Descoberta de páginas e atribuição de incidentes
+- [  ] Origens adicionais autorizadas e regras de correspondência
 - [  ] Configuração de endpoints, aliases e distribuição versionada
 - [  ] Notificações externas e gestão de credenciais em ambiente autorizado
 - [  ] Acesso privado por túnel SSH e MFA
