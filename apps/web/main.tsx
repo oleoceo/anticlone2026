@@ -25,6 +25,7 @@ import type { ProjectDetails } from "../admin/details.js";
 import "./style.css";
 
 type Report = {
+  labInstallation?: string;
   recipient: string;
   csrf: string;
   data: {
@@ -87,6 +88,10 @@ function Admin() {
     if (path.includes("/pages/") && path.endsWith("/archive") && !res.ok)
       throw Error(
         "Não foi possível alterar a página. Atualize a lista antes de tentar novamente.",
+      );
+    if (path.endsWith("/distribution") && res.status === 409)
+      throw Error(
+        "A distribuição mudou em outra sessão. Recarregue as versões antes de salvar.",
       );
     if (res.status === 409 && path.endsWith("/archive"))
       throw Error("O projeto mudou. Reabra os detalhes antes de continuar.");
@@ -443,6 +448,7 @@ function Admin() {
                   request={request}
                 />
                 <Installations
+                  labInstallation={report.labInstallation}
                   key={"inst-" + selected.id + selected.archived}
                   project={selected}
                   csrf={report.csrf}
