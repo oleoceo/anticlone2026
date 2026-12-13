@@ -1,3 +1,4 @@
+import { InstallationContexts } from "./installation-contexts.js";
 import { ProjectActivitySummary } from "./project-activity.js";
 import { EndpointEditor } from "./endpoint-editor.js";
 import type { VersionReport } from "../admin/version-report.js";
@@ -159,6 +160,12 @@ export function Installations({
               request={request}
             />
           )}
+          <InstallationContexts
+            path={path + "/" + i.id + "/contexts"}
+            busy={busy}
+            request={request}
+            run={run}
+          />
           <ActivityCheck
             path={path + "/" + i.id + "/activity"}
             busy={busy}

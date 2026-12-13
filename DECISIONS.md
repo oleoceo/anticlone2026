@@ -38,3 +38,6 @@ O modo e os destinos usam revisão independente das versões dos scripts. A grav
 
 ### #114 • Saúde da fila
 Uma consulta privada sem filtros agrega tarefas e alertas iniciais no mesmo instante. O mínimo elegível exclui alertas sem instalação, pausados, arquivados ou já tentados. Recibos aguardando reconciliação seguem o predicado do worker. Rejeições são acumuladas sobre dados retidos. A leitura não dispara reconciliação, envio ou diagnóstico de indisponibilidade.
+
+### #116 • Contextos retidos
+A consulta privada agrupa todas as observações ainda retidas da instalação selecionada, com ou sem vínculo a incidente. A resposta usa a fonte persistida, uma lista fechada de contextos, o estado da chave de origem, a contagem e o último recebimento UTC. Valores de contexto fora do contrato ficam em unknown. A presença de uma origem não comprova publicação. Não há coleta adicional, retorno de origem bruta nem cópia do payload.
