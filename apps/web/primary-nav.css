@@ -106,3 +106,12 @@ main.admin-shell .dashboard:has(+ [role="status"]:last-child) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+@media (max-width: 27rem) {
+  main.admin-shell > nav.primary-nav button {
+    font-size: 0.875rem;
+    padding-inline: 4px;
+    overflow-wrap: normal;
+    hyphens: auto;
+  }
+}
