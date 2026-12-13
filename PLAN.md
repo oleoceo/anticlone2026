@@ -40,6 +40,7 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Saúde das filas de tarefas e notificações • #114
 - [X] Contextos retidos sem exposição da origem bruta • #116
 - [X] Kit manual do laboratório ativo • #118
+- [X] Isolamento dos kits de dois laboratórios simultâneos • #120
 - [X] Catálogo manual de páginas originais do laboratório • #43
 - [X] Caminho sintético nas evidências • #45
 - [X] Descoberta de páginas no original • #46

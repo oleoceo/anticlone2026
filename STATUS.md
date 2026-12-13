@@ -153,3 +153,6 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 #116 • CI da main 49149137508 aprovada.
 #118 • Revisão do backend aplicada. Leitura limitada a uma consulta pendente por instância. A primeira simulação de falha SQL substituía a conexão do pool. O T4 PG17 passou com timeout e recuperação reais, origem divergente, arquivo e troca de revisões. Painel e validação completa pendentes.
 #118 • T4 PG17 e Chromium aprovados após separar rótulos e campos de texto. Verificados os destinos mistos, quatro páginas manuais sem módulos automáticos, POST de cada fonte, incidente apenas na cópia e ausência de tráfego na geração. Validação completa adiciona cópia nativa em Chromium isolado.
+
+#118 integrada em 08d37d2 pelo PR #119. Após correção de rótulos e teste de timeout, 364 testes locais e CI 49149818845 aprovados. Preview em 360/860/1440 com blocos conferidos contra a resposta privada. Regenerar depois de mudanças e reinício.
+#120 • As duas instâncias ativas foram validadas em PG17 e Chromium. Em ambas as direções os blocos cruzados terminaram sem POST nem observações. Os controles próprios gravaram Runtime e Legacy pelos destinos configurados. 366 testes locais, depois lint, tsc e os dois T4 repetidos após ajuste na limpeza de recursos. Sem habilitar uma segunda instalação na interface da mesma instância.

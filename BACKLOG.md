@@ -182,3 +182,8 @@ Contrato #118 • GET privado /projects/:id/installations/:installation/kit sem 
 - Painel75 ac/m4-painel75 • só apps/web/installation-kit.tsx, InstallationKitPanel({path,busy,request,run}) como InstallationContexts. Região Kit de instalação, Gerar kit / Atualizar kit, textarea readonly Bloco Bootstrap e Bloco Legacy, Copiar Bootstrap / Copiar Legacy com fallback. Sem execução. Maestro cuida de desmontar ao salvar.
 - Frontend ac/m4-painel-ux • só tests/installation-kit-flow.test.ts T4 360 px login, 401/404, abrir e obter blocos por teclado sem tráfego, executar apenas os blocos gerados pelo servidor em páginas do laboratório local ?mode=manual com Playwright, validar um POST por fonte por página. Sem HTML externo.
 - Ingestao75 ac/m4-ingestao75 • só tests/installation-kit.test.ts T4 PG17 local.kit, isolamento, mudança de cada revisão, alias/fixa e alternativo, arquivo, erro de banco sem cache se viável. Sem mock de URLs.
+
+### #120 • B9 • Isolamento entre duas instâncias do laboratório após #118
+- Maestro ac/m4a-isolamento120 • revisar e executar checks em PG17 e Chromium após #119. Sem alterar elegibilidade ou endpoints.
+- Ingestao75 ac/m4-ingestao75 • apenas tests/kit-isolation.test.ts. Dois lab(db) reais, configurações distintas, IDs cruzados, leituras paralelas, arquivo de A sem afetar B, fechamento garantido.
+- Frontend ac/m4-painel-ux • apenas tests/kit-isolation-flow.test.ts. Chromium em páginas manuais de dois lab(db) vivos. Blocos cruzados em ambas as direções sem POST ou observação, controles positivos próprios em abas novas por fonte e destino. Aguardar conclusão real dos módulos e restringir dados por instalação, sem drain.
