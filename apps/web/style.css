@@ -267,10 +267,20 @@ b {
   min-width: 0;
   max-width: 100%;
 }
-.dashboard .range {
+.dashboard form.range {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 200px auto;
   margin: 16px 0;
+}
+.dashboard form.range > fieldset {
+  grid-column: 1 / -2;
+  min-width: 0;
+  margin: 0;
+}
+@media (max-width: 48rem) {
+  .dashboard form.range > fieldset {
+    grid-column: 1;
+  }
 }
 .dashboard select {
   width: 100%;
@@ -428,7 +438,7 @@ input:not([type="checkbox"]) {
   }
 }
 @media (max-width: 48rem) {
-  .dashboard .range,
+  .dashboard form.range,
   .dashboard .metrics {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -51,6 +51,7 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Histórico de mudanças de versão • #73
 - [X] Endpoints locais compartilhados ou individuais • #75
 - [X] Dashboard responsivo e navegação por teclado • #76
+- [X] Período personalizado de abertura em UTC • #78
 - [  ] Distribuição e configuração de endpoints externos autorizados
 - [  ] Notificações externas e gestão de credenciais em ambiente autorizado
 - [  ] Acesso privado por túnel SSH e MFA

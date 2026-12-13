@@ -1,3 +1,4 @@
+import { CustomPeriod } from "./custom-period.js";
 import { CoverageSummary } from "./coverage.js";
 import { useEffect, useState } from "react";
 import type { Overview } from "../admin/overview.js";
@@ -22,10 +23,11 @@ export function Dashboard({
   const data = typeof result === "object" ? result : null;
   const [project, setProject] = useState("");
   const [days, setDays] = useState("7");
+  const [range, setRange] = useState({ from: "", to: "" });
   function refresh() {
     void run(async () => {
       setResult("loading");
-      const params = new URLSearchParams({ days });
+      const params = new URLSearchParams(days === "custom" ? range : { days });
       if (project) params.set("project", project);
       try {
         setResult(await request("/overview?" + params));
@@ -76,8 +78,16 @@ export function Dashboard({
                 Últimos {n} dias
               </option>
             ))}
+            <option value="custom">Personalizado</option>
           </select>
         </label>
+        {days === "custom" && (
+          <CustomPeriod
+            {...range}
+            disabled={busy}
+            onChange={(from, to) => setRange({ from, to })}
+          />
+        )}
         <button className="primary" disabled={busy}>
           Atualizar visão geral
         </button>
