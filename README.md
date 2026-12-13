@@ -98,7 +98,7 @@ Em **Meus projetos**, escolha **Situação do projeto → Arquivados** para cons
 
 Em um projeto local, selecione **Ver páginas** e informe um caminho como `/`, `/vendas` ou `/oferta/obrigado`. O cadastro é manual e não acessa a URL. O mesmo caminho no mesmo projeto conserva o UUID. A caixa e a barra final são significativas. O servidor normaliza Unicode em NFC. Não inclua query, fragmento, domínio, credenciais ou dados pessoais.
 
-O catálogo permanece disponível para leitura após o arquivamento. O cadastro não comprova execução. A atribuição automática de observações a páginas segue pendente. Aplique a migração 010 no PostgreSQL 17 UTF-8 antes do painel.
+O catálogo permanece disponível para leitura após o arquivamento. O cadastro não comprova execução. A atribuição histórica de observações a páginas segue pendente. Aplique a migração 010 no PostgreSQL 17 UTF-8 antes do painel.
 
 ### Caminhos sintéticos em evidências
 
@@ -109,3 +109,7 @@ As instalações anteriores de três argumentos omitem o caminho. O laboratório
 ### Descoberta no laboratório
 
 Aplique também a migração 011. Abra [a página de vendas original](http://127.0.0.1:4330/vendas) e atualize **Ver páginas** no projeto Laboratório AntiClone. O painel mostra a primeira e a última resposta registrada para cada rota. O horário é capturado após a resposta HTTP, antes de aguardar o banco. Se a gravação falhar, uma nova abertura permite registrar a próxima resposta. Uma página cadastrada manualmente conserva seu ID ao ser servida.
+
+### Comparação com o catálogo
+
+Nos detalhes de um incidente, cada evidência recente indica se o caminho coincide com uma página do projeto. O painel distingue cadastro manual, página servida pelo original, caminho fora do catálogo e evidência sem caminho. Abra os detalhes novamente para consultar o catálogo atualizado. Essa comparação é feita na leitura. Não altera o histórico nem prova igualdade de conteúdo.

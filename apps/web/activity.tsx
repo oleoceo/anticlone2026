@@ -144,6 +144,12 @@ export function ProjectActivity({
               Runtime {detail.runtime} · Legacy {detail.legacy} · até 50
               registros recentes
             </p>
+            {detail.evidence.length > 0 && (
+              <p>
+                O painel compara o caminho informado com o catálogo atual do
+                projeto. Caminhos iguais não comprovam que o conteúdo é o mesmo.
+              </p>
+            )}
             {!detail.evidence.length && (
               <p>Nenhuma evidência disponível. O incidente foi preservado.</p>
             )}
@@ -157,6 +163,22 @@ export function ProjectActivity({
                 </small>
                 <code>{e.origin ?? "Origem indisponível"}</code>
                 <p>Caminho informado · {e.pagePath ?? "Não informado"}</p>
+                {e.catalogPage ? (
+                  <div>
+                    <p>
+                      {e.catalogPage.served
+                        ? "Caminho servido pelo original"
+                        : "Mesmo caminho no cadastro manual"}
+                    </p>
+                    <code>Página · {e.catalogPage.id}</code>
+                  </div>
+                ) : (
+                  <p>
+                    {e.pagePath
+                      ? "Caminho fora do catálogo"
+                      : "Sem caminho para comparar"}
+                  </p>
+                )}
                 Observado · {time(e.observedAt)}
                 <br />
                 Recebido · {time(e.receivedAt)}
