@@ -236,3 +236,33 @@ b {
 .dashboard article > div {
   min-width: 0;
 }
+.coverage-label {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-weight: 600;
+  color: #ffbaba;
+  background: #382633;
+}
+.coverage-label[data-state="Completa"] {
+  background: #143a39;
+  color: #94f1d5;
+}
+.coverage-label[data-state="Parcial"] {
+  background: #392f20;
+  color: #ffda89;
+}
+.coverage .row {
+  justify-content: flex-start;
+}
+.receipts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 12px;
+}
+.receipts dd {
+  margin: 0;
+  color: #b9cae1;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}

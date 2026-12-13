@@ -1,3 +1,4 @@
+import { InstallationCoverage } from "./coverage.js";
 import { useState } from "react";
 import type { Installation, Receipt } from "../admin/installations.js";
 import type { ProjectDetails } from "../admin/details.js";
@@ -94,10 +95,17 @@ export function Installations({
       {project.installations.length === 0 && (
         <p>Nenhuma instalação vinculada.</p>
       )}
+      {project.installations.length > 0 && (
+        <p>
+          Cobertura pelos últimos recebimentos em UTC. Completa indica registros
+          de Runtime e Legacy, sem comprovar disponibilidade atual.
+        </p>
+      )}
       {project.installations.map((i) => (
         <article key={i.id}>
           <strong>{i.name || "Instalação sem nome"}</strong>
           <code>{i.id}</code>
+          <InstallationCoverage runtimeAt={i.runtimeAt} legacyAt={i.legacyAt} />
           <p>
             Runtime {i.runtime} · Legacy {i.legacy}
           </p>

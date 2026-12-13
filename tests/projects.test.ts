@@ -263,6 +263,7 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
       ).status(),
     ).toBe(409);
     const card = page.getByRole("article").filter({ hasText: "Oferta" });
+    expect(await card.innerText()).toContain("Cobertura · Não verificada");
     const verify = card.getByText("Verificar recebimentos");
     await verify.click();
     await card.getByText("Runtime · Sem registro").waitFor({ timeout: 4000 });
@@ -276,6 +277,20 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
     await card.getByText(/Legacy · v1.1.0/).waitFor({ timeout: 4000 });
     expect(await card.innerText()).toContain("http://127.0.0.1:4550");
     expect(await card.innerText()).toContain("Runtime 0 · Legacy 2");
+    expect(await card.innerText()).toContain("Cobertura · Parcial");
+    expect(await card.locator("time").getAttribute("datetime")).toBe(
+      "2026-01-02T00:00:00.000Z",
+    );
+    await db.query(
+      "INSERT INTO observations(installation_id,source,event_id,payload,received_at) VALUES ($1,'runtime',gen_random_uuid(),'{}','2026-01-03T01:00:00+01')",
+      [saved.id],
+    );
+    await verify.click();
+    await card.getByText("Cobertura · Completa").waitFor({ timeout: 4000 });
+    expect(await card.locator("time").allTextContents()).toEqual([
+      "2026-01-03 00:00:00.000 UTC",
+      "2026-01-02 00:00:00.000 UTC",
+    ]);
     expect(
       (
         await request.get(
@@ -307,6 +322,11 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
       .waitFor({ timeout: 4000 });
     await refresh.click();
     await dashboard.getByText("Nenhum incidente aberto no período.").waitFor();
+    const coverage = dashboard.getByRole("region", {
+      name: "Cobertura das instalações",
+    });
+    expect(await coverage.innerText()).toContain("Parcial · 1");
+    expect(await coverage.innerText()).toContain("Sem recebimento");
     await filter.selectOption(id);
     await dashboard.getByLabel("Período de abertura").selectOption("30");
     await refresh.click();
@@ -319,7 +339,18 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    expect(await coverage.innerText()).toContain("Completa · 1");
+    expect(await coverage.innerText()).toContain("Não verificada · 1");
     await dashboard.getByText("Abrir projeto").click();
+    await card.getByText("Cobertura · Completa").waitFor({ timeout: 4000 });
+    await db.query("DELETE FROM observations WHERE installation_id=$1", [
+      saved.id,
+    ]);
+    await verify.click();
+    await card
+      .getByText("Cobertura · Não verificada")
+      .waitFor({ timeout: 4000 });
+    expect(await card.locator("time").count()).toBe(0);
     expect(await card.locator("code").innerText({ timeout: 4000 })).toBe(
       saved.id,
     );

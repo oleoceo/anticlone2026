@@ -297,6 +297,12 @@ function Admin() {
                           ? item
                           : {
                               ...item,
+                              runtimeAt:
+                                rows.find((r) => r.source === "runtime")
+                                  ?.receivedAt ?? null,
+                              legacyAt:
+                                rows.find((r) => r.source === "legacy")
+                                  ?.receivedAt ?? null,
                               runtime:
                                 rows.find((r) => r.source === "runtime")
                                   ?.total ?? 0,
@@ -314,6 +320,8 @@ function Admin() {
                         {
                           id: entry.id,
                           name: entry.name,
+                          runtimeAt: null,
+                          legacyAt: null,
                           runtime: 0,
                           legacy: 0,
                         },

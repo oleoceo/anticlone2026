@@ -4,6 +4,13 @@ export type Overview = {
   projects: number;
   active: number;
   opened: number;
+  coverage: {
+    complete: number;
+    partial: number;
+    unverified: number;
+    runtimeAt: string | null;
+    legacyAt: string | null;
+  };
   recent: {
     id: string;
     projectId: string;
@@ -33,6 +40,13 @@ export async function overview(
     `WITH selected AS (
        SELECT id, name FROM public.projects
        WHERE $1::uuid IS NULL OR id = $1
+     ), per_installation AS (
+       SELECT i.id,
+              max(o.received_at) FILTER (WHERE o.source = 'runtime') AS runtime_at,
+              max(o.received_at) FILTER (WHERE o.source = 'legacy') AS legacy_at
+       FROM public.installations i JOIN selected p ON p.id = i.project_id
+       LEFT JOIN public.observations o ON o.installation_id = i.id
+       GROUP BY i.id
      ), openings AS (
        SELECT i.id, i.project_id, p.name, i.hostname, i.opened_at, i.closed_at
        FROM public.incidents i JOIN selected p ON p.id = i.project_id
@@ -43,6 +57,13 @@ export async function overview(
              JOIN selected p ON p.id = i.project_id
              WHERE i.closed_at IS NULL AND i.opened_at <= now()) AS active,
             (SELECT count(*)::float8 FROM openings) AS opened,
+            (SELECT json_build_object(
+               'complete', count(*) FILTER (WHERE num_nonnulls(runtime_at, legacy_at) = 2),
+               'partial', count(*) FILTER (WHERE num_nonnulls(runtime_at, legacy_at) = 1),
+               'unverified', count(*) FILTER (WHERE num_nonnulls(runtime_at, legacy_at) = 0),
+               'runtimeAt', to_char(max(runtime_at) AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+               'legacyAt', to_char(max(legacy_at) AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+             ) FROM per_installation) AS coverage,
             ARRAY(
               SELECT json_build_object(
                 'id', id, 'projectId', project_id, 'projectName', name,
