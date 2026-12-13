@@ -73,6 +73,20 @@ test("T4 • navegação principal e retorno por teclado em 360, 860 e 1440 px",
       await checkWidth(page, "Dashboard após login");
       expect(await nav.getByRole("button").count()).toBe(4);
       expect(await area("Dashboard").getAttribute("aria-pressed")).toBe("true");
+      for (const button of await nav.getByRole("button").all()) {
+        const size = await button.evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return {
+            lines: range.getClientRects().length,
+            fits: el.scrollWidth <= el.clientWidth,
+            height: el.clientHeight,
+          };
+        });
+        expect(size.lines).toBe(1);
+        expect(size.fits).toBe(true);
+        expect(size.height).toBeGreaterThanOrEqual(44);
+      }
       const bounds = await overview.boundingBox();
       const menu = await nav.boundingBox();
       if (!bounds || !menu) throw Error("Navegação ausente");

@@ -88,3 +88,6 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 #91 • A revisão identificou duas falhas de expiração. /logout diferencia sessão ausente ou vencida (401) e CSRF inválido em sessão válida (403). Voltar não reaplica estado de projeto após expiração. O login seguinte abre o Dashboard. Os testes de retorno por teclado e expiração passaram.
 
 #91 • scripts/check.sh aprovado com 181 unitários e 137 em tests/. T4 verifica as quatro áreas, menu lateral e móvel, os seis atalhos de projeto, filtros e foco em 360/860/1440, saída e retorno com sessão expirada.
+
+#90 e #91 integradas pelo PR #93 em 62c5f50. Preview validado com as quatro áreas e retorno ao incidente. Inspeção visual detectou quebra de palavra em Configurações a 360 px. #94 corrige a largura útil do botão e acrescenta teste de linhas, largura e alvo de toque.
+#94 • 318 testes locais aprovados, incluindo medidas em 360, 860 e 1440 px.

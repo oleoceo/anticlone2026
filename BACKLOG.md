@@ -94,3 +94,6 @@ Cada ID é branch ac/<id> e unidade de rastreio em issue, PR, commit, teste e re
 - [X] Frontend • ac/m4-painel-ux • tests/navigation-flow.test.ts.
 - [X] Maestro • ac/m4a-coverage90 • integração dos fluxos e testes existentes. Critérios de teclado, separação, filtros e larguras 360/860/1440.
 - [X] Ingestao75 • parecer #92 somente leitura. Implementação após #91.
+
+### #94 • Revisão móvel da navegação
+- [X] Maestro • ac/m4a-nav-mobile • primary-nav.css e navigation-flow.test.ts. Impedir quebra de palavras a 360 px sem reduzir a altura útil abaixo de 44 px.
