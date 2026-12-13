@@ -1,4 +1,4 @@
-# M4A • Linha do tempo do incidente
+# M4A • Navegação privada e revisão do briefing
 Referências locais preservadas em docs/Briefing anticlone.md e legacy/ (LEGACY-INTEGRACAO.md, script-referencia-legacy.md e V2anticlone-monitor.zip). Revisão estática integral confirmada pelo Arquiteto Maestri, incluindo 17 arquivos do ZIP. Sem execução histórica. Parecer incorporado em ARCHITECTURE. D3 definido. D4 exige visibilidade no detalhe, coleta e retenção pendentes. D5 aprovado para original e cópia controlada, com autorização de laboratório independente da lista de originais.
 WSL2, Node 24.24.0, Docker 29.8.0, Compose 5.5.1, Git 2.53 e gh 2.46 autenticado. Environment.md indisponível no caminho indicado. Repositório privado oleoceo/anticlone2026. MCP Hermes não localizado nesta sessão.
 M1 #1 integrado no PR #2 (644717e). CI 49052873072 validou lint, tipos, build, auditoria npm, 50 testes unitários, SQL repetível em banco vazio, concorrência e Chromium entre origens. Sem esquema anterior para upgrade. Revisão independente de API e banco pelo agente Contratos. Testes compilados excluídos da descoberta após falha na primeira CI.
@@ -80,3 +80,11 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 #88 B15.5 • Consulta única de detalhes para lista do projeto e central. API calcula a cronologia, interface usa o mesmo contrato e não reordena os marcos. Revisão independente aplicada para rótulos, precisão e restauração de foco no projeto.
 
 #88 • scripts/check.sh aprovado novamente com 181 unitários e 136 em tests/. T4 cobriu expurgo, alerta extra, entrega parcial, UTC, textos dos marcos, empates e retorno por teclado nas duas telas.
+
+#88 integrada pelo PR #89 em fe7f3df. CI do PR aprovada. Linha do tempo e retorno por teclado validados no preview. Revisão #90 distribuída aos três agentes.
+
+#90 • Revisões de cobertura sobre fe7f3df consolidadas no BACKLOG, incluindo dependências e requisitos parciais. #91 em integração. #92 com desenho de tentativa local em revisão.
+
+#91 • A revisão identificou duas falhas de expiração. /logout diferencia sessão ausente ou vencida (401) e CSRF inválido em sessão válida (403). Voltar não reaplica estado de projeto após expiração. O login seguinte abre o Dashboard. Os testes de retorno por teclado e expiração passaram.
+
+#91 • scripts/check.sh aprovado com 181 unitários e 137 em tests/. T4 verifica as quatro áreas, menu lateral e móvel, os seis atalhos de projeto, filtros e foco em 360/860/1440, saída e retorno com sessão expirada.

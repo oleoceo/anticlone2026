@@ -70,3 +70,27 @@ Cada ID é branch ac/<id> e unidade de rastreio em issue, PR, commit, teste e re
 - [X] Painel75 • ac/m4-painel75 • apps/web/incident-timeline.tsx, horários UTC e marcos reais.
 - [X] Frontend • ac/m4-painel-ux • tests/incident-timeline-flow.test.ts, 360 px e tentativa sem confirmação.
 - [X] Maestro • ac/m4a-timeline88 • integrar detalhe e histórico do alerta inicial no mesmo snapshot e validar T4.
+
+### #90 • Revisão de cobertura após #89
+- [X] Ingestao75 • contratos, persistência e testes B8–9 e B15–17.
+- [X] Painel75 • notificações e configuração B16–17.
+- [X] Frontend • navegação e fluxos B3–7 e B15.
+- [X] Maestro • ac/m4a-coverage90 • consolidar lacunas, evidências e dependências no plano. Revisores em leitura da main, sem edições concorrentes.
+
+### #90 • Resultado da revisão da main fe7f3df
+| Prioridade e referência | Evidência e impacto | Próxima entrega e dependências |
+|---|---|---|
+| P1 B3–7 e B15 | main.tsx e dashboard.tsx reuniam resumo e lista. Abertura recente exigia procurar o incidente outra vez. | #91 quatro áreas, acesso direto e retorno por teclado. Sem nova API. |
+| P1 B16.5–6 e B17.4 | worker/index.ts e alerts.ts expõem tentativa e confirmação. Uma rejeição comprovada aparece como entrega incerta. | #92 persistir resultado sanitizado e recibo autenticado por tentativa. Depois, histórico global filtrado e saúde da fila em Configurações. |
+| P2 B8–9 e B17.3 | lab/index.ts vincula uma instalação. db/019.sql guarda as escolhas atuais. | Kit local reproduzível, segunda instalação isolada, histórico de destinos, rotação e consulta privada dos contextos sintéticos previstos em D3. Não ativar coleta fora do laboratório. |
+| P2 B5, B7 e B15 | activity.tsx e incidents.ts exibem 50 itens por lista. | Mostrar ID na lista do projeto, abrir central pré-filtrada, paginar evidências com chave completa e exibir instalação. Validar expurgo e empates. Agregar tendências por período e inatividade por projeto. |
+| P2 B9.5 e B16.2 | inactivity.ts calcula janelas sobre dados retidos, sem persistir transições. | Definir janela, retorno, deduplicação e retenção antes de emitir alertas de inatividade. |
+| P2 B6 e B17 | archive.ts mantém restauração reversível. | Armazenamento dedicado, revisão de integridade antes de exclusão com confirmação explícita. Mudança de origem e caminho exige autorização e histórico. |
+| Motor B5, B7, B15 e B16 | Aberturas e contagem de evidências não medem sessões. | M4B/C para atribuição, relevância, políticas e pausas, ações, CTA, métricas e avisos de mudança de checkout. |
+| Ambiente B4, B16–19 | sessions.ts e smtp.ts usam chave efêmera e coletor local. | Sessão local e controles de conta no painel. SMTP externo, cofre, domínio, DNS, HTTPS, túnel e MFA dependem de ambiente autorizado com Hermes. Integrações de checkout permanecem futuras. |
+
+### #91 • Navegação privada
+- [X] Painel75 • ac/m4-painel75 • primary-nav.tsx e primary-nav.css.
+- [X] Frontend • ac/m4-painel-ux • tests/navigation-flow.test.ts.
+- [X] Maestro • ac/m4a-coverage90 • integração dos fluxos e testes existentes. Critérios de teclado, separação, filtros e larguras 360/860/1440.
+- [X] Ingestao75 • parecer #92 somente leitura. Implementação após #91.

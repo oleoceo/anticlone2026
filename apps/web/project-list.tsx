@@ -112,6 +112,7 @@ export function ProjectList({
         <button
           type="button"
           key={project.id}
+          id={"project-" + project.id}
           className="project"
           disabled={busy}
           onClick={() => open(project.id)}

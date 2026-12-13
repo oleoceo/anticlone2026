@@ -34,7 +34,7 @@ test("T4 • recibo SMTP privado, isolamento, falha e limite", async () => {
     await page.goto(url);
     await page.getByLabel("Chave local").fill(key);
     await page.getByRole("button", { name: "Entrar" }).click();
-    await page.getByText("Diagnóstico da cópia").click();
+    await page.getByRole("button", { name: "Configurações" }).click();
     const panel = page.getByRole("region", { name: "Notificações locais" });
     expect(await panel.innerText()).toContain("owner@example.test");
     expect((await request.post(url + path, { headers })).status()).toBe(403);

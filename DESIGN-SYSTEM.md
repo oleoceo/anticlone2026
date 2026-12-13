@@ -9,3 +9,9 @@ Base de 4 px, texto 16 px, contraste AA, foco visível e controles com rótulos.
 - Exibir projetos, incidentes ativos agora e aberturas no período nessa ordem, com números tabulares. Destacar ativos em âmbar apenas acima de zero. Manter o estado por escrito e separar horário UTC e identificador.
 - Ao mudar filtros, retirar o resumo anterior e orientar a atualização. Durante a consulta, anunciar o carregamento. Em caso de falha, indicar nova tentativa e preservar a mensagem global. Mostrar zero e listas vazias somente após resposta válida.
 - Em 1440 px, dispor cobertura e incidentes lado a lado. Até 64 rem, empilhar essas seções, mantendo os três indicadores em linha em 860 px. Até 48 rem, empilhar filtros e indicadores. Até 32 rem, empilhar a navegação e ampliar as ações dos incidentes. Em 360 px, conferir nomes longos, UUIDs e seletores sem rolagem horizontal ou corte do foco.
+
+## Áreas autenticadas • #91
+
+O Dashboard é a entrada após autenticação. Meus projetos contém o cadastro e os atalhos para seções. Incidentes abre a central privada. Configurações reúne as notificações e o diagnóstico do laboratório.
+
+Abaixo de 64 rem, a navegação ocupa duas linhas de dois botões. A partir de 64 rem, a barra lateral de 224 px permanece visível durante a rolagem. A área autenticada usa até 1200 px e mantém a ordem de foco do menu. Ao voltar de um detalhe, o foco retorna ao cartão de origem, quando disponível.

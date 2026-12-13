@@ -45,7 +45,9 @@ export function Origins({
   return (
     <section className="activity" aria-label="Origens autorizadas">
       <div className="row">
-        <h2>Origens autorizadas</h2>
+        <h2 tabIndex={-1} id="section-origins">
+          Origens autorizadas
+        </h2>
         <button disabled={busy} onClick={() => run(load)}>
           {items ? "Atualizar origens" : "Ver origens"}
         </button>

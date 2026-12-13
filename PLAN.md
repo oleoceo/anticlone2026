@@ -1,7 +1,7 @@
 # Plano de integração
 D5 desbloqueado para laboratório controlado.
 M0 termina com aprovação da arquitetura e D3–D5. M1 congela v1, fixtures, CI e migração inicial. M2 libera três frentes independentes conforme capacidade, começando com navegador e servidor. M3 exige fluxo integrado real e comparação das fontes. M4 libera administração privada e métricas. M5 ensaia restauração e homologação com Hermes. M6 depende de autorização de produção e release identificada por digest.
-Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal para andares e previews quando houver build. Um andar e worktree por frente ativa. Maestro mantém main validada e serializa contratos e integração. Revisor independente sem autoria do PR. Encerrar agentes ociosos. CI por push/PR sem duplicar execução na mesma revisão. Sem espera periódica entre tarefas. Ao receber a entrega pelo Maestri, revisar, validar e iniciar imediatamente a próxima tarefa liberada. Se houver bloqueio, avançar nas frentes independentes. Na retomada, conferir STATUS, issues, PRs e agentes ativos para não duplicar trabalho. GitHub via gh. MCP Hermes necessário na homologação.
+Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal para andares e previews quando houver build. Um andar e worktree por frente ativa. Maestro mantém main validada e serializa contratos e integração. Revisor independente sem autoria do PR. Manter os terminais abertos conforme orientação do proprietário. CI por push/PR sem duplicar execução na mesma revisão. Sem espera periódica entre tarefas. Ao receber a entrega pelo Maestri, revisar, validar e iniciar imediatamente a próxima tarefa liberada. Se houver bloqueio, avançar nas frentes independentes. Na retomada, conferir STATUS, issues, PRs e agentes ativos para não duplicar trabalho. GitHub via gh. MCP Hermes necessário na homologação.
 
 ## Roadmap de entregas
 
@@ -57,6 +57,9 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Primeiro e último recebimento das evidências retidas • #84
 - [X] Central privada de incidentes entre projetos • #86
 - [X] Linha do tempo privada do incidente • #88
+- [X] Revisão de cobertura local e dependências do motor • #90
+- [X] Quatro áreas privadas e acesso direto ao incidente • #91
+- [  ] Resultado sanitizado e reconciliação da tentativa SMTP local • #92
 - [  ] Relevância e sessões de incidentes após métricas do motor
 - [  ] Filtro de origem de tráfego após atribuição em M4B
 - [  ] Distribuição e configuração de endpoints externos autorizados

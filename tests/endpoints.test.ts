@@ -60,7 +60,7 @@ test("T4 • doze rotas privadas, aliases e SHA-256 do build", async () => {
     await page.goto(url);
     await page.getByLabel("Chave local").fill(key);
     await page.getByText("Entrar").click();
-    await page.getByText("Diagnóstico da cópia").click();
+    await page.getByRole("button", { name: "Configurações" }).click();
     expect((await page.request.post(url + path, { headers })).status()).toBe(
       403,
     );

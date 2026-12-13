@@ -1,3 +1,4 @@
+import { PrimaryNav, type Area } from "./primary-nav.js";
 import { IncidentCenter } from "./incident-center.js";
 import type { IncidentPage } from "../admin/incident-center.js";
 import { Origins } from "./origins.js";
@@ -16,7 +17,7 @@ import { NotificationPanel } from "./notifications.js";
 import { EndpointPanel } from "./endpoints.js";
 import { Installations } from "./installations.js";
 import { ProjectActivity } from "./activity.js";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import type {
   Project,
@@ -40,6 +41,7 @@ const json = { "Content-Type": "application/json" };
 function projectOrder(a: Project, b: Project) {
   return a.name.localeCompare(b.name, "pt-BR") || a.id.localeCompare(b.id);
 }
+class SessionExpired extends Error {}
 function Admin() {
   const [report, setReport] = useState<Report | null>(null);
   const [archived, setArchived] = useState(false);
@@ -56,10 +58,60 @@ function Admin() {
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
   const [center, setCenter] = useState<IncidentPage | null>(null);
-  const [diagnosis, setDiagnosis] = useState(false);
+  const [navVersion, setNavVersion] = useState(0);
+  const [area, setArea] = useState<Area>("dashboard");
+  const returnId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!busy && !selected && area === "projects" && returnId.current) {
+      (
+        document.getElementById("project-" + returnId.current) ??
+        document.getElementById("projects-heading")
+      )?.focus();
+      returnId.current = null;
+    }
+  }, [busy, area, selected]);
+  function navigate(next: Area) {
+    if (next === "projects") {
+      back();
+      return;
+    }
+    if (next === area && next === "settings") return;
+    void run(async () => {
+      if (next === "settings" && !(await load()))
+        throw new SessionExpired("Sessão expirada. Entre novamente.");
+      if (next === "incidents") {
+        const [data, fresh] = await Promise.all([
+          request("/incidents"),
+          request("/projects"),
+        ]);
+        setProjects(fresh.sort(projectOrder));
+        setStale(false);
+        setCenter(data);
+      } else {
+        if (next === "dashboard") {
+          setProjects((await request("/projects")).sort(projectOrder));
+          setStale(false);
+        }
+        setCenter(null);
+      }
+      setSelected(null);
+      setCreating(false);
+      setNavVersion((n) => n + 1);
+      setArea(next);
+    });
+  }
+  function openProject(id: string) {
+    void run(async () => {
+      const data = await request("/projects/" + id);
+      setSelected(data);
+      setArea("projects");
+      setArchived(data.archived);
+    });
+  }
 
   function clear() {
     setReport(null);
+    setPageChange(null);
     setSelected(null);
     setProjects([]);
     setArchived(false);
@@ -68,17 +120,15 @@ function Admin() {
     setStale(false);
     setCreating(false);
     setCenter(null);
-    setDiagnosis(false);
+    setArea("dashboard");
+    returnId.current = null;
   }
   async function request(path: string, options?: RequestInit) {
     const res = await fetch(path, options);
     if (res.status === 401) {
       clear();
-      throw Error(
-        path === "/session"
-          ? "Chave recusada"
-          : "Sessão expirada. Entre novamente.",
-      );
+      if (path === "/session") throw Error("Chave recusada");
+      throw new SessionExpired("Sessão expirada. Entre novamente.");
     }
     if (path.includes("/pages/") && path.endsWith("/edit")) {
       if (res.status === 400)
@@ -233,14 +283,15 @@ function Admin() {
         setProjects((await request("/projects")).sort(projectOrder));
         setStale(false);
       } catch (err) {
+        if (err instanceof SessionExpired) throw err;
         setStale(true);
-        throw err;
-      } finally {
-        setSelected(null);
-        setCreating(false);
-        setCenter(null);
-        setDiagnosis(false);
+        setMessage("Não foi possível atualizar os projetos.");
       }
+      setSelected(null);
+      setCreating(false);
+      setCenter(null);
+      setArea("projects");
+      returnId.current = selected?.id ?? null;
     });
   return (
     <>
@@ -268,7 +319,7 @@ function Admin() {
           </button>
         )}
       </header>
-      <main className={report ? "" : "login"}>
+      <main className={report ? "admin-shell" : "login"}>
         {!report ? (
           <form onSubmit={login}>
             <h1>Acesso privado</h1>
@@ -283,329 +334,321 @@ function Admin() {
           </form>
         ) : (
           <>
-            <nav>
-              <button
-                disabled={busy}
-                aria-pressed={!diagnosis && !center}
-                onClick={back}
-              >
-                Meus projetos
-              </button>
-              <button
-                disabled={busy}
-                aria-pressed={!!center}
-                onClick={() => {
-                  if (center) return;
-                  void run(async () => {
-                    const [data, fresh] = await Promise.all([
-                      request("/incidents"),
-                      request("/projects"),
-                    ]);
-                    setProjects(fresh.sort(projectOrder));
-                    setStale(false);
-                    setDiagnosis(false);
-                    setSelected(null);
-                    setCreating(false);
-                    setCenter(data);
-                  });
-                }}
-              >
-                Central de incidentes
-              </button>
-              <button
-                disabled={busy}
-                aria-pressed={diagnosis}
-                onClick={() =>
-                  run(async () => {
-                    if (await load()) {
-                      setCenter(null);
-                      setDiagnosis(true);
-                    }
-                  })
-                }
-              >
-                Diagnóstico da cópia
-              </button>
-            </nav>
-            {center ? (
-              <IncidentCenter
-                initial={center}
-                busy={busy}
-                projects={projects}
-                request={request}
-                run={run}
-              />
-            ) : diagnosis ? (
-              <>
-                <h1>Diagnóstico da cópia</h1>
-                <p>Dados sintéticos do laboratório inicial</p>
-                <NotificationPanel
-                  busy={busy}
-                  run={run}
-                  recipient={report.recipient}
-                  send={() =>
-                    request("/lab/notifications/test", {
-                      method: "POST",
-                      headers: { "X-CSRF-Token": report.csrf },
-                    })
-                  }
-                />
-                <EndpointPanel
-                  busy={busy}
-                  run={run}
-                  inspect={() =>
-                    request("/lab/endpoints", {
-                      method: "POST",
-                      headers: { "X-CSRF-Token": report.csrf },
-                    })
-                  }
-                />
-                {report.data.sources.map((s) => (
-                  <article key={s.source}>
-                    {s.source} · v{s.version} · {s.total} registros
-                  </article>
-                ))}
-                {report.data.incidents.length === 0 && (
-                  <p>Nenhum incidente registrado.</p>
-                )}
-                {report.data.incidents.map((i) => (
-                  <article key={i.id}>
-                    {i.delivery}
-                    <code>{i.id}</code>
-                  </article>
-                ))}
-              </>
-            ) : creating ? (
-              <form onSubmit={create}>
-                <h1>Novo projeto</h1>
-                <label>
-                  Nome do projeto
-                  <input
-                    name="name"
-                    required
-                    placeholder="Ex. Oferta de verão"
-                  />
-                </label>
-                <label>
-                  Origem original
-                  <input
-                    name="originalOrigin"
-                    type="text"
-                    inputMode="url"
-                    required
-                    placeholder="http://127.0.0.1:4330"
-                    aria-describedby="hint"
-                  />
-                </label>
-                <p id="hint">
-                  Use 127.0.0.1 e uma porta de 1 a 65535, exceto 80. O prefixo
-                  http:// e a barra final são opcionais.
-                </p>
-                <label>
-                  Descrição (opcional, até 500 caracteres)
-                  <textarea rows={3} name="description" disabled={busy} />
-                </label>
-                <CommercialFields busy={busy} />
-                <div className="row">
-                  <button type="button" disabled={busy} onClick={back}>
-                    Cancelar
-                  </button>
-                  <button disabled={busy} className="primary">
-                    Cadastrar projeto
-                  </button>
-                </div>
-              </form>
-            ) : selected ? (
-              <>
-                <button disabled={busy} onClick={back}>
-                  ← Voltar
-                </button>
-                <h1>{selected.name}</h1>
-                <p>{selected.originalOrigin}</p>
-                {selected.description && (
-                  <p className="description">{selected.description}</p>
-                )}
-                <small>ID DO PROJETO</small>
-                <code>{selected.id}</code>
-                {selected.archived ? (
-                  <p className="warning">
-                    Projeto arquivado. Histórico disponível para consulta.
-                  </p>
-                ) : (
-                  <ProjectEditor
-                    key={"edit-" + selected.id}
-                    project={selected}
-                    busy={busy}
-                    run={run}
-                    reload={async () =>
-                      reflectEdit(await request("/projects/" + selected.id))
-                    }
-                    save={async (body) => {
-                      reflectEdit(
-                        await request("/projects/" + selected.id + "/edit", {
-                          method: "POST",
-                          headers: { ...json, "X-CSRF-Token": report.csrf },
-                          body,
-                        }),
-                      );
-                      setMessage("Projeto atualizado.");
-                    }}
-                  />
-                )}
-                <ArchiveControl
-                  key={selected.revision}
-                  archived={selected.archived}
-                  busy={busy}
-                  change={() =>
-                    run(async () => {
-                      const updated = await request(
-                        "/projects/" + selected.id + "/archive",
-                        {
-                          method: "POST",
-                          headers: { ...json, "X-CSRF-Token": report.csrf },
-                          body: JSON.stringify({
-                            revision: selected.revision,
-                            archived: !selected.archived,
-                          }),
-                        },
-                      );
-                      setSelected({ ...selected, ...updated });
-                      setArchived(updated.archived);
-                    })
-                  }
-                />
-                <Origins
-                  key={"origins-" + selected.id + selected.archived}
-                  project={selected}
-                  csrf={report.csrf}
-                  busy={busy}
-                  request={request}
-                  run={run}
-                />
-                <Pages
-                  onArchive={setPageChange}
-                  key={"pages-" + selected.id + selected.archived}
-                  project={selected}
-                  csrf={report.csrf}
-                  busy={busy}
-                  request={request}
-                  run={run}
-                />
-                <ProjectActivity
-                  pageChange={pageChange}
-                  key={selected.id + selected.archived + selected.alertsPaused}
-                  projectId={selected.id}
-                  busy={busy}
-                  run={run}
-                  request={request}
-                />
-                <Installations
-                  labInstallation={report.labInstallation}
-                  key={"inst-" + selected.id + selected.archived}
-                  project={selected}
-                  csrf={report.csrf}
-                  busy={busy}
-                  request={request}
-                  run={run}
-                  onVerify={(id, rows) =>
-                    setSelected({
-                      ...selected,
-                      installations: selected.installations.map((item) =>
-                        item.id !== id
-                          ? item
-                          : {
-                              ...item,
-                              runtimeAt:
-                                rows.find((r) => r.source === "runtime")
-                                  ?.receivedAt ?? null,
-                              legacyAt:
-                                rows.find((r) => r.source === "legacy")
-                                  ?.receivedAt ?? null,
-                              runtime:
-                                rows.find((r) => r.source === "runtime")
-                                  ?.total ?? 0,
-                              legacy:
-                                rows.find((r) => r.source === "legacy")
-                                  ?.total ?? 0,
-                            },
-                      ),
-                    })
-                  }
-                  onCreate={(entry) => {
-                    setSelected({
-                      ...selected,
-                      installations: [
-                        {
-                          id: entry.id,
-                          name: entry.name,
-                          runtimeAt: null,
-                          legacyAt: null,
-                          runtime: 0,
-                          legacy: 0,
-                        },
-                        ...selected.installations.filter(
-                          (i) => i.id !== entry.id,
-                        ),
-                      ],
-                    });
-                    setMessage("Instalação cadastrada.");
-                  }}
-                />
-              </>
-            ) : (
-              <>
-                <div className="row">
-                  <h1>Meus projetos</h1>
-                  <button
-                    className="primary"
-                    disabled={busy}
-                    onClick={() => {
-                      setCreating(true);
-                      setMessage("");
-                    }}
-                  >
-                    + Novo projeto
-                  </button>
-                </div>
-                <Dashboard
-                  busy={busy}
-                  projects={projects.filter((p) => !p.archived)}
-                  run={run}
-                  request={request}
-                  open={(id) =>
-                    run(async () =>
-                      setSelected(await request("/projects/" + id)),
-                    )
-                  }
-                />
-                {stale && (
-                  <p role="alert">
-                    Lista desatualizada.{" "}
-                    <button disabled={busy} onClick={back}>
-                      Tentar novamente
-                    </button>
-                  </p>
-                )}
-                <ProjectList
-                  archived={archived}
-                  setArchived={setArchived}
-                  search={search}
-                  setSearch={setSearch}
-                  coverage={coverage}
-                  setCoverage={setCoverage}
+            <PrimaryNav active={area} busy={busy} onSelect={navigate} />
+            <div className="admin-content">
+              {center ? (
+                <IncidentCenter
+                  key={navVersion}
+                  initial={center}
                   busy={busy}
                   projects={projects}
-                  open={(id) =>
-                    run(async () =>
-                      setSelected(await request("/projects/" + id)),
-                    )
-                  }
+                  request={request}
+                  run={run}
                 />
-              </>
-            )}
+              ) : area === "settings" ? (
+                <>
+                  <h1>Configurações</h1>
+                  <NotificationPanel
+                    busy={busy}
+                    run={run}
+                    recipient={report.recipient}
+                    send={() =>
+                      request("/lab/notifications/test", {
+                        method: "POST",
+                        headers: { "X-CSRF-Token": report.csrf },
+                      })
+                    }
+                  />
+                  <h2>Diagnóstico da cópia</h2>
+                  <p>Dados sintéticos do laboratório inicial</p>
+                  <EndpointPanel
+                    busy={busy}
+                    run={run}
+                    inspect={() =>
+                      request("/lab/endpoints", {
+                        method: "POST",
+                        headers: { "X-CSRF-Token": report.csrf },
+                      })
+                    }
+                  />
+                  {report.data.sources.map((s) => (
+                    <article key={s.source}>
+                      {s.source} · v{s.version} · {s.total} registros
+                    </article>
+                  ))}
+                  {report.data.incidents.length === 0 && (
+                    <p>Nenhum incidente registrado.</p>
+                  )}
+                  {report.data.incidents.map((i) => (
+                    <article key={i.id}>
+                      {i.delivery}
+                      <code>{i.id}</code>
+                    </article>
+                  ))}
+                </>
+              ) : area === "dashboard" ? (
+                <>
+                  <h1>Dashboard</h1>
+                  <Dashboard
+                    key={navVersion}
+                    busy={busy}
+                    projects={projects.filter((p) => !p.archived)}
+                    run={run}
+                    request={request}
+                    open={openProject}
+                  />
+                </>
+              ) : creating ? (
+                <form onSubmit={create}>
+                  <h1>Novo projeto</h1>
+                  <label>
+                    Nome do projeto
+                    <input
+                      name="name"
+                      required
+                      placeholder="Ex. Oferta de verão"
+                    />
+                  </label>
+                  <label>
+                    Origem original
+                    <input
+                      name="originalOrigin"
+                      type="text"
+                      inputMode="url"
+                      required
+                      placeholder="http://127.0.0.1:4330"
+                      aria-describedby="hint"
+                    />
+                  </label>
+                  <p id="hint">
+                    Use 127.0.0.1 e uma porta de 1 a 65535, exceto 80. O prefixo
+                    http:// e a barra final são opcionais.
+                  </p>
+                  <label>
+                    Descrição (opcional, até 500 caracteres)
+                    <textarea rows={3} name="description" disabled={busy} />
+                  </label>
+                  <CommercialFields busy={busy} />
+                  <div className="row">
+                    <button type="button" disabled={busy} onClick={back}>
+                      Cancelar
+                    </button>
+                    <button disabled={busy} className="primary">
+                      Cadastrar projeto
+                    </button>
+                  </div>
+                </form>
+              ) : selected ? (
+                <>
+                  <button disabled={busy} onClick={back}>
+                    ← Voltar
+                  </button>
+                  <h1>{selected.name}</h1>
+                  <div
+                    className="project-links"
+                    role="group"
+                    aria-label="Seções do projeto"
+                  >
+                    {[
+                      ["origins", "Origens"],
+                      ["pages", "Páginas"],
+                      ["summary", "Resumo"],
+                      ["incidents", "Incidentes"],
+                      ["alerts", "Alertas"],
+                      ["installations", "Instalações"],
+                    ].map(([id, name]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => {
+                          const target = document.getElementById(
+                            "section-" + id,
+                          );
+                          target?.focus();
+                          target?.scrollIntoView({ block: "start" });
+                        }}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                  <p>{selected.originalOrigin}</p>
+                  {selected.description && (
+                    <p className="description">{selected.description}</p>
+                  )}
+                  <small>ID DO PROJETO</small>
+                  <code>{selected.id}</code>
+                  {selected.archived ? (
+                    <p className="warning">
+                      Projeto arquivado. Histórico disponível para consulta.
+                    </p>
+                  ) : (
+                    <ProjectEditor
+                      key={"edit-" + selected.id}
+                      project={selected}
+                      busy={busy}
+                      run={run}
+                      reload={async () =>
+                        reflectEdit(await request("/projects/" + selected.id))
+                      }
+                      save={async (body) => {
+                        reflectEdit(
+                          await request("/projects/" + selected.id + "/edit", {
+                            method: "POST",
+                            headers: { ...json, "X-CSRF-Token": report.csrf },
+                            body,
+                          }),
+                        );
+                        setMessage("Projeto atualizado.");
+                      }}
+                    />
+                  )}
+                  <ArchiveControl
+                    key={selected.revision}
+                    archived={selected.archived}
+                    busy={busy}
+                    change={() =>
+                      run(async () => {
+                        const updated = await request(
+                          "/projects/" + selected.id + "/archive",
+                          {
+                            method: "POST",
+                            headers: { ...json, "X-CSRF-Token": report.csrf },
+                            body: JSON.stringify({
+                              revision: selected.revision,
+                              archived: !selected.archived,
+                            }),
+                          },
+                        );
+                        setSelected({ ...selected, ...updated });
+                        setArchived(updated.archived);
+                      })
+                    }
+                  />
+                  <Origins
+                    key={"origins-" + selected.id + selected.archived}
+                    project={selected}
+                    csrf={report.csrf}
+                    busy={busy}
+                    request={request}
+                    run={run}
+                  />
+                  <Pages
+                    onArchive={setPageChange}
+                    key={"pages-" + selected.id + selected.archived}
+                    project={selected}
+                    csrf={report.csrf}
+                    busy={busy}
+                    request={request}
+                    run={run}
+                  />
+                  <ProjectActivity
+                    pageChange={pageChange}
+                    key={
+                      selected.id + selected.archived + selected.alertsPaused
+                    }
+                    projectId={selected.id}
+                    busy={busy}
+                    run={run}
+                    request={request}
+                  />
+                  <Installations
+                    labInstallation={report.labInstallation}
+                    key={"inst-" + selected.id + selected.archived}
+                    project={selected}
+                    csrf={report.csrf}
+                    busy={busy}
+                    request={request}
+                    run={run}
+                    onVerify={(id, rows) =>
+                      setSelected({
+                        ...selected,
+                        installations: selected.installations.map((item) =>
+                          item.id !== id
+                            ? item
+                            : {
+                                ...item,
+                                runtimeAt:
+                                  rows.find((r) => r.source === "runtime")
+                                    ?.receivedAt ?? null,
+                                legacyAt:
+                                  rows.find((r) => r.source === "legacy")
+                                    ?.receivedAt ?? null,
+                                runtime:
+                                  rows.find((r) => r.source === "runtime")
+                                    ?.total ?? 0,
+                                legacy:
+                                  rows.find((r) => r.source === "legacy")
+                                    ?.total ?? 0,
+                              },
+                        ),
+                      })
+                    }
+                    onCreate={(entry) => {
+                      setSelected({
+                        ...selected,
+                        installations: [
+                          {
+                            id: entry.id,
+                            name: entry.name,
+                            runtimeAt: null,
+                            legacyAt: null,
+                            runtime: 0,
+                            legacy: 0,
+                          },
+                          ...selected.installations.filter(
+                            (i) => i.id !== entry.id,
+                          ),
+                        ],
+                      });
+                      setMessage("Instalação cadastrada.");
+                    }}
+                  />
+                </>
+              ) : (
+                <>
+                  <div className="row">
+                    <h1 id="projects-heading" tabIndex={-1}>
+                      Meus projetos
+                    </h1>
+                    <button
+                      className="primary"
+                      disabled={busy}
+                      onClick={() => {
+                        setCreating(true);
+                        setMessage("");
+                      }}
+                    >
+                      + Novo projeto
+                    </button>
+                  </div>
+                  {stale && (
+                    <p role="alert">
+                      Lista desatualizada.{" "}
+                      <button disabled={busy} onClick={back}>
+                        Tentar novamente
+                      </button>
+                    </p>
+                  )}
+                  <ProjectList
+                    archived={archived}
+                    setArchived={setArchived}
+                    search={search}
+                    setSearch={setSearch}
+                    coverage={coverage}
+                    setCoverage={setCoverage}
+                    busy={busy}
+                    projects={projects}
+                    open={openProject}
+                  />
+                </>
+              )}
+            </div>
           </>
         )}
-        <p role="status">{message || (busy ? "Carregando…" : "")}</p>
+        <p className="admin-feedback" role="status">
+          {message || (busy ? "Carregando…" : "")}
+        </p>
       </main>
     </>
   );

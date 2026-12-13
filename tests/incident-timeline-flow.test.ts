@@ -75,7 +75,10 @@ test("T4 • linha do tempo da central e retorno por teclado em 360 px", async (
     await page.goto(admin.url);
     await page.getByLabel("Chave local").fill(admin.key);
     await page.getByRole("button", { name: "Entrar" }).click();
-    await page.getByRole("button", { name: "Central de incidentes" }).click();
+    await page
+      .getByRole("navigation", { name: "Principal" })
+      .getByRole("button", { name: "Incidentes", exact: true })
+      .click();
     const center = page.getByRole("region", { name: "Central de incidentes" });
     const host = center.getByLabel("Domínio do incidente");
     await host.fill(domain);

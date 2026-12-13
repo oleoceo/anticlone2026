@@ -83,7 +83,9 @@ export function ProjectActivity({
   return (
     <>
       <section className="activity" aria-label="Resumo do período">
-        <h2>Resumo do período</h2>
+        <h2 tabIndex={-1} id="section-summary">
+          Resumo do período
+        </h2>
         <form
           className="range"
           onChange={() => setSummary(null)}
@@ -161,7 +163,9 @@ export function ProjectActivity({
         </p>
       </section>
       <section className="activity" aria-label="Incidentes do projeto">
-        <h2>Incidentes</h2>
+        <h2 tabIndex={-1} id="section-incidents">
+          Incidentes
+        </h2>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -242,7 +246,9 @@ export function ProjectActivity({
       </section>
       <section className="activity" aria-label="Histórico de alertas">
         <div className="row">
-          <h2>Histórico de alertas</h2>
+          <h2 tabIndex={-1} id="section-alerts">
+            Histórico de alertas
+          </h2>
           <button
             disabled={busy}
             onClick={() =>
