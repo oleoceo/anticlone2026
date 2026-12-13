@@ -33,4 +33,10 @@ Cada ID é branch ac/<id> e unidade de rastreio em issue, PR, commit, teste e re
 - [X] Frontend • status acessível, contexto de botões e teste com nome longo.
 - [X] Painel75 • rascunho, anúncio de persistência e validação de respostas em endpoint-editor.tsx.
 - [X] Ingestao75 • tests/endpoint-flow.test.ts com tráfego sintético por fonte e conflitos.
-- [  ] Maestro • conferir conflito 409, executar a suíte integrada e validar o preview antes de concluir.
+- [X] Maestro • conferir conflito 409, executar a suíte integrada e validar o preview antes de concluir.
+
+### #78 B3 • Período personalizado após #77
+- [X] Ingestao75 • ac/m4-ingestao75 • overview-period.ts e testes de calendário.
+- [X] Painel75 • ac/m4-painel75 • custom-period.tsx, datas obrigatórias com limites inclusivos.
+- [X] Frontend • ac/m4-painel-ux • custom-period-flow.test.ts, limites UTC, isolamento e 360 px.
+- [X] Maestro • ac/m4a-period78 • dashboard, API privada, consulta e validação integrada T4.

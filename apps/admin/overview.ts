@@ -1,3 +1,4 @@
+import { parseOverviewPeriod } from "./overview-period.js";
 import type { Pool } from "pg";
 
 export type Overview = {
@@ -27,12 +28,18 @@ const uuid =
 export async function overview(
   db: Pool,
   projectId: string | null,
-  days: number,
+  period: number | { from: string; to: string },
 ): Promise<Overview | null> {
+  const valid =
+    typeof period === "number"
+      ? [7, 30, 90].includes(period)
+      : period != null &&
+        "from" in period &&
+        parseOverviewPeriod(period) !== null;
   if (
     (projectId !== null &&
       (typeof projectId !== "string" || !uuid.test(projectId))) ||
-    ![7, 30, 90].includes(days)
+    !valid
   )
     return null;
 
@@ -50,7 +57,10 @@ export async function overview(
      ), openings AS (
        SELECT i.id, i.project_id, p.name, i.hostname, i.opened_at, i.closed_at
        FROM public.incidents i JOIN selected p ON p.id = i.project_id
-       WHERE i.opened_at BETWEEN now() - $2::int * interval '24 hours' AND now()
+       WHERE CASE WHEN $2::int IS NOT NULL THEN
+       i.opened_at BETWEEN now() - $2::int * interval '24 hours' AND now()
+       ELSE i.opened_at >= ($3::date::timestamp AT TIME ZONE 'UTC')
+       AND i.opened_at < (($4::date + 1)::timestamp AT TIME ZONE 'UTC') END
      )
      SELECT count(*)::float8 AS projects,
             (SELECT count(*)::float8 FROM public.incidents i
@@ -75,7 +85,9 @@ export async function overview(
             ) AS recent
      FROM selected
      HAVING $1::uuid IS NULL OR count(*) > 0`,
-    [projectId, days],
+    typeof period === "number"
+      ? [projectId, period, null, null]
+      : [projectId, null, period.from, period.to],
   );
   return result.rows[0] ?? null;
 }

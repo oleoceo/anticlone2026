@@ -1,3 +1,4 @@
+import { parseOverviewPeriod } from "./overview-period.js";
 import {
   getEndpointSelection,
   saveEndpointSelection,
@@ -165,24 +166,20 @@ export async function startAdmin(
         return inspectEndpoints();
       },
     );
-    privateApi.get<{ Querystring: { days?: string; project?: string } }>(
-      "/overview",
-      async (req, reply) => {
-        const { days, project } = req.query;
-        if (
-          typeof days !== "string" ||
-          !["7", "30", "90"].includes(days) ||
-          Object.keys(req.query).some(
-            (key) => key !== "days" && key !== "project",
-          ) ||
-          (project !== undefined && typeof project !== "string")
-        )
-          return reply.code(400).send();
-        const result = await overview(db, project ?? null, Number(days));
-        if (!result) return reply.code(404).send();
-        return result;
-      },
-    );
+    privateApi.get<{
+      Querystring: {
+        days?: string;
+        project?: string;
+        from?: string;
+        to?: string;
+      };
+    }>("/overview", async (req, reply) => {
+      const period = parseOverviewPeriod(req.query);
+      if (period === null) return reply.code(400).send();
+      const result = await overview(db, req.query.project ?? null, period);
+      if (!result) return reply.code(404).send();
+      return result;
+    });
     privateApi.get<{ Params: { id: string } }>(
       "/projects/:id/pages",
       async (req, reply) => {
