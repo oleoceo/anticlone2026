@@ -211,3 +211,5 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] #142 integrada pelo PR #144 em 9329d77. CI 49170275592 aprovada. Preview conferido em 360, 860 e 1440 px e Portal Admin com duas evidências sintéticas sem vínculo.
 - [X] #143 • Revisão independente e scripts/check.sh aprovados com 217 testes unitários e 208 de integração. O agregador é puro e depende de entradas autorizadas, sem replays, da mesma janela. Sem acoplamento à coleta.
 - [X] #146 • Classificação sintética B13.1–3 revisada. scripts/check.sh passou com 272 testes unitários e 208 de integração. O preview continua sem atribuição real. CI pós-merge da #143 aprovada.
+- [X] #147 • Configuração sintética de oito percentuais e consulta pela categoria da #146. scripts/check.sh passou com 308 testes unitários, 208 de integração, PostgreSQL 17, Chromium, lint, tipos, build e auditoria. Nenhum efeito sobre a coleta ou o preview.
+- [  ] B11 • Persistência privada por projeto, edição e validação concorrente. Decisão estável e execução em laboratório seguem pendentes.

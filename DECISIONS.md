@@ -58,3 +58,6 @@ Dentro de uma janela previamente filtrada e sem replays, uma sessão vinculada c
 
 ### #146 • Atribuição sintética B13
 Sem medição, a categoria fica indisponível. Com medição vazia ou somente uma indicação de plataforma, o grupo “Direto ou desconhecido” recebe o motivo de sinais insuficientes. Sinais de categorias distintas recebem motivo de conflito, sem precedência presumida. Plataforma isolada não prova mídia paga. Plataformas divergentes ficam sem identificação mesmo que haja consenso sobre a categoria. Sinais repetidos não têm peso extra.
+
+### #147 • B13.4 • Percentuais de abrangência
+Uma configuração tem oito valores obrigatórios. Página e conversão têm percentuais próprios para pago, orgânico, referência e direto ou desconhecido. Cada valor varia de 0 a 100 em passos de 10. Adotamos 0 para desativar apenas aquela combinação. As porcentagens são independentes e não precisam somar 100. Medição ausente não usa a coluna de desconhecidos. A consulta devolve null nesse caso. Consultar o valor configurado não autoriza a ação.
