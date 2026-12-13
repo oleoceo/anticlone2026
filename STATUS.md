@@ -96,3 +96,4 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 
 #92 • Revisão independente identificou repetição de recibos e rejeição tardia. O coletor agora registra apenas o primeiro recibo e o worker protege a prova persistida. Testes de pausa e arquivo agora validam o identificador da tentativa reservada em vez do ID público do alerta.
 #92 • scripts/check.sh aprovado com 181 unitários e 155 em tests/, migração 020 repetida, Chromium, SMTP local 421 e 550, concorrência e reinício do coletor.
+#96 • 336 testes locais aprovados após integração. Chromium validou botões em 320, 360 e 433 px com 16 e 32 px. #97 distribuída para componentes e testes.
