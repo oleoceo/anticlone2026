@@ -100,5 +100,7 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [  ] Definir autorização, duração e retenção antes de medir sessões. Validar atribuição, elegibilidade, percentuais e políticas antes das ações M4C.
 - [X] #146 • Classificação sintética por categoria e plataforma, incluindo conflitos e medição indisponível.
 - [X] #147 • Configurar percentuais independentes por categoria em testes do motor.
-- [  ] Definir a unidade da seleção percentual estável e validar autorização e pausas antes de aplicar políticas.
+- [X] #151 • Definir seleção percentual estável para sessão sintética, ação e categoria.
+- [  ] Validar autorização, elegibilidade e pausas antes de aplicar políticas.
 - [X] #149 • Persistir configurações com controle de revisão e disponibilizar edição no painel privado.
+- [X] #151 • Seleção determinística e estável por escopo sintético, categoria e ação. Sem avaliar política nem executar ações.

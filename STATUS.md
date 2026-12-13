@@ -215,3 +215,5 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] #146 e #147 integradas no PR #148, 17fee05, CI 49172065442 aprovada. Módulos puros sem mudança no preview.
 - [X] #149 • Matriz privada por projeto, migração 022 reaplicada e editor acessível. scripts/check.sh passou com 308 testes unitários e 212 de integração. Chromium em 360 px confirmou persistência, conflito sem reenvio e recuperação do foco. Não há ativação de ações.
 - [  ] M4B • Estabilidade da seleção percentual, elegibilidade, pausas e autorização de medição. M4C depende do motor e de destinos de laboratório autorizados.
+- [X] #151 • Seleção percentual estável por escopo sintético. SHA-256 com bucket uniforme de 0 a 99; ajuste de percentual preserva os casos já incluídos. Revisão independente sem bloqueios. scripts/check.sh passou com 316 testes unitários e 212 de integração, PostgreSQL 17, Chromium, lint, tipos, build e auditoria. Nenhuma ação é executada.
+- [  ] #152 • Avaliador das políticas de página e CTA no laboratório. Definir a relação com classificação, seleção, elegibilidade e pausas antes da execução.

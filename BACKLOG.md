@@ -267,3 +267,9 @@ Contrato #118 • GET privado /projects/:id/installations/:installation/kit sem 
 - Ingestao75 ac/m4-ingestao75 • tests/project-percentages.test.ts. Isolamento, conflitos, arquivo e no-op.
 - Painel75 ac/m4-painel75 • apps/web/percentage-fields.tsx. Oito seletores independentes responsivos e acessíveis, sem chamadas HTTP.
 - Frontend ac/m4-painel-ux • tests/project-percentages-flow.test.ts. Edição por teclado em 360 px e persistência após recarregar. Nenhuma ação ativada.
+
+### #151 • M4B • Seleção percentual estável
+- Maestro ac/m4b-selecao151 • packages/analytics/traffic-selection.ts e DECISIONS.md. SHA-256 com bucket uniforme estável por projeto, instalação, origem, sessão, ação e categoria. Ampliar o percentual mantém seleções anteriores.
+- Ingestao75 ac/m4-ingestao75 • packages/analytics/traffic-selection.test.ts. Repetição entre fontes, isolamento dos escopos, monotonicidade, bordas, ausência e indisponibilidade.
+- Frontend ac/m4-painel-ux • revisão somente leitura da saída e privacidade.
+- A saída de seleção não comprova elegibilidade, autorização ou mitigação. Sem navegação ou aplicação real.
