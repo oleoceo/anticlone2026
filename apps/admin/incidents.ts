@@ -33,7 +33,42 @@ type Evidence = {
   receivedAt: string;
 };
 
+export type TimelineEvent = {
+  kind:
+    | "opened"
+    | "firstReceived"
+    | "lastReceived"
+    | "queued"
+    | "attempted"
+    | "sent"
+    | "closed";
+  at: string;
+};
+type AlertTimes = {
+  queued: Date | null;
+  attempted: Date | null;
+  sent: Date | null;
+};
+function buildTimeline(
+  { openedAt, closedAt, firstReceivedAt, lastReceivedAt }: Incident,
+  alert: AlertTimes,
+) {
+  // Ordenação estável preserva a prioridade dos marcos com o mesmo milissegundo.
+  const events: TimelineEvent[] = [];
+  function add(kind: TimelineEvent["kind"], at?: string | null) {
+    if (at) events.push({ kind, at });
+  }
+  add("closed", closedAt);
+  add("sent", alert.sent?.toISOString());
+  add("attempted", alert.attempted?.toISOString());
+  add("queued", alert.queued?.toISOString());
+  if (lastReceivedAt !== firstReceivedAt) add("lastReceived", lastReceivedAt);
+  add("firstReceived", firstReceivedAt);
+  add("opened", openedAt);
+  return events.sort((a, b) => b.at.localeCompare(a.at));
+}
 export type IncidentDetails = Incident & {
+  timeline: TimelineEvent[];
   evidence: Evidence[];
   routes: { pagePath: Evidence["pagePath"]; runtime: number; legacy: number }[];
 };
@@ -112,14 +147,17 @@ export async function incidentDetails(
   )
     return null;
 
-  const { rows } = await db.query<{
-    incident: Incident;
-    evidence: Evidence[];
-    routes: IncidentDetails["routes"];
-  }>(
-    `SELECT row_to_json(s) AS incident, details.*
+  const { rows } = await db.query<
+    AlertTimes & {
+      incident: Incident;
+      evidence: Evidence[];
+      routes: IncidentDetails["routes"];
+    }
+  >(
+    `SELECT row_to_json(s) AS incident, details.*, initial.created_at AS queued, initial.attempted_at AS attempted, initial.sent_at AS sent
      FROM public.projects p
      CROSS JOIN LATERAL (${incidentSummary} AND i.id=$2) s
+     LEFT JOIN public.outbox initial ON initial.incident_id=s.id AND initial.type='initial'
      CROSS JOIN LATERAL (
        WITH validated AS (
          SELECT e.installation_id, e.source, e.event_id, o.received_at,e.page_checked_at,e.page_id,e.page_archived,e.page_served,
@@ -182,6 +220,11 @@ export async function incidentDetails(
   for (const evidence of row?.evidence ?? [])
     evidence.artifactVersion = displayVersion(evidence.artifactVersion);
   return row
-    ? { ...row.incident, routes: row.routes, evidence: row.evidence }
+    ? {
+        ...row.incident,
+        timeline: buildTimeline(row.incident, row),
+        routes: row.routes,
+        evidence: row.evidence,
+      }
     : null;
 }

@@ -103,7 +103,14 @@ test("T4 • filtros e limpeza dos incidentes do projeto em 360 px", async () =>
     await region
       .getByRole("button", { name: /^exemplo\.test · Confirmado/ })
       .click();
-    await region.getByRole("button", { name: /Lista de incidentes/ }).click();
+    const back = region.getByRole("button", { name: /Lista de incidentes/ });
+    await expect
+      .poll(() => back.evaluate((el) => document.activeElement === el))
+      .toBe(true);
+    await page.keyboard.press("Enter");
+    await expect
+      .poll(() => cards.first().evaluate((el) => document.activeElement === el))
+      .toBe(true);
     expect(await status.inputValue()).toBe("active");
     expect(await host.inputValue()).toBe(domain);
     expect(await cards.count()).toBe(1);

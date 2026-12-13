@@ -64,3 +64,9 @@ Cada ID é branch ac/<id> e unidade de rastreio em issue, PR, commit, teste e re
 - [X] Painel75 • ac/m4-painel75 • apps/web/incident-center-cards.tsx, identificação de projeto e horários.
 - [X] Frontend • ac/m4-painel-ux • tests/incident-center-flow.test.ts, navegação e filtros em 360 px.
 - [X] Maestro • ac/m4a-center86 • consulta paginada, GET privado /incidents e integração da lista e detalhe. Revisão e testes PostgreSQL e Chromium.
+
+### #88 B15.5 • Linha do tempo após #87
+- [X] Ingestao75 • ac/m4-ingestao75 • tests/incident-timeline.test.ts, dados retidos e isolamento.
+- [X] Painel75 • ac/m4-painel75 • apps/web/incident-timeline.tsx, horários UTC e marcos reais.
+- [X] Frontend • ac/m4-painel-ux • tests/incident-timeline-flow.test.ts, 360 px e tentativa sem confirmação.
+- [X] Maestro • ac/m4a-timeline88 • integrar detalhe e histórico do alerta inicial no mesmo snapshot e validar T4.
