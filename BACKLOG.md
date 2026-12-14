@@ -437,3 +437,4 @@ Maestro em Chegada153 ac/m4c-chegada153 integra o caso ao T5 do PR #181 após ap
 ## M5 • T6 geração ausente e leitura negada
 - Maestro em Geracao185, ac/m5-geracao185, scripts/check-image.sh e scripts/verify-startup-failure.mjs. Validar recusa com tabela vazia, reparo por 028 e recusa sem SELECT de jobs, sem criar projetos. Revalidar partida normal após devolver acesso.
 - Ingestao75 em ac/m4-ingestao75 revisa o isolamento e os controles de recuperação sem editar arquivos.
+- Sequência local do Maestro em Geracao185, scripts/check.sh. No backup sintético já recusado, testar geração ausente e referência externa malformada com código 2, distinto de divergência válida com código 1. Frontend em ac/m4-painel-ux revisa o controle em leitura.
