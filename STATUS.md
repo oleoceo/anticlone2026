@@ -267,3 +267,7 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] eabbbaf • 347 testes unitários e 253 de integração. O backup sintético anterior à exclusão foi recusado antes da inicialização. O backup novo não continha as marcas de teste dos alvos. A página irmã permaneceu ativa. A troca de pacotes eabbbaf → f7b226a → eabbbaf preservou essas garantias e os três alertas sem reenvio.
 - [ ] O ensaio depende da referência atual em uma origem íntegra. Validação externa, expurgo físico, WAL e perda da origem pendentes com Hermes em M5. #135 permanece aberta.
 - [ ] Próxima prioridade do motor #153. Separar configuração, seleção e confirmação na visita comum do laboratório. Preservar o fluxo explícito. Não inferir mitigação de um clique ou do retorno HTTP.
+
+## #153 • Seleção e chegada no laboratório
+- [X] bdfb3b8 • Visita comum com as duas regras habilitadas, duas fontes e uma sessão. No ensaio explícito, perda da resposta 303 seguida de nova tentativa com chegada confirmada pelo Chromium. Um alerta. Taxa de mitigação indisponível. scripts/check.sh passou com 347 testes unitários, 254 de integração e T6 com retorno a e58eaec.
+- [ ] A queda do destino após entrega do 303 e a confirmação de execução por sessão continuam pendentes. A visita comum permanece em monitoramento.
