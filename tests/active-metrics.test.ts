@@ -150,6 +150,14 @@ test("T5 • resumo deduplica sessões pelo escopo ativo e reconhece expiração
         )
       ).rows,
     ).toEqual([{ session_hash: null }]);
+    expect(
+      (
+        await db.query(
+          "SELECT origin FROM active_session_links WHERE project_id=$1 AND session_hash=$2",
+          [project, hash],
+        )
+      ).rows,
+    ).toEqual([{ origin }, { origin }]);
     await db.query("ROLLBACK TO SAVEPOINT one_origin");
 
     const expired = await db.query(
