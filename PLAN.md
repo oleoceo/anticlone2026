@@ -160,3 +160,7 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 
 - [X] #153 • Distinguir seleção, interrupção antes da entrega do 303 e chegada ao checkout em ensaio explícito.
 - [X] #153 • Testar falha HTTP 503 no checkout após entrega do redirecionamento e recuperação com 200.
+
+- [X] M5 • Autenticar revisão e conteúdo do pacote com assinatura temporária antes da extração local.
+- [X] M5 • Retomar N em diretório limpo com os mesmos bytes assinados após N−1 no banco restaurado.
+- [ ] M5 • Validar imagens, confiança externa da release e recuperação sem depender do banco de origem em ambiente autorizado.

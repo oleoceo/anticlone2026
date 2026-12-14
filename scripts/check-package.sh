@@ -24,10 +24,25 @@ previous=$(git rev-parse --verify "$change^1") || {
 }
 bash scripts/package.sh "$previous" > "$tmp/previous.tar.gz"
 root=$PWD
+node --test scripts/lab-signature.test.mjs
+digest=$(sha256sum "$tmp/lab.tar.gz")
+verify_digest() {
+  [[ $(sha256sum "$tmp/lab.tar.gz") == "$digest" ]] || {
+    echo "O pacote da revisão atual mudou durante o ensaio." >&2
+    exit 1
+  }
+}
+signature="$root/scripts/lab-signature.mjs"
+node "$signature" keygen "$tmp/private.pem" "$tmp/public.pem"
+node "$signature" sign "$tmp/private.pem" "$expected" "$tmp/lab.tar.gz" "$tmp/lab.sig"
+node "$signature" sign "$tmp/private.pem" "$previous" "$tmp/previous.tar.gz" "$tmp/previous.sig"
+rm "$tmp/private.pem"
+
 prepare_runtime() (
-  local profile=$1 revision=$2
+  local profile=$1 revision=$2 archive=$3
   mkdir "$tmp/$profile"
-  tar -xzf "$tmp/$profile.tar.gz" -C "$tmp/$profile"
+  node "$signature" verify "$tmp/public.pem" "$revision" "$tmp/$archive.tar.gz" "$tmp/$archive.sig" |
+    tar --no-same-owner --no-same-permissions -xzf - -C "$tmp/$profile"
   cd "$tmp/$profile"
   grep -Fxq "revision=$revision" BUILD
   grep -Fxq 'profile=lab' BUILD
@@ -44,10 +59,13 @@ verify_runtime() (
   node --input-type=module < "$root/scripts/verify-restored-alerts.mjs"
   echo "Pacote $1 aprovado em restore_check."
 )
-prepare_runtime lab "$expected"
-prepare_runtime previous "$previous"
+prepare_runtime lab "$expected" lab
+prepare_runtime previous "$previous" previous
 verify_runtime lab current
 verify_runtime previous previous
-verify_runtime lab resumed
+verify_digest
+prepare_runtime resumed "$expected" lab
+verify_runtime resumed resumed
+verify_digest
 echo "Ensaio de retorno $expected -> $previous -> $expected"
 (cd "$tmp" && sha256sum lab.tar.gz previous.tar.gz)

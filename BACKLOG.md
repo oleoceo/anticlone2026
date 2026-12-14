@@ -419,3 +419,7 @@ Maestro também ajusta a orientação em apps/lab/visit.ts. Cobrir falha de cheg
 
 ## #153 • Checkout indisponível após 303
 Maestro em Chegada153 ac/m4c-chegada153 integra o caso ao T5 do PR #181 após aprovação. Ingestao75 em ac/m4-ingestao75 cria somente tests/checkout-failure.ts, falha única 503 limitada ao checkout premium da instância original do teste via fastify.initialization. Painel75 em ac/m4-painel75 revisa a comprovação da cadeia e do conteúdo em leitura. Sem mudar a aplicação, preview ou serviços externos.
+
+## M5 • Assinatura local e reinstalação no retorno
+- Maestro em Assinatura182 ac/m5-assinatura182 implementa scripts/lab-signature.mjs e integra scripts/check-package.sh. Assinatura Ed25519 local associada ao perfil, revisão e bytes do pacote. Verificar antes de extrair e repetir com árvore limpa ao retomar N. Sem exportar chaves nem alterar infraestrutura.
+- Ingestao75 em ac/m4-ingestao75 cria scripts/lab-signature.test.mjs com node:test e dados temporários. Frontend em ac/m4-painel-ux revisa isolamento do retorno e Painel75 em ac/m4-painel75 revisa verificação da assinatura em leitura. Testar adulteração, troca de revisão, chave alheia, saída vazia nas recusas e T6 completo.
