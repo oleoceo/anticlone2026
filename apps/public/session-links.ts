@@ -11,13 +11,14 @@ export async function cleanupExpiredSessionLinks(
     WITH expired AS (
       DELETE FROM public.active_session_links
       WHERE expires_at <= statement_timestamp()
-      RETURNING installation_id, session_hash
+      RETURNING installation_id, origin, session_hash
     )
     UPDATE public.observations AS o
     SET session_hash = NULL
     FROM expired AS e
     WHERE o.installation_id = e.installation_id
       AND o.session_hash = e.session_hash
+      AND o.payload->>'origin' = e.origin
   `);
 }
 
