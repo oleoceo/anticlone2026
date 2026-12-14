@@ -298,3 +298,4 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 
 - [X] #194 • 14f8d1b e d3c8bb2. Leitura mínima nos dois bancos e recuperação após revogação. Revisão Ingestao75. T6 e CI aprovados em f1e08ea.
 - [X] #195 • f43805b e eca7dfc. O T6 local detectou dois UUIDs e dois hashes isolados, aceitou um hash parecido e detectou a pausa da página irmã. Revisão Ingestao75. Passaram 347 unitários e 254 integrações.
+- [X] #196 • 0220145 e 3cfc2da. T6 bloqueou criação e restauração sem a origem, confirmou destino vazio e retomou após recuperação. Revisão Frontend. 347 testes unitários e 254 integrações aprovados.

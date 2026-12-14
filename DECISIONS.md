@@ -207,3 +207,6 @@ O diagnóstico exige SELECT por coluna nas três relações previstas e recusa S
 
 ## M5 #195 • Resíduos de sessão
 O ensaio procura os dois hashes sintéticos do projeto excluído mesmo quando o registro perdeu os identificadores originais. Os controles usam uma função temporária e transações revertidas. Essa prova se limita às tabelas públicas da restauração sintética. A eliminação física de cópias externas segue pendente.
+
+## M5 #196 • Atualidade do backup
+Uma assinatura válida comprova integridade. Para detectar exclusões posteriores, o T6 consulta a geração na origem antes de criar e restaurar. A perda de acesso bloqueia o procedimento. Recuperar sem origem exige uma referência independente, confiável e atualizada a cada exclusão. O ensaio não garante exclusão concorrente durante o replay.

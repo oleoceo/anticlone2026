@@ -482,3 +482,6 @@ Diagnóstico usa somente colunas necessárias. T6 prova que payload de observati
 
 ## M5 #195 • Resíduos após restauração
 Maestro no andar Residuos195, ac/m5-residuos195. Ampliar scripts/verify-removal.sql e scripts/check.sh com testes transacionais em PG17 descartável para UUIDs, hashes sem vínculo e preservação da irmã. Ingestao75 revisa em leitura. Exigir T6, comparação de estado e CI.
+
+## M5 #196 • Origem indisponível
+Maestro no andar Origem196 ac/m5-origem196. Em scripts/check-backup.mjs interromper conexões novas somente à origem sintética após autenticação e verificar bloqueio antes de criar e restaurar. Restabelecer em finally. Frontend revisa em leitura. PG17 e CI.

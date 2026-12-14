@@ -104,8 +104,10 @@ function restore([id, target, expected]) {
   // Parse the entire signed dump as SQL without executing it or logging it.
   parse(verified);
   if (generation() !== expected) throw Error();
-  const create = (db) =>
+  function create(db) {
+    if (generation() !== expected) throw Error();
     pg(["createdb", "-U", "postgres", "-T", "template0", db]);
+  }
   const sql = (db, input) =>
     pg(
       ["psql", "-XAtq", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-d", db],
@@ -131,11 +133,50 @@ function restore([id, target, expected]) {
   }
 
   if (target === "restore_check") {
+    // Only the disposable source database loses access. template1 stays reachable.
+    function withoutSource(operation) {
+      const admin = (command) => sql("template1", command);
+      try {
+        admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
+        try {
+          operation();
+        } catch (error) {
+          if (
+            error.status === 2 &&
+            !error.signal &&
+            !error.code &&
+            error.stderr
+              ?.toString()
+              .includes(
+                'database "postgres" is not currently accepting connections',
+              )
+          )
+            return;
+          throw error;
+        }
+        throw Error("Operação aceita sem conferir geração");
+      } finally {
+        admin("ALTER DATABASE postgres ALLOW_CONNECTIONS true");
+      }
+    }
+    withoutSource(() => create(target));
+    create(target);
+    withoutSource(() => replay(target));
+    if (
+      sql(
+        target,
+        "SELECT count(*) FROM pg_class WHERE relnamespace='public'::regnamespace",
+      )
+        .toString()
+        .trim() !== "0"
+    )
+      throw Error();
+    console.log("T6: criação e restauração bloqueadas sem acesso à origem.");
     const assertions = readFileSync(
       new URL("./verify-rollback.sql", import.meta.url),
     );
     for (const db of ["restore_control", target]) {
-      create(db);
+      if (db !== target) create(db);
       // Block the post-data index from migration 021 after COPY has run.
       sql(
         db,
