@@ -9,7 +9,7 @@ import {
   verifyBackup,
 } from "./backup-integrity.mjs";
 
-function restore([id, target, expected, prior]) {
+function restore([id, target, expected, prior, witnessId]) {
   if (
     !/^[0-9a-f]{64}$/.test(id) ||
     !["restore_before_delete", "restore_check"].includes(target)
@@ -27,10 +27,10 @@ function restore([id, target, expected, prior]) {
     { encoding: "utf8", timeout: 5000, stdio: "pipe" },
   );
   if (label.trim() !== "synthetic") throw Error();
-  function pg(args, input) {
+  function pg(args, input, container = id) {
     return execFileSync(
       "docker",
-      ["exec", ...(input ? ["-i"] : []), id, ...args],
+      ["exec", ...(input ? ["-i"] : []), container, ...args],
       {
         input,
         maxBuffer: maxBackupSize,
@@ -109,10 +109,11 @@ function restore([id, target, expected, prior]) {
     if (generation() !== expected) throw Error();
     pg(["createdb", "-U", "postgres", "-T", "template0", db]);
   }
-  const sql = (db, input) =>
+  const sql = (db, input, container = id) =>
     pg(
       ["psql", "-XAtq", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-d", db],
       Buffer.from(input),
+      container,
     );
   function replay(db, reference = generation, bytes = verified) {
     if (reference() !== expected) throw Error();
@@ -176,7 +177,32 @@ function restore([id, target, expected, prior]) {
     // Publish independently of the archive in this quiescent synthetic cluster.
     const authority = generateKeyPairSync("ed25519");
     const witness = "recovery_witness";
-    create(witness);
+    if (!/^[0-9a-f]{64}$/.test(witnessId) || id === witnessId) throw Error();
+    const profile = execFileSync(
+      "docker",
+      [
+        "inspect",
+        "--type=container",
+        "--format",
+        '{{index .Config.Labels "anticlone.t6"}} {{.HostConfig.NetworkMode}}',
+        witnessId,
+      ],
+      { encoding: "utf8", timeout: 5000, stdio: "pipe" },
+    );
+    if (profile.trim() !== "witness none") throw Error();
+    const witnessAdmin = (command) => sql("postgres", command, witnessId);
+    const identity = "SELECT system_identifier FROM pg_control_system()";
+    const primary = sql("postgres", identity).toString().trim();
+    const separate = witnessAdmin(identity).toString().trim();
+    if (
+      !/^\d+$/.test(primary) ||
+      !/^\d+$/.test(separate) ||
+      primary === separate
+    )
+      throw Error();
+    witnessAdmin("CREATE DATABASE recovery_witness TEMPLATE template0");
+    const witnessSql = (command) => sql(witness, command, witnessId);
+    console.log("T6: referência em cluster PG17 distinto sem rede.");
     if (
       !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
         prior,
@@ -184,15 +210,11 @@ function restore([id, target, expected, prior]) {
       prior === expected
     )
       throw Error();
-    sql(
-      witness,
-      `CREATE TABLE trusted(singleton boolean PRIMARY KEY CHECK(singleton), generation uuid NOT NULL);
-        INSERT INTO trusted VALUES(true,'${prior}');`,
-    );
+    witnessSql(`CREATE TABLE trusted(singleton boolean PRIMARY KEY CHECK(singleton), generation uuid NOT NULL);
+        INSERT INTO trusted VALUES(true,'${prior}');`);
     function reference(previous) {
       const challenge = randomBytes(32);
-      const current = sql(
-        witness,
+      const current = witnessSql(
         "SELECT generation FROM trusted WHERE singleton",
       )
         .toString()
@@ -374,7 +396,9 @@ function restore([id, target, expected, prior]) {
       try {
         restoreOffline(archive, signature, () => {
           openProbe();
-          admin("ALTER DATABASE recovery_witness ALLOW_CONNECTIONS false");
+          witnessAdmin(
+            "ALTER DATABASE recovery_witness ALLOW_CONNECTIONS false",
+          );
           interrupted = true;
         });
       } catch (error) {
@@ -392,7 +416,7 @@ function restore([id, target, expected, prior]) {
           throw error;
         rejected = true;
       } finally {
-        admin("ALTER DATABASE recovery_witness ALLOW_CONNECTIONS true");
+        witnessAdmin("ALTER DATABASE recovery_witness ALLOW_CONNECTIONS true");
       }
       if (!rejected || probePid) throw Error();
       assertBlocked();
@@ -426,10 +450,7 @@ function restore([id, target, expected, prior]) {
     }
     const published = generation();
     if (published !== expected) throw Error();
-    sql(
-      witness,
-      `UPDATE trusted SET generation='${published}' WHERE singleton`,
-    );
+    witnessSql(`UPDATE trusted SET generation='${published}' WHERE singleton`);
     try {
       admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
       expectBlocked(oldArchive, oldSignature, "Backup local inválido.");
@@ -484,8 +505,7 @@ function restore([id, target, expected, prior]) {
             .trim();
           if (next === expected || next === prior) throw Error();
           signReference(authority.privateKey, next, randomBytes(32));
-          const stored = sql(
-            witness,
+          const stored = witnessSql(
             `UPDATE trusted SET generation='${next}' WHERE singleton RETURNING generation`,
           )
             .toString()

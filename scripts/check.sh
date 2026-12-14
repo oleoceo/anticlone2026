@@ -7,7 +7,12 @@ npm run build
 npm audit --audit-level=high
 export POSTGRES_PASSWORD="$(openssl rand -hex 20)"
 id=$(docker run --rm -d --label anticlone.t6=synthetic -e POSTGRES_PASSWORD -p 127.0.0.1::5432 postgres:17-alpine)
-trap 'docker stop -t 2 "$id" >/dev/null' EXIT
+witness_id=
+cleanup_clusters() {
+  docker stop -t 5 "$id" >/dev/null || true
+  if [[ -n $witness_id ]]; then docker stop -t 5 "$witness_id" >/dev/null; fi
+}
+trap cleanup_clusters EXIT
 for i in {1..60}; do
   if docker exec "$id" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then break; fi
   sleep 1
@@ -120,7 +125,14 @@ else
   fi
 fi
 echo 'T6: backup anterior à exclusão recusado antes da inicialização.'
-node scripts/check-backup.mjs "$id" restore_check "$current_generation" "$before_delete"
+witness_id=$(POSTGRES_PASSWORD="$(openssl rand -hex 20)" docker run --rm -d --network none --label anticlone.t6=witness -e POSTGRES_PASSWORD postgres:17-alpine)
+for i in {1..60}; do
+  if docker exec "$witness_id" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then break; fi
+  sleep 1
+done
+node scripts/check-backup.mjs "$id" restore_check "$current_generation" "$before_delete" "$witness_id"
+docker stop -t 5 "$witness_id" >/dev/null
+witness_id=
 # Corrupt only the already rejected synthetic copy. Never repair a backup
 # by manufacturing a generation that cannot be compared to the source.
 expect_unverifiable() {

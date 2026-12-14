@@ -503,3 +503,6 @@ Maestro em Perda201 ac/m5-perda201 altera scripts/check-backup.mjs. Interromper 
 
 ## M5 #202 • Resposta repetida na conferência final
 Maestro no andar Desafio202 ac/m5-desafio202 integra scripts/check-backup.mjs. Reusar prova válida da mesma geração diante de desafio novo, exigir bloqueio, recusa real e retomada com prova fresca. Frontend revisa em leitura. T6 e CI.
+
+## M5 #203 • Instância separada da referência
+Maestro no andar Testemunha203 ac/m5-testemunha203 integra scripts/check.sh e scripts/check-backup.mjs. Ingestao75 e Frontend revisam isolamento e limpeza. PG17 sem rede, identidade física distinta, nenhuma cópia de dados da aplicação na referência. T6 e CI.
