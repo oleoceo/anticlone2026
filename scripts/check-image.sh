@@ -6,6 +6,10 @@ export LC_ALL=C
 cd "$(dirname "$0")/.."
 runtime=${1:?}
 diagnostic=${2:?}
+older=${3:?}
+restored=${4:?}
+[[ $restored =~ ^[0-9a-f]{64}$ && $older == /* ]]
+[[ $(docker inspect --type=container -f '{{index .Config.Labels "anticlone.t6"}}' "$restored") == synthetic ]]
 [[ $diagnostic == /* ]]
 grep -Fxq 'profile=diagnostic' "$diagnostic/BUILD"
 grep -Fxq "node=$(node -v)" "$diagnostic/BUILD"
@@ -17,6 +21,7 @@ grep -Fxq "node=$(node -v)" "$runtime/BUILD"
 tmp=$(mktemp -d)
 tag=anticlone-lab-check:$(openssl rand -hex 12)
 diagnostic_tag=anticlone-diagnostic-check:$(openssl rand -hex 12)
+older_tag=anticlone-older-check:$(openssl rand -hex 12)
 app=
 pg=
 cleanup() {
@@ -26,6 +31,7 @@ cleanup() {
   if [[ -n ${app:-} ]]; then docker rm -fv "$app" >/dev/null || true; fi
   if [[ -n ${pg:-} ]]; then docker stop -t 5 "$pg" >/dev/null || docker rm -fv "$pg" >/dev/null || true; fi
   if [[ -f $tmp/diagnostic ]]; then docker image rm "$diagnostic_tag" >/dev/null || true; fi
+  if [[ -f $tmp/older ]]; then docker image rm "$older_tag" >/dev/null || true; fi
   if [[ -f $tmp/image ]]; then docker image rm "$tag" >/dev/null || true; fi
   rm -rf -- "$tmp"
 }
@@ -58,7 +64,12 @@ grep -Fx "Imagem local verificada." "$tmp/lab-result"
 
 # Build from the separately authenticated diagnostic package, without npm.
 node --test scripts/diagnostic-{deps,tree}.test.mjs
-diag=$tmp/diagnostic-context/rootfs
+build_diagnostic() {
+local diagnostic=$1 profile=$2 diagnostic_tag=$3
+local diag=$tmp/$profile-context/rootfs expected_packages expected_tree diagnostic_image
+grep -Fxq 'profile=diagnostic' "$diagnostic/BUILD"
+grep -Fxq "node=$(node -v)" "$diagnostic/BUILD"
+(cd "$diagnostic" && sha256sum --strict --quiet -c SHA256SUMS)
 mkdir -p "$diag/app"
 cp -RP "$fs"/{bin,lib,lib64} "$diag/"
 cp -RP "$diagnostic"/{BUILD,package.json,dist,node_modules} "$diag/app/"
@@ -84,13 +95,59 @@ import { treeDigest } from "./scripts/diagnostic-tree.mjs";
 console.log(treeDigest(process.argv[2]));
 JS
 )
-docker build --network=none --quiet --iidfile "$tmp/diagnostic" -t "$diagnostic_tag" -f scripts/diagnostic.Dockerfile "$tmp/diagnostic-context"
-diagnostic_image=$(cat "$tmp/diagnostic")
+docker build --network=none --quiet --iidfile "$tmp/$profile" -t "$diagnostic_tag" -f scripts/diagnostic.Dockerfile "$tmp/$profile-context"
+diagnostic_image=$(cat "$tmp/$profile")
 rm -f "$tmp/probe"
 cat scripts/diagnostic-tree.mjs scripts/verify-image.mjs |
   docker run --cidfile "$tmp/probe" --rm -i --network none "${diagnostic_limits[@]}" "$diagnostic_image" --input-type=module - diagnostic "$expected_packages" "$expected_tree" >"$tmp/diagnostic-result"
 grep -Fx "Imagem local verificada." "$tmp/diagnostic-result"
 grep -E "^T6: dependências do diagnóstico conferidas: [1-9][0-9]*$" "$tmp/diagnostic-result"
+
+}
+build_diagnostic "$diagnostic" diagnostic "$diagnostic_tag"
+build_diagnostic "$older" older "$older_tag"
+diagnostic_image=$(cat "$tmp/diagnostic")
+older_image=$(cat "$tmp/older")
+[[ $diagnostic_image != "$older_image" ]]
+
+# Reuse the restored T6 database in its private loopback namespace.
+restored_sql() {
+  docker exec -i "$restored" psql -XAtq -U postgres -d restore_check -v ON_ERROR_STOP=1
+}
+state() {
+  restored_sql < scripts/diagnostic-state.sql
+}
+reader_password=$(openssl rand -hex 20)
+restored_sql <<SQL
+CREATE ROLE rollback_reader LOGIN PASSWORD '$reader_password' CONNECTION LIMIT 2;
+GRANT USAGE ON SCHEMA public TO rollback_reader;
+GRANT SELECT(singleton,generation) ON public.recovery_generation TO rollback_reader;
+GRANT SELECT(installation_id,source,event_id,received_at) ON public.observations TO rollback_reader;
+GRANT SELECT(installation_id,source,event_id,status) ON public.jobs TO rollback_reader;
+SQL
+baseline=$(state)
+[[ $baseline =~ ^[0-9a-f]{64}$ ]]
+run_phase() {
+  local phase=$1 selected=$2 connections snapshot
+  app=$(DATABASE_URL="postgresql://rollback_reader:$reader_password@127.0.0.1:5432/restore_check" \
+    docker run -d --network "container:$restored" "${diagnostic_limits[@]}" -e DATABASE_URL "$selected")
+  docker exec -i "$app" /bin/node --input-type=module - ready <scripts/verify-diagnostic.mjs
+  connections=$(echo "SELECT count(*) FROM pg_stat_activity WHERE datname='restore_check' AND usename='rollback_reader'" | restored_sql)
+  [[ $connections == 1 || $connections == 2 ]]
+  docker stop -t 10 "$app" >/dev/null
+  [[ $(docker inspect -f '{{.State.ExitCode}}' "$app") == 0 ]]
+  docker rm -v "$app" >/dev/null
+  app=
+  connections=$(echo "SELECT count(*) FROM pg_stat_activity WHERE usename='rollback_reader'" | restored_sql)
+  [[ $connections == 0 ]]
+  snapshot=$(state)
+  [[ $snapshot == "$baseline" ]]
+  echo "T6: diagnóstico $phase encerrado sem conexões, dados e sequências preservados."
+}
+run_phase atual "$diagnostic_image"
+run_phase anterior "$older_image"
+run_phase retomado "$diagnostic_image"
+unset reader_password
 
 # Separate loopback namespace with only this test's PostgreSQL and lab.
 export POSTGRES_PASSWORD="$(openssl rand -hex 20)"
@@ -104,6 +161,27 @@ if (( ! ready )); then echo 'PG17 indisponível após 60 tentativas.' >&2; exit 
 sql() {
   docker exec -i "$pg" psql -Xq -U postgres -v ON_ERROR_STOP=1
 }
+# Negative controls live in the separate scratch cluster, never in the restore.
+echo 'CREATE DATABASE restore_check' | sql
+control_sql() {
+  docker exec -i "$pg" psql -XAtq -U postgres -d restore_check -v ON_ERROR_STOP=1
+}
+control_sql <<'SQL'
+CREATE TABLE public.projects(id integer);
+INSERT INTO public.projects VALUES (1);
+CREATE TABLE public.recovery_generation(singleton boolean, generation uuid);
+INSERT INTO public.recovery_generation VALUES (true, gen_random_uuid());
+CREATE SEQUENCE public.sample;
+SQL
+original=$(control_sql <scripts/diagnostic-state.sql)
+echo 'UPDATE public.projects SET id=2' | control_sql
+changed=$(control_sql <scripts/diagnostic-state.sql)
+[[ $original =~ ^[0-9a-f]{64}$ && $changed != "$original" ]]
+# The first nextval changes is_called even though last_value stays at 1.
+echo "SELECT nextval('public.sample')" | control_sql >/dev/null
+advanced=$(control_sql <scripts/diagnostic-state.sql)
+[[ $advanced =~ ^[0-9a-f]{64}$ && $advanced != "$changed" ]]
+echo 'T6: alteração de linha e primeiro uso de sequência detectados.'
 for migration in "$runtime"/db/[0-9][0-9][0-9].sql; do
   [[ ${migration##*/} == 028.sql ]] && break
   sql < "$migration"
@@ -199,6 +277,9 @@ JS
 diagnostic_refusal "$diagnostic_url"
 grant_jobs='GRANT SELECT(installation_id,source,event_id,status) ON public.jobs TO diagnostic_reader'
 echo "$grant_jobs" | sql
+echo "UPDATE public.recovery_generation SET generation='00000000-0000-0000-0000-000000000000' WHERE singleton" | sql
+diagnostic_refusal "$diagnostic_url"
+echo "UPDATE public.recovery_generation SET generation=gen_random_uuid() WHERE singleton" | sql
 diagnostic_refusal "$diagnostic_url?options=invalid"
 app=$(DATABASE_URL="$diagnostic_url" docker run -d --network "container:$pg" "${diagnostic_limits[@]}" -e DATABASE_URL "$diagnostic_image")
 unset diagnostic_url

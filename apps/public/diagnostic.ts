@@ -28,7 +28,7 @@ function localPool(value: string | undefined) {
 async function check(db: Pool) {
   const result = await db.query(`
     SELECT generation FROM public.recovery_generation
-    WHERE singleton AND generation IS NOT NULL
+    WHERE singleton AND generation::text ~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
       AND current_setting('transaction_read_only') = 'on'
       AND NOT EXISTS (SELECT installation_id, source, event_id, received_at FROM public.observations LIMIT 0)
       AND NOT EXISTS (SELECT installation_id, source, event_id, status FROM public.jobs LIMIT 0)

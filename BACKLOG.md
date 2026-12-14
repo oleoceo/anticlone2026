@@ -468,3 +468,7 @@ Maestro em Chegada153 ac/m4c-chegada153 integra o caso ao T5 do PR #181 após ap
 - Maestro em Pacote191 ac/m5-pacote191 cria scripts/package-diagnostic.sh e integra scripts/check-package.sh, check-image.sh, verify-image.mjs e lab-signature.mjs. Compilar somente diagnostic.ts de HEAD, incluir módulos de execução e lock reduzido, exigir dois arquivos idênticos, assinatura separada e imagem sem reinstalação.
 - Ingestao75 em ac/m4-ingestao75 cria scripts/diagnostic-signature.test.mjs. Frontend em ac/m4-painel-ux revisa empacotamento em leitura. T6 e CI pelo Maestro.
 - Segunda etapa do Maestro em Pacote191, scripts/check-package.sh e check-image.sh. Chaves temporárias independentes por perfil, conferir manifesto completo após extração e na cópia para a imagem. Ingestao75 revisa em leitura.
+
+## M5 • Retorno do diagnóstico em restore_check
+- Maestro em Retorno192 ac/m5-retorno192 integra apps/public/diagnostic.ts e scripts de pacote, imagem e check. Recusar geração inválida. Testar executáveis distintos N, N−1 e N com arquivo autenticado, PostgreSQL sintético e papel dedicado. Conferir estado após cada parada.
+- Ingestao75 em ac/m4-ingestao75 cria scripts/diagnostic-state.sql. Frontend em ac/m4-painel-ux revisa retorno, chaves e isolamento em leitura. T6 e CI pelo Maestro.
