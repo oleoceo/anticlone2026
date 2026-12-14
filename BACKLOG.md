@@ -585,3 +585,6 @@ Maestro sobre 6f2768a em scripts/check-backup.mjs. T6 PG17 sintético deve recus
 
 ### ImediatoM5 · ac/m5-gatilho-imediato
 Maestro sobre b0767e2 em apps/lab/startup.ts e scripts/check.sh. Fixar contrato do gatilho comum de 001, rejeitar versões de restrição, inclusive adiáveis, e cobrir BEFORE, argumentos e transição NEW no T6 PG17 descartável. Revisão Painel75.
+
+### M4B · Filtro de tráfego avaliado sobre f2722e8
+Maestro em TrafegoM4B ac/m4b-trafegom4b controla apps/admin/incidents.ts e incident-center.ts e integração. Painel75 em FiltroPainelM4B ac/m4b-filtropainelm4b controla apps/web/incident-filters.tsx, activity.tsx e incident-center.tsx. Ingestao75 em FiltroPgM4B ac/m4b-filtropgm4b controla tests/incident-traffic.test.ts. traffic opcional paid, organic, referral, unknown ou unavailable. Aceitar somente evidência retida vinculada a sessão e tentativa vigentes no período da ocorrência. Filtro antes do limite, sem duplicar ou inferir causa. Validar PG17, teclado Chromium, lint e tipos.

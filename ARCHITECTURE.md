@@ -155,3 +155,6 @@ Antes de publicar o recibo, o laboratório instala uma promessa que aguarda o ev
 
 ## #216E • Chegadas confirmadas
 GET /overview inclui arrivals com page e conversion no mesmo SELECT dos indicadores. O escopo usa os projetos selecionados e o host exato da origem da cópia HTTP de loopback. A chave única por tentativa e tipo de evento impede duplicação por reenvio. O vínculo ativo usa projeto, instalação, origem e hash. Nenhuma chave sai na resposta.
+
+## M4B · Tráfego avaliado
+GET /incidents e GET /projects/:id/incidents compartilham traffic opcional (paid, organic, referral, unknown, unavailable). Omissão preserva o universo completo. EXISTS correlacionado antes da paginação, sem ampliar ingestão, persistência ou DTO. O recorte de datas continua sendo o da abertura.

@@ -391,3 +391,6 @@ ContratoM5 c6ad8ef passou 657/657 e T6 completo. FuncoesM5 6f2768a aprovado na r
 
 ### ImediatoM5 sobre b0767e2
 Reproduzida aceitação de observation_insert como restrição inicialmente adiada no PG17 descartável. Após a correção passaram 17 cenários de estrutura e 12 de definição, incluindo três restrições, BEFORE, argumento e tabela NEW. Build, Bash, diff, ESLint e Prettier do módulo passaram. Integral pendente após OfflineM5.
+
+### M4B · Tráfego avaliado sobre f2722e8
+OfflineM5 b0767e2 passou integral 657/657 e T6, incluindo quarentena e nova restauração. Ingestao75 aprovou o SQL compartilhado de tráfego. Passaram os testes focados de projeto, Central, filtros, visita real com HTTP e o novo T5 de paridade, isolamento, expiração e corte 50+1. Integração visual em andamento.
