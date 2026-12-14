@@ -290,7 +290,13 @@ function restore([id, target, expected, prior]) {
           const next = sql(
             "deletion_replica",
             `
-            DELETE FROM public.pages WHERE id='c1350000-0000-4000-8000-000000000002';
+            DO $delete$
+            DECLARE affected integer;
+            BEGIN
+              DELETE FROM public.pages WHERE id='c1350000-0000-4000-8000-000000000002';
+              GET DIAGNOSTICS affected = ROW_COUNT;
+              IF affected <> 1 THEN RAISE EXCEPTION 'Exclusão sintética inválida'; END IF;
+            END $delete$;
             SELECT generation FROM public.recovery_generation WHERE singleton;
           `,
           )
@@ -319,6 +325,14 @@ function restore([id, target, expected, prior]) {
         )
           .toString()
           .trim() !== "f"
+      )
+        throw Error();
+      if (
+        admin(
+          "SELECT count(*) FROM pg_stat_activity WHERE datname='restore_offline' AND backend_type='client backend'",
+        )
+          .toString()
+          .trim() !== "0"
       )
         throw Error();
       let refused = false;
