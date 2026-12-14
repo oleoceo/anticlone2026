@@ -153,7 +153,19 @@ try {
   for (const table of ["execution_attempts", "execution_events"]) {
     await scenario(`ALTER TABLE public.${table} RENAME TO missing_proof`, { code: "42P01" });
   }
-  console.log("T6 startup OK (12 trigger modes, 2 missing tables)");
+  for (const [table, column] of [
+    ["execution_attempts", "expires_at"],
+    ["execution_events", "status"],
+  ]) {
+    await scenario(
+      `ALTER TABLE public.${table} RENAME COLUMN ${column} TO missing_column`,
+      { code: "42703" },
+    );
+  }
+  await scenario("DELETE FROM public.recovery_generation WHERE singleton", {
+    message: "Esquema indisponível",
+  });
+  console.log("T6 startup OK (12 trigger modes, 2 missing tables, 2 missing columns, empty generation)");
 } finally {
   await db.end();
 }

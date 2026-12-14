@@ -377,3 +377,5 @@ Em ed0cace, os limites foram cobertos. Em seguida, tests/arrival-flow.test.ts ve
 Sobre 16831e1, build e matriz focada aprovados no PostgreSQL 17 descartável com 001–029. Doze combinações de gatilho e duas ausências isoladas das tabelas de provas passaram com restauração transacional. Sintaxe Bash e diff limpos. A recusa da imagem sem execution_events.status aguarda T6 integral no commit.
 
 Frontend concluiu bash scripts/check.sh em b817753 com código 0. Passaram 368 unitários e 289 integrações, T6 de inicialização, blocos 14/14, 14/14 e 10/10, restauração PG17, pacotes, imagens com recusa de coluna ausente e retorno. Auditoria npm sem vulnerabilidades. Painel75 aprovou a matriz de scripts/check.sh.
+
+Continuação da matriz T6 em GatilhosM5. Em PG17 descartável com 001–029 passaram os 17 cenários, incluindo 42703 sem execution_attempts.expires_at ou execution_events.status e recusa com recovery_generation vazia. Cada rollback foi seguido por inicialização válida do esquema. Bash e diff limpos. A integral anterior corresponde a b817753.
