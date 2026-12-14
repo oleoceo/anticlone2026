@@ -12,6 +12,9 @@ BEGIN
             RAISE EXCEPTION 'Papel de teste incorreto';
         END IF;
         SELECT generation INTO STRICT original FROM public.trusted WHERE singleton;
+        IF has_any_column_privilege('public.trusted', 'INSERT') THEN
+            RAISE EXCEPTION 'Inserção parcial permitida na testemunha';
+        END IF;
 
         IF actor = 'witness_reader' THEN
             BEGIN
