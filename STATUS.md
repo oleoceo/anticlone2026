@@ -338,3 +338,6 @@ O ensaio dos pacotes e imagens usou o histórico já confirmado em Git (`268b3fb
 
 ## #216D • Falhas de conexão no registro de provas
 Maestro em Prova216D, base 11506c2. Frontend revisou aquisição e descarte. A regressão falhou antes da correção. Após a revisão, também foi sanitizado TypeError durante a consulta e verificada a devolução do cliente após rollback bem-sucedido. Passaram 12 testes focados de conexão e persistência em PG17 descartável. O teste de falhas usa um pool sintético. Renovação real, rollback do expurgo e T6 de exclusão seguem pendentes.
+
+### #216D • Diagnóstico da matriz de tráfego
+Após timeout intermitente no T5, DiagnosticoT5 mantém 5 s e exige HTTP 202 por fonte. Informa fonte e último status ou ausência de resposta, sem dados da sessão. Revisão Painel75, Chromium 360 px com PG17, ESLint e tipos aprovados. Controle descartável ignorando o aceite Legacy confirmou a identificação da fonte. Causa original ainda indeterminada.
