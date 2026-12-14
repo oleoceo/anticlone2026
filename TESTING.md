@@ -70,3 +70,5 @@ Em restore_check, o T6 executa verify-removal.sql e removal-controls.sql na mesm
 No T6 #196, o cluster descartável recusa conexões novas ao banco postgres após validação do arquivo. A sessão de manutenção usa template1 para restabelecer o acesso. A verificação exige a falha de conexão prevista nas duas etapas, destino vazio e restauração posterior bem-sucedida.
 
 O #197 usa recovery_witness e restore_offline somente no contêiner descartável do T6. O mesmo fluxo com geração anterior deve falhar sem criar o destino. Com geração atual, comparar dados e sequências com o resumo prévio e executar verify-removal.sql. A indisponibilidade afeta apenas conexões novas ao banco postgres. Os testes de referência podem rodar com node --test scripts/recovery-reference.test.mjs.
+
+No #198, confirmar no T6 a recusa do backup antigo autenticado antes da criação do destino. O ensaio seguinte deve restaurar os bytes atuais devolvidos pelo verificador, comparar a geração e conferir os resíduos.
