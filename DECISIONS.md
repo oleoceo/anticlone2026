@@ -237,3 +237,6 @@ Leitor consulta a geração. Publicador pode atualizar apenas generation. Admini
 
 ## M5 #205 • Escrita condicional
 No T6 o publicador só atualiza a referência se a base observada ainda coincidir. Dois clientes disputam a mesma transição. O leitor confirma o estado independente do retorno da escrita. A proteção depende do comando usado pelo publicador e não impede abuso de sua permissão SQL direta.
+
+## M5 #206 • Confirmação descartada
+No cenário de exclusão sintética o cliente descarta a resposta após o commit. Repetir a mesma transição não pode escrever de novo. Exigir leitura da geração da exclusão antes e depois da chegada de uma publicação antiga. A prova não cobre queda durante o commit nem substitui uma autoridade independente.

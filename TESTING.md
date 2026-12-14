@@ -88,3 +88,6 @@ scripts/check.sh executa scripts/check-witness-roles.sql no PG17 descartável. E
 
 ## T6 #205
 Um ShareLock segura duas conexões até pg_locks registrar dois PIDs esperando RowExclusiveLock na tabela da referência. Exigir sucesso dos processos, exatamente um RETURNING, recusa da base vencida e releitura independente. Limites de 10 s no SQL e 15 s no processo. A barreira é exclusiva do teste.
+
+## T6 #206
+A resposta da primeira escrita é ignorada. A repetição e a publicação atrasada devem retornar zero linhas. Conferir em conexões independentes que a geração permanece a da exclusão, o banco desatualizado fica bloqueado e a sessão de prova é encerrada.
