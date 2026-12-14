@@ -253,3 +253,8 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 
 - [X] #153 • Dashboard deduplica sessões vinculadas e reconhece vencimento antes da limpeza. 347 testes unitários e 249 de integração passaram, incluindo PG17, Chromium 360 px e restauração com readiness.
 - [ ] Atribuição autorizada e confirmação de execução por sessão. Elegibilidade e taxa de mitigação seguem indisponíveis sem medição.
+
+## #153 • Tráfego e pacote de laboratório
+- [X] Em f934996, 347 testes unitários e 251 de integração, restauração PG17, compilação duplicada com bytes idênticos e pacote extraído com dependências de execução. A API respondeu em restore_check, os assets administrativos abriram e o relatório privado recusou acesso sem sessão.
+- [X] Os oito cliques explícitos com sinais sintéticos verificam quatro chegadas pelo conteúdo e URL e quatro bloqueios a 0%. Diagnóstico com percentuais intermediários repetível sem renovar sessão.
+- [ ] Atribuição e confirmação em visitas comuns autorizadas, separadas do ensaio explícito. Garantias de remoção após restauração, rollback N−1 e imagem de homologação ainda pendentes.

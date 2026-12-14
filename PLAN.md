@@ -152,4 +152,4 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] #153 • Contar vínculos ativos nas evidências retidas por projeto, origem e instalação, com janela UTC e expiração. Coberturas completa, parcial e indisponível validadas.
 
 - [X] #153 • Laboratório explícito em quatro categorias, página e CTA, com 0%, 100% e diagnóstico de percentuais intermediários.
-- [ ] M5 • Testar pacote de laboratório versionado e reproduzível sobre banco restaurado. Seguem pendentes imagem, operação externa e rollback.
+- [X] M5 • Testar pacote de laboratório versionado e reproduzível sobre banco restaurado. Seguem pendentes imagem, operação externa e rollback.
