@@ -101,3 +101,7 @@ A contagem dinâmica depende da interação em cada aba. Para não confundir ess
 No diagnóstico de uma oferta, a regra de conversão do projeto controla habilitação e pausa. O destino vem exclusivamente do mapeamento da página e do link solicitado. Sem mapeamento, a conversão fica bloqueada para evitar encaminhar uma oferta ao destino de outra. A página continua independente. Os sinais normalizados e o indicador de prazo vêm do teste local. A avaliação não confirma execução, não registra mitigação e não possui rota pública.
 
 A função pura preserva a compatibilidade com destinos gerais de conversão em / e /vendas. No leitor de ofertas individuais, apenas os três destinos de checkout do catálogo entram na avaliação.
+
+## #153 • Selecionar uma sessão para o diagnóstico
+
+O operador escolhe a sessão da cópia local por meio do código de teste. Assim o diagnóstico usa a mesma amostra determinística sem armazenar o UUID em claro no banco ou escolher uma visita arbitrária. O painel não grava o código em storage nem o inclui na URL. Tráfego e prazo são cenários informados pelo operador e não medições. A execução permanece sem confirmação.

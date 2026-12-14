@@ -1,3 +1,4 @@
+import { sessionCode } from "./session-code.js";
 import { createPolicyReader } from "./policy-evaluation.js";
 import { liveCheckoutPanel } from "./cta-live.js";
 import { countCheckoutLinks } from "./cta-links.js";
@@ -198,7 +199,7 @@ export async function lab(db: Pool, fixed = false) {
    <section><small>TOTAIS DAS DUAS PÁGINAS</small><p id="stats">Consultando o banco…</p><a href="/checkout">Checkout de teste →</a></section>
    <nav aria-label="Planos de teste"><a href="/checkout/basico">Plano Básico</a><a href="/checkout/premium">Plano Premium</a></nav>
    <p>Rota sintética · ${path}</p><nav><a href="/vendas">Página de vendas</a><a href="${urls[1 - i]}">Abrir ${i ? "original" : "cópia"}</a><a href="/?mode=legacy">Só Legacy</a><a href="/?mode=runtime">Só Runtime</a></nav>
-   ${i === 0 ? liveCheckoutPanel(urls[0]) : ""}
+   ${i === 0 ? liveCheckoutPanel(urls[0]) : sessionCode(urls[1], id)}
    ${diagnosticPanel}
    <script>async function refresh(){try{const s=await (await fetch('/stats')).json();document.querySelector('#stats').textContent='Runtime '+s.runtime+' · Legacy '+s.legacy+' · Incidentes '+s.incidents+' · E-mails locais '+s.emails}catch{document.querySelector('#stats').textContent='Dados indisponíveis'}}refresh();setInterval(refresh,2000)</script>
    ${parts.map((p) => `<script type=module>import {${p}} from '${asset(p)}';const args=${config(p)};${p}(...args);${p}(...args)</script>`).join("")}`);

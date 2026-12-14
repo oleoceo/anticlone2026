@@ -1,3 +1,4 @@
+import { diagnosePolicy, type LabEvaluator } from "./policy-diagnostic.js";
 import { readCtaDiscovery } from "./cta-discovery.js";
 import { listPageCtas, savePageCta, CtaConflictError } from "./page-ctas.js";
 import {
@@ -90,6 +91,7 @@ export async function startAdmin(
   testNotification?: () => Promise<{ receivedAt: string }>,
   labInstallation?: string,
   kit?: ReturnType<typeof createKitReader>,
+  evaluator?: LabEvaluator,
 ) {
   const app = Fastify({ forceCloseConnections: true, bodyLimit: 1024 });
   const sessions = createAdminSessions({ now });
@@ -174,6 +176,15 @@ export async function startAdmin(
         !sessions.verifyCsrf(id, req.headers["x-csrf-token"])
       )
         return reply.code(403).send();
+    });
+    privateApi.post("/lab/policy-evaluation", async (req, reply) => {
+      if (Object.keys(req.query as object).length)
+        return reply.code(400).send();
+      if (!evaluator || evaluator.id !== labInstallation)
+        return reply.code(404).send();
+      const result = await diagnosePolicy(db, evaluator, req.body);
+      if (result === undefined) return reply.code(400).send();
+      return result ?? reply.code(404).send();
     });
     privateApi.post(
       "/lab/notifications/test",
