@@ -314,3 +314,4 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] #209 • f990549. Reinício real da referência, identidade, geração e privilégios preservados. Ingestao75 revisou. T6, 347 unitários e 254 integrações locais aprovados.
 - [X] #210 • ed36bb5. Reinício pós-exclusão, backup anterior recusado e novo restaurado sem a página. Dados e sequências conferidos, três quarentenas mantidas. Frontend revisou. T6, 347 unitários e 254 integrações locais aprovados.
 - [X] #211 • c4adef9 e 7e906d0. Queda real durante UPDATE, XID abortado e geração preservada. Ingestao75 revisou. T6, 347 unitários e 254 integrações locais aprovados.
+- [X] #212 • 2c94b62 e 5867024. Mesma transação da exclusão após queda e restauração sem a página. Primeira suíte detectou recibo válido antes da resposta SMTP. T3 corrigido, execução integral repetida com T6, 347 unitários e 254 integrações aprovados. Revisões Frontend e Ingestao75.
