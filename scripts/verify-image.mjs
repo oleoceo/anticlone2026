@@ -108,11 +108,7 @@ function verifyPackages(expected) {
       }
     }
   }
-  for (const entry of readdirSync("node_modules", {
-    recursive: true,
-    withFileTypes: true,
-  }))
-    check(entry.isFile() || entry.isDirectory());
+  check(treeDigest("/app") === process.argv[4]);
   inspect("node_modules");
   check(remaining.size === 0);
   console.log(

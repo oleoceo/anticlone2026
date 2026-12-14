@@ -52,7 +52,7 @@ docker run --cidfile "$tmp/probe" --rm -i --network none "${limits[@]}" "$image"
 
 # Independent context. Use the verified lock and the cache populated by
 # check-package.sh, without scripts, registry access or executable links.
-node --test scripts/diagnostic-deps.test.mjs
+node --test scripts/diagnostic-{deps,tree}.test.mjs
 diag=$tmp/diagnostic-context/rootfs
 mkdir -p "$diag/app/dist/apps/public"
 cp -RP "$fs"/{bin,lib,lib64} "$diag/"
@@ -75,10 +75,16 @@ JS
   rm node_modules/.package-lock.json package-lock.json
 )
 chmod -R a+rX "$diag"
+expected_tree=$(node --input-type=module - "$diag/app" <<'JS'
+import { treeDigest } from "./scripts/diagnostic-tree.mjs";
+console.log(treeDigest(process.argv[2]));
+JS
+)
 docker build --network=none --quiet --iidfile "$tmp/diagnostic" -t "$diagnostic_tag" -f scripts/diagnostic.Dockerfile "$tmp/diagnostic-context"
 diagnostic_image=$(cat "$tmp/diagnostic")
 rm -f "$tmp/probe"
-docker run --cidfile "$tmp/probe" --rm -i --network none "${diagnostic_limits[@]}" "$diagnostic_image" --input-type=module - diagnostic "$expected_packages" <scripts/verify-image.mjs
+cat scripts/diagnostic-tree.mjs scripts/verify-image.mjs |
+  docker run --cidfile "$tmp/probe" --rm -i --network none "${diagnostic_limits[@]}" "$diagnostic_image" --input-type=module - diagnostic "$expected_packages" "$expected_tree"
 
 # Separate loopback namespace with only this test's PostgreSQL and lab.
 export POSTGRES_PASSWORD="$(openssl rand -hex 20)"
