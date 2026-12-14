@@ -5,6 +5,11 @@ umask 077
 export LC_ALL=C
 cd "$(dirname "$0")/.."
 runtime=${1:?}
+diagnostic=${2:?}
+[[ $diagnostic == /* ]]
+grep -Fxq 'profile=diagnostic' "$diagnostic/BUILD"
+grep -Fxq "node=$(node -v)" "$diagnostic/BUILD"
+(cd "$diagnostic" && sha256sum --strict --quiet -c SHA256SUMS)
 [[ $runtime == /* && $(uname -sm) == 'Linux x86_64' ]]
 grep -Fxq 'profile=lab' "$runtime/BUILD"
 grep -Fxq "node=$(node -v)" "$runtime/BUILD"
@@ -51,29 +56,20 @@ limits=("${diagnostic_limits[@]}"
 docker run --cidfile "$tmp/probe" --rm -i --network none "${limits[@]}" "$image" --input-type=module <scripts/verify-image.mjs >"$tmp/lab-result"
 grep -Fx "Imagem local verificada." "$tmp/lab-result"
 
-# Independent context. Use the verified lock and the cache populated by
-# check-package.sh, without scripts, registry access or executable links.
+# Build from the separately authenticated diagnostic package, without npm.
 node --test scripts/diagnostic-{deps,tree}.test.mjs
 diag=$tmp/diagnostic-context/rootfs
-mkdir -p "$diag/app/dist/apps/public"
+mkdir -p "$diag/app"
 cp -RP "$fs"/{bin,lib,lib64} "$diag/"
-cp "$runtime/BUILD" "$runtime/package-lock.json" "$diag/app/"
-cp "$runtime/dist/apps/public/diagnostic.js" "$diag/app/dist/apps/public/"
-expected_packages=$(node --input-type=module - "$diag/app" <<'JS'
-import { readFileSync, writeFileSync } from "node:fs";
+cp -RP "$diagnostic"/{BUILD,package.json,dist,node_modules} "$diag/app/"
+expected_packages=$(node --input-type=module - "$diagnostic/package-lock.json" <<'JS'
+import { readFileSync } from "node:fs";
 import { expectedPackages } from "./scripts/diagnostic-deps.mjs";
-const dir=process.argv[2];
-const lock=JSON.parse(readFileSync(dir+"/package-lock.json","utf8"));
-const {fastify,pg}=lock.packages[""].dependencies;
-writeFileSync(dir+"/package.json",JSON.stringify({name:"anticlone",private:true,type:"module",dependencies:{fastify,pg}}),{flag:"wx"});
-console.log(JSON.stringify(expectedPackages(lock)));
+const lock=JSON.parse(readFileSync(process.argv[2],"utf8"));
+const expected=expectedPackages(lock);
+if(Object.keys(lock.packages).length!==Object.keys(expected).length+1) throw Error("Lock excedente");
+console.log(JSON.stringify(expected));
 JS
-)
-(
-  cd "$diag/app"
-  npm ci --offline --omit=dev --ignore-scripts --no-bin-links --no-audit --no-fund
-  npm ls --all --omit=dev --offline >/dev/null
-  rm node_modules/.package-lock.json package-lock.json
 )
 chmod -R a+rX "$diag"
 expected_tree=$(node --input-type=module - "$diag/app" <<'JS'
