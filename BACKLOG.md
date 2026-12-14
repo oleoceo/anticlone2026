@@ -443,3 +443,8 @@ Maestro em Chegada153 ac/m4c-chegada153 integra o caso ao T5 do PR #181 após ap
 - Maestro em Backup186 ac/m5-backup186 implementa scripts/backup-integrity.mjs, scripts/check-backup.mjs e scripts/check.sh. Assinar arquivo PG17 em memória com geração e chave efêmera independente. Só repassar os bytes verificados ao pg_restore. Exercitar corrupção real e troca de geração antes de criar o banco alvo.
 - Ingestao75 em ac/m4-ingestao75 escreve scripts/backup-integrity.test.mjs. Frontend em ac/m4-painel-ux revisa a integração sem edições. Node test, PG17 e T6 pelo Maestro.
 - Segunda etapa do Maestro em Backup186, scripts/check-backup.mjs. Submeter arquivo incompleto assinado a leitura sem execução de SQL, exigir recusa pelo PG17 e leitura positiva do arquivo completo. Revisão Ingestao75 somente leitura.
+
+## M5 • Falha intermediária e nova tentativa
+- Maestro em Rollback187 ac/m5-rollback187 integra scripts/check-backup.mjs e T6 com conflito de índice após carga. Comparar restore_control sem transação e restore_check com transação usando os mesmos bytes verificados. Mover apenas a sentinela para outro esquema e repetir no mesmo destino.
+- Ingestao75 em ac/m4-ingestao75 cria scripts/verify-rollback.sql. Frontend em ac/m4-painel-ux revisa em leitura. PG17, recuperação e comparação de dados pelo Maestro.
+- Etapa seguinte do Maestro em Rollback187, scripts/check.sh e scripts/restore-structure.sql. Comparar índices, restrições e gatilhos públicos antes e depois do retorno de versão. Usar restore_control incompleto como controle negativo. Revisão Ingestao75 somente leitura.
