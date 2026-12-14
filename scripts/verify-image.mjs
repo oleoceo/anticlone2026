@@ -74,6 +74,44 @@ function readArtifact(path) {
   return text;
 }
 
+function verifyPackages(expected) {
+  const remaining = new Map(Object.entries(expected));
+  check(
+    remaining.has("node_modules/fastify") && remaining.has("node_modules/pg"),
+  );
+  function inspect(dir, scoped = false) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      check(entry.isDirectory());
+      const path = dir + "/" + entry.name;
+      if (!scoped && entry.name.startsWith("@")) {
+        inspect(path, true);
+        continue;
+      }
+      check(remaining.has(path));
+      const file = path + "/package.json";
+      check(lstatSync(file).isFile());
+      const pkg = JSON.parse(readFileSync(file, "utf8"));
+      check(
+        pkg.name === path.split("node_modules/").at(-1) &&
+          pkg.version === remaining.get(path),
+      );
+      remaining.delete(path);
+      const child = path + "/node_modules";
+      const nested = lstatSync(child, { throwIfNoEntry: false });
+      if (nested) {
+        check(nested.isDirectory());
+        inspect(child);
+      }
+    }
+  }
+  inspect("node_modules");
+  check(remaining.size === 0);
+  console.log(
+    "T6: dependências do diagnóstico conferidas:",
+    Object.keys(expected).length,
+  );
+}
+
 function verifyFiles() {
   const expected = new Map([
     ["dist", "directory"],
@@ -95,10 +133,17 @@ function verifyFiles() {
   check(readdirSync(".local").length === 0);
   check(/^profile=lab$/m.test(readArtifact("BUILD")));
   const manifest = JSON.parse(readArtifact("package.json"));
-  const development = Object.keys(manifest.devDependencies);
-  check(development.length > 0);
-  for (const name of development) {
-    check(!lstatSync("node_modules/" + name, { throwIfNoEntry: false }));
+  if (process.argv[2] === "diagnostic") {
+    check(manifest.private === true && manifest.type === "module");
+    check(!manifest.devDependencies && !manifest.scripts);
+    check(Object.keys(manifest.dependencies).sort().join(",") === "fastify,pg");
+    verifyPackages(JSON.parse(process.argv[3]));
+  } else {
+    const development = Object.keys(manifest.devDependencies);
+    check(development.length > 0);
+    for (const name of development) {
+      check(!lstatSync("node_modules/" + name, { throwIfNoEntry: false }));
+    }
   }
   // A lista de artefatos se aplica ao build, sem excluir tipos das dependências de produção.
   for (const file of readdirSync("dist", { recursive: true })) {

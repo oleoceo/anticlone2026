@@ -49,10 +49,35 @@ limits=(--read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit
   --tmpfs /app/.local:rw,noexec,nosuid,nodev,size=1m,uid=10001,gid=10001,mode=0700)
 docker run --cidfile "$tmp/probe" --rm -i --network none "${limits[@]}" "$image" --input-type=module <scripts/verify-image.mjs
 
-docker build --network=none --quiet --iidfile "$tmp/diagnostic" -t "$diagnostic_tag" -f scripts/diagnostic.Dockerfile "$tmp/context"
+# Independent context. Use the verified lock and the cache populated by
+# check-package.sh, without scripts, registry access or executable links.
+node --test scripts/diagnostic-deps.test.mjs
+diag=$tmp/diagnostic-context/rootfs
+mkdir -p "$diag/app/dist/apps/public"
+cp -RP "$fs"/{bin,lib,lib64} "$diag/"
+cp "$runtime/BUILD" "$runtime/package-lock.json" "$diag/app/"
+cp "$runtime/dist/apps/public/diagnostic.js" "$diag/app/dist/apps/public/"
+expected_packages=$(node --input-type=module - "$diag/app" <<'JS'
+import { readFileSync, writeFileSync } from "node:fs";
+import { expectedPackages } from "./scripts/diagnostic-deps.mjs";
+const dir=process.argv[2];
+const lock=JSON.parse(readFileSync(dir+"/package-lock.json","utf8"));
+const {fastify,pg}=lock.packages[""].dependencies;
+writeFileSync(dir+"/package.json",JSON.stringify({name:"anticlone",private:true,type:"module",dependencies:{fastify,pg}}),{flag:"wx"});
+console.log(JSON.stringify(expectedPackages(lock)));
+JS
+)
+(
+  cd "$diag/app"
+  npm ci --offline --omit=dev --ignore-scripts --no-bin-links --no-audit --no-fund
+  npm ls --all --omit=dev --offline >/dev/null
+  rm node_modules/.package-lock.json package-lock.json
+)
+chmod -R a+rX "$diag"
+docker build --network=none --quiet --iidfile "$tmp/diagnostic" -t "$diagnostic_tag" -f scripts/diagnostic.Dockerfile "$tmp/diagnostic-context"
 diagnostic_image=$(cat "$tmp/diagnostic")
 rm -f "$tmp/probe"
-docker run --cidfile "$tmp/probe" --rm -i --network none "${limits[@]}" "$diagnostic_image" --input-type=module - diagnostic <scripts/verify-image.mjs
+docker run --cidfile "$tmp/probe" --rm -i --network none "${limits[@]}" "$diagnostic_image" --input-type=module - diagnostic "$expected_packages" <scripts/verify-image.mjs
 
 # Separate loopback namespace with only this test's PostgreSQL and lab.
 export POSTGRES_PASSWORD="$(openssl rand -hex 20)"
