@@ -139,6 +139,24 @@ docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < scripts/verify-remova
 
 node scripts/check-backup.mjs "$id" restore_check "$current_generation"
 
+structure() {
+  docker exec -i "$id" psql -XAtq -U postgres -v ON_ERROR_STOP=1 -d "$1" < scripts/restore-structure.sql
+}
+expected_structure=$(structure postgres)
+partial_structure=$(structure restore_control)
+[[ $expected_structure =~ ^[0-9a-f]{64}$ && $partial_structure =~ ^[0-9a-f]{64}$ ]]
+[[ $partial_structure != "$expected_structure" ]]
+check_structure() {
+  local restored
+  restored=$(structure restore_check)
+  [[ $restored == "$expected_structure" ]] || {
+    echo 'Diferença nos índices, restrições ou gatilhos restaurados.' >&2
+    exit 1
+  }
+  echo 'T6: índices, restrições e gatilhos públicos conferidos.'
+}
+check_structure
+
 fingerprint() {
   docker exec -i "$id" psql -XAtq -v ON_ERROR_STOP=1 -U postgres -d "$1" <<'SQL'
 SET TIME ZONE 'UTC';
@@ -189,3 +207,4 @@ JS
 DATABASE_URL="${DATABASE_URL%/*}/restore_check" bash scripts/check-package.sh
 verify_generation restore_check "$current_generation"
 docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 -d restore_check < scripts/verify-removal.sql
+check_structure
