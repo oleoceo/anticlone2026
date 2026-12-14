@@ -175,4 +175,5 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] M5 • Conferir colunas, tipos, nulabilidade, padrões, parâmetros e vínculos de sequências após restauração e retorno de versão.
 - [X] M5 • Diagnóstico local somente leitura sem demonstração, com processo e imagem separados.
 - [X] M5 • Isolar dependências do diagnóstico, retirar montagem gravável e conferir conteúdo de /app.
-- [ ] M5 • Preparar pacote reproduzível de diagnóstico independente do pacote do laboratório.
+- [X] M5 • Pacote reproduzível de diagnóstico independente do pacote do laboratório, com assinatura local por perfil.
+- [ ] M5 • Verificar partida e retorno N → N−1 → N do diagnóstico no banco restaurado sem alterar dados.
