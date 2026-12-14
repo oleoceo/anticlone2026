@@ -305,3 +305,8 @@ GET e POST privados em /projects/:id/policies. Regras independentes de página e
 - Painel75 em ac/m4-painel75 cria apps/web/page-ctas.tsx. Frontend em ac/m4-painel-ux cobre edição e persistência em tests/page-ctas-flow.test.ts. Ingestao75 em ac/m4-ingestao75 cobre isolamento e concorrência em tests/page-ctas.test.ts.
 
 - [ ] B12 • Reconhecer pontos de conversão nas páginas autorizadas, tratar links compartilhados por mais de uma oferta e suportar outros tipos de CTA. Validar a avaliação por ação e a execução separadamente.
+
+## #153 • Reconhecimento de links no original do laboratório
+
+- Maestro em Descoberta153 ac/m4c-descoberta153 integra leitura do HTML, migração 027, persistência e painel. Nenhum acesso a URL fornecida pelo usuário.
+- Ingestao75 em ac/m4-ingestao75 cria tests/cta-discovery.test.ts para validar isolamento do catálogo. Frontend em ac/m4-painel-ux cria tests/cta-discovery-flow.test.ts com Chromium 360. Painel75 em ac/m4-painel75 revisa o fluxo em leitura.

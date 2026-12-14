@@ -1,3 +1,4 @@
+import type { CtaDiscovery } from "../admin/cta-discovery.js";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Cta, CtaPath } from "../admin/page-ctas.js";
 
@@ -40,6 +41,33 @@ function isCtaPath(value: unknown): value is CtaPath {
     value === "/checkout/basico" ||
     value === "/checkout/premium"
   );
+}
+
+function parseDiscovery(value: unknown): CtaDiscovery | null {
+  if (!value || typeof value !== "object") return null;
+  const { checkedAt, links } = value as CtaDiscovery;
+  if (!Array.isArray(links) || links.length > CTA_PATHS.length) return null;
+  if (checkedAt === null)
+    return links.length === 0 ? { checkedAt, links } : null;
+  if (
+    typeof checkedAt !== "string" ||
+    !Number.isFinite(Date.parse(checkedAt)) ||
+    new Date(checkedAt).toISOString() !== checkedAt
+  )
+    return null;
+  const seen = new Set<CtaPath>();
+  for (const item of links) {
+    if (
+      !item ||
+      !isCtaPath(item.source) ||
+      seen.has(item.source) ||
+      !Number.isSafeInteger(item.count) ||
+      item.count < 1
+    )
+      return null;
+    seen.add(item.source);
+  }
+  return { checkedAt, links };
 }
 
 function parseCta(value: unknown): Cta {
@@ -95,6 +123,7 @@ export function PageCtas({ path, archived, busy, csrf, request, run }: Props) {
   const [state, setState] = useState<{
     path: string;
     items: Cta[];
+    discovery: CtaDiscovery | null;
     draft: Draft;
     stale: boolean;
   } | null>(null);
@@ -146,10 +175,14 @@ export function PageCtas({ path, archived, busy, csrf, request, run }: Props) {
       setFeedback({ path: requestedPath, text: "" });
       try {
         const items = parseCtaList(await request(requestedPath));
+        const discovery = parseDiscovery(
+          await request(requestedPath + "/discovery"),
+        );
         if (activePath.current !== requestedPath) return;
         setState({
           path: requestedPath,
           items,
+          discovery,
           draft: emptyDraft(),
           stale: false,
         });
@@ -199,6 +232,7 @@ export function PageCtas({ path, archived, busy, csrf, request, run }: Props) {
           prev && prev.path === requestedPath
             ? {
                 path: requestedPath,
+                discovery: prev.discovery,
                 items: upsertCta(prev.items, saved),
                 draft: emptyDraft(),
                 stale: false,
@@ -292,6 +326,69 @@ export function PageCtas({ path, archived, busy, csrf, request, run }: Props) {
             Associe cada link a um destino da página original. Salvar ainda não
             ativa redirecionamentos.
           </p>
+          <section aria-label="Links detectados no original">
+            <h4>Links detectados no original</h4>
+            {!current.discovery ? (
+              <p className="warning">
+                Consulta indisponível. Recarregue os CTAs.
+              </p>
+            ) : !current.discovery.checkedAt ? (
+              <p>
+                Abra esta página no laboratório original e recarregue os CTAs
+                para consultar os links.
+              </p>
+            ) : (
+              <>
+                <p>
+                  Última leitura ·{" "}
+                  <time dateTime={current.discovery.checkedAt}>
+                    {current.discovery.checkedAt
+                      .replace("T", " ")
+                      .replace("Z", " UTC")}
+                  </time>
+                </p>
+                {current.discovery.links.length === 0 && (
+                  <p>Nenhum link de checkout reconhecido.</p>
+                )}
+                {current.discovery.links.map(({ source, count }, index) => {
+                  const description = prefix + "-source-" + index;
+                  return (
+                    <div key={source} className="row">
+                      <code id={description}>
+                        {source} · {count}{" "}
+                        {count === 1 ? "ocorrência" : "ocorrências"}
+                      </code>
+                      {current.items.some((item) => item.source === source) ? (
+                        <span>Mapeado</span>
+                      ) : archived ? (
+                        <span>Sem mapeamento</span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={locked || editing}
+                          aria-describedby={description}
+                          onClick={() => {
+                            patchDraft({ source });
+                            setFeedback({
+                              path,
+                              text:
+                                "Link selecionado · " +
+                                source +
+                                ". Confira o destino oficial antes de salvar.",
+                            });
+                            focusGoal.current = "name";
+                            setStatusTick((t) => t + 1);
+                          }}
+                        >
+                          Usar link
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </>
+            )}
+          </section>
           {archived ? (
             <p>Somente leitura. Projeto ou página arquivada.</p>
           ) : (

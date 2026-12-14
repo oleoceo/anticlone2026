@@ -268,6 +268,9 @@ function Panel({
       end(expiredMessage);
       throw new SessionExpired(expiredMessage);
     }
+    if (path.endsWith("/ctas/discovery") && res.status >= 500) return null;
+    if (path.endsWith("/ctas/discovery") && !res.ok)
+      throw Error("Atualize as páginas antes de consultar os links.");
     if (path.endsWith("/ctas") && !res.ok) {
       if (res.status === 409)
         throw new StaleCta(

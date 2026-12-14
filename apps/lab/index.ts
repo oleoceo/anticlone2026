@@ -1,3 +1,4 @@
+import { countCheckoutLinks } from "./cta-links.js";
 import { createKitReader, modulePath } from "./kit.js";
 import { recordReceipt, reconcileReceipts } from "../worker/attempts.js";
 import { createServer } from "node:http";
@@ -103,6 +104,25 @@ export async function lab(db: Pool, fixed = false) {
       }
     }
     if (i === 0) {
+      const links = new WeakMap<object, number[]>();
+      site.addHook("onSend", async (req, reply, payload) => {
+        if (
+          req.method === "GET" &&
+          reply.statusCode === 200 &&
+          typeof payload === "string" &&
+          (req.routeOptions.url === "/" ||
+            req.routeOptions.url === "/vendas") &&
+          "http://" + req.headers.host === urls[0]
+        ) {
+          try {
+            const counts = countCheckoutLinks(payload);
+            if (counts) links.set(req, counts);
+          } catch {
+            console.warn("Leitura de links indisponível");
+          }
+        }
+        return payload;
+      });
       site.addHook("onResponse", async (req, reply) => {
         const path = req.routeOptions.url;
         if (
@@ -113,7 +133,14 @@ export async function lab(db: Pool, fixed = false) {
         )
           return;
         try {
-          await recordServedPage(db, id, urls[0], path);
+          await recordServedPage(
+            db,
+            id,
+            urls[0],
+            path,
+            new Date(),
+            links.get(req),
+          );
         } catch {
           console.warn("Falha ao registrar página do laboratório");
         }
