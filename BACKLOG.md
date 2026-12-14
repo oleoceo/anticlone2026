@@ -554,3 +554,6 @@ Tarefa local, somente páginas e destinos sintéticos da instância autorizada. 
 - [X] #216D • Validar restauração, rollback, migração repetida e retenção zero de todas as novas provas em T6. Complementar T5 com renovação real do vínculo antes do vencimento próprio da tentativa e falha SQL seguida de rollback da limpeza.
 - [X] #216D • Maestro em Prova216D (ac/m5-prova216d), apps/lab/execution-store.ts e tests/execution-connection.test.ts. Sanitizar falhas de conexão e validar liberação após rollback.
 - [ ] #216E • Exibir chegada confirmada separadamente no painel e manter taxa/estado de mitigação nulos até decisão do proprietário sobre o significado de mitigação e o denominador (todas as sessões elegíveis ou apenas as selecionadas).
+
+### #216E • Chegadas216E em ac/m4b-chegadas216e sobre 45c7fbc
+Maestro integra overview.ts, dashboard.tsx e testes PG17. Frontend escreve apenas tests/arrival-flow.test.ts. Painel75 revisa. A resposta arrivals contém page e conversion, contagens de tentativas confirmadas com HTTP 200 no período UTC, somente provas vigentes por projeto e domínio. Sem taxas. Chromium 360 px e regressões do Dashboard.

@@ -342,3 +342,6 @@ Maestro em Prova216D, base 11506c2. Frontend revisou aquisição e descarte. A r
 ### #216D • Retencao216D em e1b9d39
 - T6 em PG17 descartável conferiu três tentativas e nove eventos 029 na origem e no backup anterior. Após excluir o projeto e a página, verificou resíduos e preservação da prova da irmã no vínculo compartilhado. Controles negativos cobriram evento ausente, perda da tentativa, cascata e rollback. A restauração posterior à exclusão da irmã também conferiu ausência da prova.
 - Ensaio focado aprovado. Primeira execução integral de `bash scripts/check.sh` parou com 267/268 integrações por timeout de 5 s em `tests/traffic-matrix.test.ts:42`. Repetição integral sem ajustes terminou com código 0, 368/368 unitários e 268/268 integrações, auditoria sem vulnerabilidades, repetição de 029, recuperação, pacotes, imagens e retorno e1b9d39 → 11506c2 → e1b9d39 aprovados. Nenhum SIGTERM observado nestas duas execuções.
+
+## #216E • Chegadas confirmadas
+Chegadas216E sobre 45c7fbc. Dashboard, API e 20 testes focados aprovados com PostgreSQL 17 e Chromium. O teste do painel usa provas sintéticas gravadas no banco. A integração de ponta a ponta com o emissor de Visita216C ainda está pendente.

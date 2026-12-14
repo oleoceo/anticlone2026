@@ -205,3 +205,7 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] M4B • #216B Persistir decisões e eventos sob o bloqueio do vínculo ativo, com expurgo pelo prazo próprio e exclusão em cascata.
 - [ ] M4B • #216C Ligar a instância autorizada e o destino controlado ao repositório, com testes HTTP e Chromium.
 - [X] M4B • #216D Verificar restauração e retenção zero com provas nas fixtures específicas de exclusão.
+
+## #216E • Chegadas confirmadas
+- [X] Exibir contagens separadas no Dashboard local com provas sintéticas.
+- [ ] Verificar visita, chegada e contagem na mesma instância após integrar #216C.

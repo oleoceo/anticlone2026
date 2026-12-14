@@ -1,3 +1,4 @@
+import { overview } from "../apps/admin/overview.js";
 import { randomBytes, randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { afterAll, expect, it } from "vitest";
@@ -582,4 +583,31 @@ it("T5 • falha SQL no expurgo reverte vínculo, prova e evento antes da nova t
       )
     ).rows,
   ).toEqual([{ session_hash: null }]);
+});
+
+it("T5 • chegadas usam destino 200, domínio, período e validade própria", async () => {
+  const { page, nav, arrival, cta, click, save } = await fixture();
+  const read = async (domain?: string) =>
+    (await overview(db, page.projectId, 7, domain))!.arrivals;
+  const empty = { page: 0, conversion: 0 };
+  await save(page, nav);
+  await save(page, { kind: "redirect", status: 303, at: nav.at });
+  await save(cta, click);
+  await save(cta, { ...arrival, path: cta.destination, status: 503 });
+  expect(await read()).toEqual(empty);
+  await save(page, arrival);
+  await save(page, arrival);
+  expect(await read("127.0.0.1")).toEqual({ page: 1, conversion: 0 });
+  expect(await read("other.test")).toEqual(empty);
+  expect(
+    (await overview(db, page.projectId, {
+      from: "2000-01-01",
+      to: "2000-01-01",
+    }))!.arrivals,
+  ).toEqual(empty);
+  await db.query(
+    "UPDATE execution_attempts SET expires_at=clock_timestamp() WHERE attempt_id=$1",
+    [page.attemptId],
+  );
+  expect(await read()).toEqual(empty);
 });
