@@ -18,3 +18,7 @@ Abaixo de 64 rem, a navegação ocupa duas linhas de dois botões. A partir de 6
 
 ## Percentuais de proteção
 Agrupar os seletores por ação e incluir ação e categoria no nome acessível. Explicar o efeito de 0% e indicar que salvar não ativa redirecionamentos. Manter o rascunho em caso de conflito, focar o aviso local e liberar nova edição após recarregar. Projetos arquivados permitem consulta.
+
+## Navegação do projeto
+
+Organizar atalhos por tarefa e manter o conteúdo montado ao mudar o foco. Configurar proteção agrupa regras, percentuais e páginas com suas ofertas. Testar reúne guia e avaliação somente no projeto ativo do laboratório. Acompanhar reúne resumo, incidentes e alertas. Administrar reúne cadastro, origens e instalações. Cada atalho leva o foco ao título correspondente.

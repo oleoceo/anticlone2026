@@ -372,3 +372,8 @@ GET e POST privados em /projects/:id/policies. Regras independentes de página e
 - Impacto alto. Priorizar o motor e verificar que o exemplo a 100% não mascara regressões de configuração. Maestro no andar Aceite153 ac/m4c-aceite153 amplia tests/preview-example.test.ts no PG17 e Chromium. Validar fontes, ocorrência, alerta único, alteração independente por tráfego, pausa e retomada.
 - Frontend em ac/m4-painel-ux avalia em leitura a jornada do proprietário em apps/web/main.tsx. Propor agrupamento por tarefa sem perder controles, acessibilidade ou rascunhos. A implementação visual depende do inventário de fluxos e dos critérios de regressão do motor.
 - Painel75 em ac/m4-painel75 revisa em leitura a cobertura do aceite local.
+
+## #153 • Atalhos por objetivo e continuidade da equipe
+
+Impacto alto. Retomar paralelismo após aceite #173. Base 3dee4af. Maestro em Grupos153 ac/m4c-grupos153 integra main.tsx, style.css e scripts/check.sh. Painel75 ac/m4-painel75 cria apenas apps/web/project-links.tsx com ProjectLinks({lab:boolean}), mantendo grupo Seções do projeto, destinos e foco, quatro grupos por objetivo. Frontend ac/m4-painel-ux amplia apenas tests/policy-panel.test.ts para grupos, largura e teclado. Ingestao75 ac/m4-ingestao75 revisa somente em leitura a cobertura de visita comum e isolamento no laboratório. Sem modificar contratos nem execução.
+Ingestao75 em ac/m4-ingestao75 implementa tests/original-example.test.ts para validar em Chromium o original intacto nas duas rotas com exemplo ligado. Maestro executa em PG17 isolado.

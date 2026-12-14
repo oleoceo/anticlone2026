@@ -137,3 +137,5 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [ ] Reunir Resumo, Incidentes e Alertas em Acompanhar.
 - [ ] Agrupar cadastro, origens e instalações em Administrar. Manter ações irreversíveis separadas.
 - [ ] Preservar rascunhos na troca de grupos e foco pelo teclado. Validar em 360 × 740 e 520 × 296.
+
+- [X] #153 • Primeira etapa de navegação por tarefa. Quatro grupos de atalhos com foco no título. Testar aparece apenas no projeto ativo do laboratório.

@@ -239,3 +239,6 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 
 - [X] #153 • Aceite local do exemplo em duas abas, regras independentes por tráfego, pausa isolada, sessão única e alerta único. scripts/check.sh passou com 587 testes.
 - [ ] Execução em visitas comuns autorizadas e reorganização do painel conforme PLAN.
+
+- [X] #153 • Atalhos agrupados por objetivo com foco e largura conferidos em 360 px. Exemplo a 100% preserva os três checkouts nas duas rotas originais, sem incidentes ou alertas. scripts/check.sh passou com 343 unitários e 245 de integração.
+- [ ] #153 • Simplificar conteúdo das seções e validar rascunhos e tela horizontal. Execução automática em visitas comuns permanece pendente.

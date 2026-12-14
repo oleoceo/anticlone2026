@@ -84,7 +84,7 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
     await page.goto(admin.url);
     await page.getByLabel("Chave local").fill(admin.key);
     await enter(page.getByRole("button", { name: "Entrar" }));
-    async function openProject() {
+    async function openProject(id: string) {
       await page.locator(".dashboard .metrics").waitFor();
       await enter(
         page
@@ -92,24 +92,92 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
           .getByRole("button", { name: "Meus projetos" }),
       );
       const projects = page.getByRole("region", { name: "Lista de projetos" });
-      await projects.getByLabel("Buscar projetos").fill(local.project);
-      await enter(
-        projects.getByRole("button").filter({ hasText: local.project }),
-      );
+      await projects.getByLabel("Buscar projetos").fill(id);
+      await enter(projects.getByRole("button").filter({ hasText: id }));
     }
-    await openProject();
+    await openProject(local.project);
     const panel = page.getByRole("region", {
       name: "Avaliação local de políticas",
       exact: true,
     });
     await panel.waitFor();
-    await page
-      .getByRole("group", { name: "Seções do projeto" })
-      .getByRole("button", { name: "Avaliar", exact: true })
-      .press("Enter");
-    expect(await page.evaluate(() => document.activeElement?.id)).toBe(
-      "section-evaluation",
+    const sections = page.getByRole("group", {
+      name: "Seções do projeto",
+      exact: true,
+    });
+    const group = (name: string) =>
+      sections.getByRole("group", { name, exact: true });
+    async function checkGroups(linked: boolean) {
+      await sections.waitFor();
+      const groups = [
+        ["Configurar proteção", "Políticas", "Percentuais", "Páginas"],
+        ...(linked ? [["Testar", "Guia", "Avaliar"]] : []),
+        ["Acompanhar", "Resumo", "Incidentes", "Alertas"],
+        ["Administrar", "Cadastro", "Origens", "Instalações"],
+      ];
+      expect(await sections.getByRole("group").count()).toBe(groups.length);
+      for (const [name, ...labels] of groups) {
+        const buttons = group(name).getByRole("button");
+        expect(await buttons.count()).toBe(labels.length);
+        for (const label of labels) {
+          const button = group(name).getByRole("button", {
+            name: label,
+            exact: true,
+          });
+          expect(await button.isVisible()).toBe(true);
+          expect(
+            await button.evaluate((el) => {
+              const rect = el.getBoundingClientRect();
+              return (
+                rect.left >= 0 &&
+                rect.right <= innerWidth &&
+                el.scrollWidth <= el.clientWidth
+              );
+            }),
+          ).toBe(true);
+        }
+      }
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(360);
+    }
+    await checkGroups(true);
+    async function checkFocus(id: string) {
+      await expect
+        .poll(() =>
+          page.locator("#section-" + id).evaluate((el) => {
+            const rect = el.getBoundingClientRect();
+            return (
+              el.matches(":focus-visible") &&
+              rect.top >= 0 &&
+              rect.bottom <= innerHeight
+            );
+          }),
+        )
+        .toBe(true);
+    }
+    const guide = group("Testar").getByRole("button", {
+      name: "Guia",
+      exact: true,
+    });
+    await enter(guide);
+    await checkFocus("guide");
+    await enter(
+      group("Administrar").getByRole("button", {
+        name: "Cadastro",
+        exact: true,
+      }),
     );
+    await checkFocus("registration");
+    await guide.focus();
+    await page.keyboard.press("Tab");
+    expect(
+      await group("Testar")
+        .getByRole("button", { name: "Avaliar", exact: true })
+        .evaluate((el) => el.matches(":focus-visible")),
+    ).toBe(true);
+    await page.keyboard.press("Enter");
+    await checkFocus("evaluation");
     const data = {
       projectId: local.project,
       sessionId,
@@ -320,6 +388,21 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
     await enter(submit);
     await panel.getByText(/Avaliação indisponível/).waitFor();
     expect(await panel.locator("article").count()).toBe(0);
+
+    const { id } = await write.json();
+    expect(id).toBeTruthy();
+    await enter(
+      page
+        .getByRole("navigation", { name: "Principal" })
+        .getByRole("button", { name: "Dashboard", exact: true }),
+    );
+    await openProject(id);
+    await checkGroups(false);
+    expect(await group("Testar").count()).toBe(0);
+    expect(
+      await sections.getByRole("button", { name: /^(Guia|Avaliar)$/ }).count(),
+    ).toBe(0);
+    expect(await panel.count()).toBe(0);
   } finally {
     await closeResources(cleanup);
   }
