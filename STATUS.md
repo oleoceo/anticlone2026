@@ -357,3 +357,6 @@ Maestro em Prova216D, base 11506c2. Frontend revisou aquisição e descarte. A r
 
 ## #216E • Chegadas confirmadas
 Chegadas216E sobre 45c7fbc. Dashboard, API e 20 testes focados aprovados com PostgreSQL 17 e Chromium. O teste do painel usa provas sintéticas gravadas no banco. A integração de ponta a ponta com o emissor de Visita216C ainda está pendente.
+
+## Limites216 • Cobertura de chegadas
+Base 492fcb7. 17 testes focados aprovados no PG17, TypeScript, ESLint e revisão Painel75. O teste cobre o dia bissexto em UTC até o microssegundo, arquivo na consulta global e individual e vencimento do vínculo antes do expurgo, preservando o outro projeto.
