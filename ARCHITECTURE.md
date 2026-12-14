@@ -120,3 +120,7 @@ A cópia em loopback permite testar página e oferta separadamente por ação ex
 ## #153 • Inicialização do exemplo local
 
 Antes de iniciar o painel, prepareExample carrega / e /vendas na origem original em modo manual e aguarda o registro de cada página. Usa os repositórios de cadastro para ofertas, percentuais e políticas. Nenhuma ocorrência ou sessão é fabricada. A cópia precisa receber uma visita e o worker precisa processá-la.
+
+## M5 • Limite do contêiner de laboratório
+
+O processo do laboratório reúne painel, origens sintéticas, API, worker e coletor SMTP. Na verificação da imagem, ele compartilha apenas o namespace de rede sem saída do PostgreSQL descartável. Os processos e sistemas de arquivos permanecem separados. As migrações rodam antes da aplicação, pela conexão interna do contêiner de banco. O perfil de laboratório não é a topologia proposta para homologação.

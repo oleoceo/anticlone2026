@@ -81,7 +81,15 @@ for i in {1..30}; do
 done
 if (( ! ready )); then echo 'Painel indisponível após 30 tentativas.' >&2; exit 1; fi
 docker exec -i "$app" /bin/node --input-type=module <scripts/verify-image-http.mjs
+job_state() {
+  docker exec "$pg" psql -XAtq -U postgres -v ON_ERROR_STOP=1 -c "
+    SELECT status FROM public.jobs
+    WHERE event_id='18300000-0000-4000-8000-000000000153' AND source='runtime'
+      AND NOT EXISTS (SELECT FROM public.incidents)
+      AND NOT EXISTS (SELECT FROM public.outbox)"
+}
 echo 'REVOKE SELECT ON public.jobs FROM lab_app' | sql
+sql < scripts/image-job.sql
 docker exec -i "$app" /bin/node --input-type=module <<'JS'
 import assert from "node:assert/strict";
 for (const [path, status, expected] of [["live",200,{live:true}],["ready",503,{ready:false}]]) {
@@ -90,7 +98,15 @@ for (const [path, status, expected] of [["live",200,{live:true}],["ready",503,{r
   assert.deepEqual(await response.json(), expected);
 }
 JS
+[[ $(job_state) == pending ]]
 echo 'GRANT SELECT ON public.jobs TO lab_app' | sql
+for i in {1..20}; do
+  state=$(job_state)
+  [[ $state == done ]] && break
+  [[ $state == pending ]] || exit 1
+  sleep 0.5
+done
+if [[ $state != done ]]; then echo 'Fila não retomou o processamento.' >&2; exit 1; fi
 docker exec -i "$app" /bin/node --input-type=module <scripts/verify-image-http.mjs
 echo "T6: perda de acesso à fila e recuperação sem reinício validadas."
 docker stop -t 10 "$app" >/dev/null
