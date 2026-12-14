@@ -42,7 +42,7 @@ prepare_runtime() (
   local profile=$1 revision=$2 archive=$3
   mkdir "$tmp/$profile"
   node "$signature" verify "$tmp/public.pem" "$revision" "$tmp/$archive.tar.gz" "$tmp/$archive.sig" |
-    tar -xzf - -C "$tmp/$profile"
+    tar --no-same-owner --no-same-permissions -xzf - -C "$tmp/$profile"
   cd "$tmp/$profile"
   grep -Fxq "revision=$revision" BUILD
   grep -Fxq 'profile=lab' BUILD

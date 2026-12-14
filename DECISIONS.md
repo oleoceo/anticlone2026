@@ -151,3 +151,7 @@ A migração 028 guarda uma única geração aleatória para o banco, sem identi
 No T6, sem escritas concorrentes, a referência vem do banco de origem ainda íntegro. O banco restaurado permanece isolado até conferir a geração. A geração rejeita snapshots anteriores a qualquer exclusão, inclusive para projetos não afetados. O custo é precisar de um novo backup válido do conjunto após a exclusão. O mecanismo não cobre TRUNCATE, ações administrativas diretas, WAL, cópias físicas nem restauração com perda da origem. A rotação não constitui apagamento de um backup antigo.
 
 Antes de habilitar exclusão definitiva fora do laboratório, Hermes e o proprietário deverão validar referência externa confiável e segregada, indisponibilidade da origem, invalidação imediata dos conjuntos antigos, expurgo efetivo e janela de recuperação. Sem referência atual comprovada, bloquear a promoção. Não decidir a geração confiável a partir do próprio backup restaurado.
+
+## M5 • Procedência no ensaio de retorno
+
+O formato assinado associa o domínio anticlone-lab-v1, a revisão Git esperada e o conteúdo binário do arquivo comprimido, com separadores NUL. O verificador entrega ao tar o mesmo buffer que validou. O manifesto de arquivos extraídos continua obrigatório. Repetir a compilação testa reprodutibilidade. Reinstalar a partir dos mesmos bytes testa a retomada sem aproveitar dependências ou arquivos modificados na primeira execução. A confiança de homologação exige artefatos originais e chave de verificação mantida fora deles.

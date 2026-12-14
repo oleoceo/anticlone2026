@@ -81,6 +81,17 @@ test("T6 • verificação do pacote local libera somente bytes autenticados", a
       reject(otherKey, revision, archive, signature);
     });
 
+    await t.test(
+      "recusa PEM concatenado e chave privada no verificador",
+      () => {
+        const combined = join(dir, "combined.pem");
+        const pem = readFileSync(publicKey, "utf8");
+        writeFileSync(combined, pem + pem);
+        reject(combined, revision, archive, signature);
+        reject(privateKey, revision, archive, signature);
+      },
+    );
+
     await t.test("recusa assinatura adulterada ou truncada", () => {
       const file = join(dir, "invalid.sig");
       const altered = readFileSync(signature);
