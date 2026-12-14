@@ -6,7 +6,7 @@ BEGIN
                  WHERE relnamespace='public'::regnamespace AND relkind IN ('r','p')
   LOOP
     EXECUTE format('SELECT EXISTS (SELECT FROM %s t WHERE to_jsonb(t)::text ~ $1)', relation)
-      INTO residue USING '[ab]1350000-0000-4000-8000-|(a135000[01]){8}';
+      INTO residue USING '[ab]1350000-0000-4000-8000-|(a1350000){8}|(a1350001){8}';
     IF residue THEN RAISE EXCEPTION 'Resíduo de teste em %', relation USING ERRCODE = 'AC001'; END IF;
   END LOOP;
   IF NOT EXISTS (

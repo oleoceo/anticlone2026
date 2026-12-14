@@ -3,6 +3,10 @@ BEGIN;
 DO $controls$
 DECLARE marker text;
 BEGIN
+  -- Similar but unrelated hashes must pass.
+  CREATE TABLE public.removal_neighbor (data text);
+  INSERT INTO public.removal_neighbor VALUES (repeat('a1350000a1350001', 4));
+  PERFORM pg_temp.verify_removal();
   FOREACH marker IN ARRAY ARRAY[
     'a1350000-0000-4000-8000-000000000001',
     'b1350000-0000-4000-8000-000000000001',
