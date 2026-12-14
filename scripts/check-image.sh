@@ -161,6 +161,27 @@ if (( ! ready )); then echo 'PG17 indisponível após 60 tentativas.' >&2; exit 
 sql() {
   docker exec -i "$pg" psql -Xq -U postgres -v ON_ERROR_STOP=1
 }
+# Negative controls live in the separate scratch cluster, never in the restore.
+echo 'CREATE DATABASE restore_check' | sql
+control_sql() {
+  docker exec -i "$pg" psql -XAtq -U postgres -d restore_check -v ON_ERROR_STOP=1
+}
+control_sql <<'SQL'
+CREATE TABLE public.projects(id integer);
+INSERT INTO public.projects VALUES (1);
+CREATE TABLE public.recovery_generation(singleton boolean, generation uuid);
+INSERT INTO public.recovery_generation VALUES (true, gen_random_uuid());
+CREATE SEQUENCE public.sample;
+SQL
+original=$(control_sql <scripts/diagnostic-state.sql)
+echo 'UPDATE public.projects SET id=2' | control_sql
+changed=$(control_sql <scripts/diagnostic-state.sql)
+[[ $original =~ ^[0-9a-f]{64}$ && $changed != "$original" ]]
+# The first nextval changes is_called even though last_value stays at 1.
+echo "SELECT nextval('public.sample')" | control_sql >/dev/null
+advanced=$(control_sql <scripts/diagnostic-state.sql)
+[[ $advanced =~ ^[0-9a-f]{64}$ && $advanced != "$changed" ]]
+echo 'T6: alteração de linha e primeiro uso de sequência detectados.'
 for migration in "$runtime"/db/[0-9][0-9][0-9].sql; do
   [[ ${migration##*/} == 028.sql ]] && break
   sql < "$migration"
