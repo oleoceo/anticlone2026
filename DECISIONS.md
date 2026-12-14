@@ -189,3 +189,7 @@ Um ponto de entrada separado evita os efeitos de inicialização da API de inges
 O lock v3 do pacote verificado é a referência única. O contexto de diagnóstico recebe manifesto mínimo e instalação npm offline sem scripts, dependências de desenvolvimento ou links executáveis. O T6 confronta os caminhos, nomes e versões instalados com as dependências transitivas de Fastify e pg. Mudanças de plataforma, aliases e opcionais presentes no lock mas indisponíveis na instalação podem exigir revisão. O build usa somente o contexto separado, sem montagem gravável em /app.
 
 O resumo SHA-256 confirma os caminhos e bytes de /app entre a preparação e a imagem. Permissões, proprietário, Node, bibliotecas do sistema e procedência externa ficam fora desse resumo. O teste continua local e não assina a imagem.
+
+## M5 • Diagnóstico independente do pacote de laboratório
+
+O script compila só a entrada pública de diagnóstico do HEAD e inclui os módulos de execução resolvidos pelo lock v3. Fixar a mesma plataforma, versões de Node e npm e revisão para comparar os bytes. O T6 separa perfis por domínio da assinatura Ed25519 e gera duas chaves efêmeras. O manifesto do pacote acompanha os arquivos até a preparação do contexto de imagem. A conferência do contexto exclui o lock, usado apenas para verificar as dependências. A confiança das chaves continua restrita ao ensaio.

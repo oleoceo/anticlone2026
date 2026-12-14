@@ -42,12 +42,13 @@ node "$signature" sign "$tmp/private.pem" "$previous" "$tmp/previous.tar.gz" "$t
 node "$signature" keygen "$tmp/diagnostic-private.pem" "$tmp/diagnostic-public.pem"
 node "$signature" sign-diagnostic "$tmp/diagnostic-private.pem" "$expected" "$tmp/diagnostic.tar.gz" "$tmp/diagnostic.sig"
 rm "$tmp/private.pem" "$tmp/diagnostic-private.pem"
-if node "$signature" verify-diagnostic "$tmp/public.pem" "$expected" "$tmp/diagnostic.tar.gz" "$tmp/diagnostic.sig" >"$tmp/refused" 2>/dev/null; then
-  exit 1
-else
-  [[ $? == 1 ]]
-fi
-[[ ! -s $tmp/refused ]]
+reject_wrong_key() {
+  local status=0
+  node "$signature" "$1" "$tmp/$2" "$expected" "$tmp/$3.tar.gz" "$tmp/$3.sig" >"$tmp/refused" 2>/dev/null || status=$?
+  [[ $status == 1 && ! -s $tmp/refused ]]
+}
+reject_wrong_key verify-diagnostic public.pem diagnostic
+reject_wrong_key verify diagnostic-public.pem lab
 mkdir "$tmp/diagnostic"
 node "$signature" verify-diagnostic "$tmp/diagnostic-public.pem" "$expected" "$tmp/diagnostic.tar.gz" "$tmp/diagnostic.sig" |
   tar --no-same-owner --no-same-permissions -xzf - -C "$tmp/diagnostic"
