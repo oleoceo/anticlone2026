@@ -217,6 +217,7 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [  ] M4B • Estabilidade da seleção percentual, elegibilidade, pausas e autorização de medição. M4C depende do motor e de destinos de laboratório autorizados.
 - [X] #151 • Seleção percentual estável por escopo sintético. SHA-256 com bucket uniforme de 0 a 99; ajuste de percentual preserva os casos já incluídos. Revisão independente sem bloqueios. scripts/check.sh passou com 316 testes unitários e 212 de integração, PostgreSQL 17, Chromium, lint, tipos, build e auditoria. Nenhuma ação é executada.
 - [X] #153 • Avaliador puro revisado. scripts/check.sh passou com 339 testes unitários e 214 de integração, PG17, Chromium, lint, tipos, build e auditoria.
-- [  ] #153 • Resolver o vínculo ativo no servidor, persistir políticas e integrar execução no laboratório.
+- [X] #153 • Leitura do vínculo por incidente e rota, sem renovar a sessão. Revisão Frontend e proteção contra renovação após expiração sob lock. Disputa real entre duas conexões coberta em tests/session-lock.test.ts. 339 testes unitários e 216 de integração passaram em scripts/check.sh com PostgreSQL 17 e Chromium.
+- [  ] #153 • Persistir políticas versionadas e integrar o avaliador à consulta e à execução local.
 
 - [X] #154 • Sessões locais entre páginas e abas por 24 horas de inatividade. scripts/check.sh passou com 319 testes unitários, 214 de integração, PG17, Chromium, migração repetida, lint, tipos, build e auditoria. Limites de sincronização e armazenamento registrados em ARCHITECTURE.md.

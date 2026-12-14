@@ -57,3 +57,5 @@ O cliente grava atividade no máximo uma vez por minuto e comunica atividade ao 
 ## #153 • Avaliação das políticas locais
 
 O avaliador puro em packages/policies/evaluate.ts recebe um retrato confiável da instalação ativa, da rota e da ocorrência. O chamador deve resolver o vínculo pelo hash da #154 para o projeto, instalação e origem e fornecer o UUID transitório verificado e vencimento no relógio do servidor. Nunca aceitar esse retrato diretamente do navegador. A saída contém atribuição, impedimentos, seleção independente por ação e execução sem confirmação. Não inclui UUID nem URL.
+
+A consulta interna readIncidentSession exige a instância de laboratório fornecida pelo servidor. Verifica em um único SELECT o projeto ativo, a instalação, a cópia, a ocorrência aberta, a autorização atual e o caminho da evidência retida. Devolve somente os instantes de consulta e expiração em milissegundos. Ausência de correspondência ou expiração devolve null. A consulta não renova a sessão nem concede permissão para agir.
