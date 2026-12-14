@@ -103,6 +103,13 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
       exact: true,
     });
     await panel.waitFor();
+    await page
+      .getByRole("group", { name: "Seções do projeto" })
+      .getByRole("button", { name: "Avaliar", exact: true })
+      .press("Enter");
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe(
+      "section-evaluation",
+    );
     const data = {
       projectId: local.project,
       sessionId,

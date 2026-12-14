@@ -847,12 +847,47 @@ function Panel({
                     ← Voltar
                   </button>
                   <h1>{selected.name}</h1>
+                  {!selected.archived &&
+                    selected.installations.some(
+                      (i) => i.id === report.labInstallation,
+                    ) && (
+                      <section
+                        className="coverage"
+                        aria-label="Guia do laboratório"
+                      >
+                        <h2>Como testar a proteção</h2>
+                        <p>
+                          Abra o portal AntiClone Cópia e procure “Visita de
+                          teste”. Use “Testar página” para abrir o destino da
+                          página ou “Testar CTA” para conferir a oferta
+                          escolhida.
+                        </p>
+                        <p>
+                          Para mudar o exemplo, escolha “Políticas” para ativar
+                          as ações, “Percentuais” para escolher o tráfego e
+                          “Páginas → Ver páginas → Ver CTAs” para definir o
+                          checkout de cada oferta.
+                        </p>
+                        <p>
+                          O preview reinicia com dados de exemplo. As alterações
+                          duram até o próximo reinício.
+                        </p>
+                      </section>
+                    )}
                   <div
                     className="project-links"
                     role="group"
                     aria-label="Seções do projeto"
                   >
                     {[
+                      ["policies", "Políticas"],
+                      ["percentages", "Percentuais"],
+                      ...(!selected.archived &&
+                      selected.installations.some(
+                        (i) => i.id === report.labInstallation,
+                      )
+                        ? [["evaluation", "Avaliar"]]
+                        : []),
                       ["origins", "Origens"],
                       ["pages", "Páginas"],
                       ["summary", "Resumo"],

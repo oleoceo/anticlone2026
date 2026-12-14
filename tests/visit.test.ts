@@ -58,7 +58,7 @@ test("T5 • visita explícita na cópia consulta as políticas por ação", asy
     );
     const blocked = await visit("Testar página");
     expect(await blocked.locator("body").innerText()).toContain(
-      "Ação indisponível",
+      "política está desativada",
     );
     await blocked.close();
     const targetPage = (await listPages(db, projectId))!.find(
@@ -93,7 +93,7 @@ test("T5 • visita explícita na cópia consulta as políticas por ação", asy
     await panel.getByLabel("Tráfego sintético").selectOption("organic");
     const zero = await visit("Testar CTA");
     expect(await zero.locator("body").innerText()).toContain(
-      "Ação indisponível",
+      "percentual deste tráfego é 0%",
     );
     await zero.close();
     expect(

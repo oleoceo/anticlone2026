@@ -190,6 +190,8 @@ test("T4 • navegação principal e retorno por teclado em 360, 860 e 1440 px",
       await checkWidth(page, "Detalhe do projeto");
       const shortcuts = page.getByRole("group", { name: "Seções do projeto" });
       for (const [name, target] of [
+        ["Políticas", "Políticas de proteção"],
+        ["Percentuais", "Percentuais de proteção"],
         ["Origens", "Origens autorizadas"],
         ["Páginas", "Páginas originais"],
         ["Resumo", "Resumo do período"],

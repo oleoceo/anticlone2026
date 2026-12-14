@@ -116,3 +116,7 @@ Se a aba começa oculta ou muda de visibilidade antes da leitura, o painel mant�
 ## #153 • Visita de teste local
 
 A cópia em loopback permite testar página e oferta separadamente por ação explícita em / e /vendas. O formulário envia o identificador sintético no corpo de POST /visit-test. A cópia usa o projeto e a instalação da própria instância, verifica sessão e incidente, relê a configuração e responde com 303 somente para o catálogo do original. A resposta não inclui revisões, percentuais, hashes ou detalhes do incidente. O painel privado continua responsável pelo cenário combinado.
+
+## #153 • Inicialização do exemplo local
+
+Antes de iniciar o painel, prepareExample carrega / e /vendas na origem original em modo manual e aguarda o registro de cada página. Usa os repositórios de cadastro para ofertas, percentuais e políticas. Nenhuma ocorrência ou sessão é fabricada. A cópia precisa receber uma visita e o worker precisa processá-la.

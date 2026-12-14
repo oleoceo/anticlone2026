@@ -80,7 +80,9 @@ export function PercentageEditor({
   }
   return (
     <section className="activity" aria-label="Percentuais de proteção">
-      <h2>Percentuais de proteção</h2>
+      <h2 id="section-percentages" tabIndex={-1}>
+        Percentuais de proteção
+      </h2>
       <p>Salvar não ativa redirecionamentos.</p>
       <button type="button" disabled={busy} onClick={() => update(false)}>
         {saved ? "Recarregar percentuais" : "Ver percentuais"}

@@ -1,3 +1,4 @@
+import {prepareExample} from "./preview-example.js";
 import { startAdmin } from "../admin/server.js";
 import { diagnostic } from "./diagnostic.js";
 import { writeFile, rm } from "node:fs/promises";
@@ -11,6 +12,7 @@ const db = new Pool({
 });
 db.on("error", () => console.error("Conexão indisponível"));
 const local = await lab(db, true);
+await prepareExample(db,local);
 const admin = await startAdmin(
   db,
   () => diagnostic(db, local.id, local.urls[1]),
