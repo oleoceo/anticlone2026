@@ -139,10 +139,19 @@ test.each(["alerts_paused", "archived"] as const)(
       const {
         rows: [attempt],
       } = await db.query(
-        "SELECT token,via,state FROM notification_attempts WHERE outbox_id=$1",
-        [queued.id],
+        `SELECT t.token,t.via,t.state,t.receipt_at,
+                a.sent_at=t.receipt_at AS reconciled
+           FROM notification_attempts t JOIN outbox a ON a.id=t.outbox_id
+          WHERE t.outbox_id=$1 AND a.installation_id=$2`,
+        [queued.id, local.id],
       );
-      expect(attempt).toMatchObject({ state: "accepted", via: "smtp" });
+      // Another lab can reconcile the durable receipt before SMTP returns.
+      expect(attempt).toMatchObject({
+        state: "accepted",
+        receipt_at: expect.any(Date),
+      });
+      if (attempt.via === "receipt") expect(attempt.reconciled).toBe(true);
+      else expect(attempt.via).toBe("smtp");
       expect(attempt.token).not.toBe(queued.id);
       expect(local.messages[0]).toContain(`<${attempt.token}@example.test>`);
       expect(await history()).toEqual([

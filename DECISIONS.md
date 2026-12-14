@@ -255,3 +255,6 @@ Usar o backup da réplica sintética após exclusão da página. Bloquear conex�
 
 ## M5 #211 • Queda durante gravação
 Interromper somente o contêiner PG17 descartável da referência T6 sem rede. O publicador mantém a transação aberta após atualizar a linha. Exigir o mesmo XID ainda em espera antes da interrupção. Confirmar aborto, mesma geração, identidade e permissões após recuperação. O disco permanece montado e a prova não cobre perda do host.
+
+## M5 #212 • Durabilidade da geração de exclusão
+Conferir a versão da linha da referência por xmin antes e depois da queda durante a próxima gravação. Somente no PG17 recém-criado do teste, antes de qualquer volta do contador de transações. O leitor independente confere a geração e o ensaio de restauração valida o conteúdo.

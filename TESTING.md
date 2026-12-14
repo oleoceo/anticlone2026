@@ -106,3 +106,8 @@ Conferir que a assinatura anterior é válida na geração original e recusada n
 
 ## T6 #211
 Verificar a etiqueta witness, rede none, identificador do cluster e geração. Localizar a sessão pela consulta marcada, papel e PgSleep, reconferir o XID e reiniciar apenas a referência com SIGKILL. Exigir falha do cliente sem timeout, XID aborted e leitura da geração intacta. Prazos de 45 s SQL e 50 s no processo restritos ao escritor interrompido.
+
+## T6 #212
+Exigir transação committed para a linha da geração de exclusão antes e após a segunda queda, com o mesmo xmin. A atualização em curso deve abortar. Em seguida restaurar o novo backup sem a página excluída, conferindo dados, sequências, instalação e isolamento das quarentenas.
+
+No T3 de pausa, reconciliar um recibo antes da confirmação SMTP é válido. Exigir um único envio, recibo da tentativa vinculada à instalação e igualdade entre sent_at e receipt_at quando a via for receipt.
