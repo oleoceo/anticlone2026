@@ -629,7 +629,15 @@ async function restore([id, target, expected, prior, witnessId]) {
             tentative !== next
           )
             throw Error();
-          const outcome = witnessSql(`SELECT pg_xact_status('${xid}'::xid8)`)
+          const outcome = witnessSql(`
+            DO $wait$
+            BEGIN
+              FOR step IN 1..40 LOOP
+                EXIT WHEN pg_xact_status('${xid}'::xid8) IS DISTINCT FROM 'in progress';
+                PERFORM pg_sleep(0.025);
+              END LOOP;
+            END $wait$;
+            SELECT pg_xact_status('${xid}'::xid8);`)
             .toString()
             .trim();
           if (outcome !== "aborted" || readWitness() !== published)
