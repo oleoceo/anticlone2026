@@ -23,3 +23,7 @@ Validar vínculo ativo com as duas fontes, agrupamento entre páginas, expiraç�
 traffic-scope.test.ts verifica a leitura de oito percentuais intermediários, estabilidade da decisão no mesmo escopo, rejeição de categoria inválida e ausência de writes adicionais ou renovação de sessão. traffic-matrix.test.ts usa no Chromium os dois botões para cada uma das quatro categorias. O teste exige conteúdo e URL do destino a 100%, bloqueio explicado a 0% e alerta único. A prova vale apenas para o ensaio explícito.
 
 scripts/check.sh também compara dois pacotes produzidos independentemente a partir do mesmo HEAD, verifica o manifesto interno e executa o teste do pacote em restore_check. A suíte regular exercita os arquivos de trabalho. O ensaio do pacote exige que as mudanças da aplicação estejam em um commit.
+
+## T6 • Exclusão definitiva no laboratório
+
+A suíte PG17 cria um projeto arquivado e uma página arquivada de outro projeto, com registros dependentes sintéticos. A aplicação exclui esses alvos pelo contrato real, usando UUID e revisão das fixtures. O teste rejeita a geração anterior e exige correspondência do snapshot posterior antes de ligar serviços. Procura os prefixos UUID de teste em todas as tabelas públicas e verifica a irmã e sua instalação. A verificação roda na origem, no banco restaurado e após o retorno de versão. O banco antigo de controle nunca recebe aplicações ou workers e é descartado com o contêiner.

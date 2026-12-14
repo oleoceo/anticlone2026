@@ -57,6 +57,13 @@ for pass in 1 2; do
   docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/025.sql
   docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/026.sql
   docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/027.sql
+  docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/028.sql
+  current=$(docker exec "$id" psql -U postgres -XAtq -v ON_ERROR_STOP=1 -c 'SELECT generation FROM public.recovery_generation')
+  if [[ $pass == 1 ]]; then
+    initial_generation=$current
+  else
+    [[ -n "$current" && "$current" == "$initial_generation" ]]
+  fi
 done
 docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
 DO $$
@@ -80,6 +87,42 @@ npm run integration
 
 # Restore only synthetic data in the disposable PG17 container, after writers stop.
 docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < scripts/restore-alerts.sql
+# Synthetic stale snapshot, isolated from applications and all workers.
+for scope in project page; do
+  docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < "scripts/restore-$scope.sql"
+done
+
+generation() {
+  docker exec "$id" psql -U postgres -XAtq -v ON_ERROR_STOP=1 -d "$1" \
+    -c 'SELECT generation FROM public.recovery_generation WHERE singleton'
+}
+verify_generation() {
+  local actual LC_ALL=C
+  local uuid='^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+  [[ $2 =~ $uuid ]] || return 2
+  actual=$(generation "$1") || return 2
+  [[ $actual =~ $uuid ]] || return 2
+  [[ $actual == "$2" ]]
+}
+docker exec "$id" createdb -U postgres -T template0 restore_before_delete
+docker exec "$id" pg_dump -U postgres -Fc postgres |
+  docker exec -i "$id" pg_restore -U postgres --exit-on-error --single-transaction -d restore_before_delete
+before_delete=$(generation postgres)
+verify_generation restore_before_delete "$before_delete"
+node scripts/remove-fixtures.mjs
+current_generation=$(generation postgres)
+if verify_generation restore_before_delete "$current_generation"; then
+  echo 'Backup antigo aceito após exclusão.' >&2
+  exit 1
+else
+  if [[ $? != 1 ]]; then
+    echo 'Não foi possível conferir a geração do backup.' >&2
+    exit 1
+  fi
+fi
+echo 'T6: backup anterior à exclusão recusado antes da inicialização.'
+docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < scripts/verify-removal.sql
+
 docker exec "$id" createdb -U postgres -T template0 restore_check
 docker exec "$id" pg_dump -U postgres -Fc postgres |
   docker exec -i "$id" pg_restore -U postgres --exit-on-error --single-transaction -d restore_check
@@ -99,6 +142,9 @@ FROM pg_sequences WHERE schemaname='public' ORDER BY sequencename
 SQL
 }
 
+verify_generation restore_check "$current_generation"
+verify_generation postgres "$current_generation"
+docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 -d restore_check < scripts/verify-removal.sql
 before=$(fingerprint postgres)
 after=$(fingerprint restore_check)
 if [[ -z "$before" || "$before" != "$after" ]]; then
@@ -129,3 +175,5 @@ try {
 JS
 
 DATABASE_URL="${DATABASE_URL%/*}/restore_check" bash scripts/check-package.sh
+verify_generation restore_check "$current_generation"
+docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 -d restore_check < scripts/verify-removal.sql

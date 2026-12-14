@@ -143,3 +143,11 @@ O projeto sintético criado por start.ts começa com ambas as regras habilitadas
 ## #153 • Vínculo ativo em evidências retidas
 
 O período filtra o recebimento das evidências, inclusive de incidentes abertos anteriormente. O Dashboard deduplica por projeto, instalação, origem e hash da sessão. A expiração é verificada no início da consulta, sem depender do próximo ciclo de limpeza. Após expirar, a evidência ainda retida conta como sem vínculo. A cobertura é completa quando todas as evidências têm vínculo ativo, parcial quando há mistura e indisponível quando não há sessões vinculadas. Sessões em janelas diferentes não são somáveis. A contagem não comprova visitante único, elegibilidade, execução nem mitigação. Identificadores e hashes não saem na resposta.
+
+## #135 • Proteção contra reintrodução de dados no ensaio local
+
+A migração 028 guarda uma única geração aleatória para o banco, sem identificar o alvo e sem manter histórico. Uma exclusão efetiva de projeto ou página altera a geração na própria transação, inclusive quando o código de uma versão anterior faz a exclusão. Arquivar, excluir zero linhas ou reverter a operação não muda o valor confirmado.
+
+No T6, sem escritas concorrentes, a referência vem do banco de origem ainda íntegro. O banco restaurado permanece isolado até conferir a geração. A geração rejeita snapshots anteriores a qualquer exclusão, inclusive para projetos não afetados. O custo é precisar de um novo backup válido do conjunto após a exclusão. O mecanismo não cobre TRUNCATE, ações administrativas diretas, WAL, cópias físicas nem restauração com perda da origem. A rotação não constitui apagamento de um backup antigo.
+
+Antes de habilitar exclusão definitiva fora do laboratório, Hermes e o proprietário deverão validar referência externa confiável e segregada, indisponibilidade da origem, invalidação imediata dos conjuntos antigos, expurgo efetivo e janela de recuperação. Sem referência atual comprovada, bloquear a promoção. Não decidir a geração confiável a partir do próprio backup restaurado.
