@@ -62,3 +62,5 @@ O T6 exige igualdade binária entre dois pacotes de diagnóstico, confirma a rec
 No T6 #192, o diagnóstico inicia na ordem N → N−1 → N em restore_check com papel próprio. Após cada parada o ensaio exige saída zero, nenhuma conexão do papel e o SHA-256 inicial das linhas e sequências. Em outro cluster descartável, alterar uma linha e consumir o primeiro valor de uma sequência devem mudar o resumo em etapas distintas. A partida com UUID fora da versão 4 deve falhar sem imprimir detalhes.
 
 O T6 #193 concede cada permissão de escrita isoladamente em PG17 descartável e exige recusa inicial sanitizada. Durante a execução, UPDATE(status) herdado deve tornar /ready indisponível com /live saudável. Revogar a permissão deve recuperar /ready sem reinício.
+
+No #194 os dois leitores executam scripts/check-reader.sql sob SET ROLE. Somente insufficient_privilege (42501) satisfaz cada controle negativo. A concessão temporária de tabela usa o grupo de teste para preservar as permissões por coluna. A leitura herdada do payload deve tornar /ready indisponível até a revogação.

@@ -125,6 +125,11 @@ GRANT SELECT(singleton,generation) ON public.recovery_generation TO rollback_rea
 GRANT SELECT(installation_id,source,event_id,received_at) ON public.observations TO rollback_reader;
 GRANT SELECT(installation_id,source,event_id,status) ON public.jobs TO rollback_reader;
 SQL
+reader_checks() {
+  echo "SET ROLE $1;"
+  cat scripts/check-reader.sql
+}
+reader_checks rollback_reader | restored_sql
 baseline=$(state)
 [[ $baseline =~ ^[0-9a-f]{64}$ ]]
 run_phase() {
@@ -277,6 +282,7 @@ JS
 diagnostic_refusal "$diagnostic_url"
 grant_jobs='GRANT SELECT(installation_id,source,event_id,status) ON public.jobs TO diagnostic_reader'
 echo "$grant_jobs" | sql
+reader_checks diagnostic_reader | sql
 echo "UPDATE public.recovery_generation SET generation='00000000-0000-0000-0000-000000000000' WHERE singleton" | sql
 diagnostic_refusal "$diagnostic_url"
 echo "UPDATE public.recovery_generation SET generation=gen_random_uuid() WHERE singleton" | sql
@@ -286,7 +292,14 @@ CREATE SEQUENCE public.diagnostic_probe;
 CREATE ROLE probe_group NOLOGIN;
 GRANT probe_group TO diagnostic_reader;
 SQL
-for permission in 'INSERT ON public.jobs' 'UPDATE ON public.jobs' 'DELETE ON public.jobs' \
+# Revoke the group grant without touching the reader's column grants.
+echo 'GRANT SELECT ON public.recovery_generation TO probe_group' | sql
+diagnostic_refusal "$diagnostic_url"
+echo 'REVOKE SELECT ON public.recovery_generation FROM probe_group' | sql
+reader_checks diagnostic_reader | sql
+for permission in 'SELECT(payload) ON public.observations' 'SELECT(lease_token) ON public.jobs' \
+  'SELECT ON SEQUENCE public.diagnostic_probe' \
+  'INSERT ON public.jobs' 'UPDATE ON public.jobs' 'DELETE ON public.jobs' \
   'TRUNCATE ON public.jobs' 'INSERT(status) ON public.jobs' 'UPDATE(status) ON public.jobs' 'CREATE ON SCHEMA public' \
   'USAGE ON SEQUENCE public.diagnostic_probe' 'UPDATE ON SEQUENCE public.diagnostic_probe'; do
   echo "GRANT $permission TO diagnostic_reader" | sql
@@ -299,6 +312,11 @@ probe_http() {
   docker exec -i "$app" /bin/node --input-type=module - "$1" <scripts/verify-diagnostic.mjs
 }
 probe_http ready
+echo 'GRANT SELECT(payload) ON public.observations TO probe_group' | sql
+probe_http unavailable
+echo 'REVOKE SELECT(payload) ON public.observations FROM probe_group' | sql
+probe_http ready
+echo 'T6: leitura excessiva recusada e prontidão recuperada.'
 echo 'GRANT UPDATE(status) ON public.jobs TO probe_group' | sql
 probe_http unavailable
 echo 'REVOKE UPDATE(status) ON public.jobs FROM probe_group' | sql
