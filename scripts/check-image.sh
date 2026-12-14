@@ -11,6 +11,7 @@ grep -Fxq "node=$(node -v)" "$runtime/BUILD"
 (cd "$runtime" && sha256sum --strict --quiet -c SHA256SUMS)
 tmp=$(mktemp -d)
 tag=anticlone-lab-check:$(openssl rand -hex 12)
+diagnostic_tag=anticlone-diagnostic-check:$(openssl rand -hex 12)
 app=
 pg=
 cleanup() {
@@ -19,6 +20,7 @@ cleanup() {
   fi
   if [[ -n ${app:-} ]]; then docker rm -fv "$app" >/dev/null || true; fi
   if [[ -n ${pg:-} ]]; then docker stop -t 5 "$pg" >/dev/null || docker rm -fv "$pg" >/dev/null || true; fi
+  if [[ -f $tmp/diagnostic ]]; then docker image rm "$diagnostic_tag" >/dev/null || true; fi
   if [[ -f $tmp/image ]]; then docker image rm "$tag" >/dev/null || true; fi
   rm -rf -- "$tmp"
 }
@@ -46,6 +48,11 @@ image=$(cat "$tmp/image")
 limits=(--read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=128
   --tmpfs /app/.local:rw,noexec,nosuid,nodev,size=1m,uid=10001,gid=10001,mode=0700)
 docker run --cidfile "$tmp/probe" --rm -i --network none "${limits[@]}" "$image" --input-type=module <scripts/verify-image.mjs
+
+docker build --network=none --quiet --iidfile "$tmp/diagnostic" -t "$diagnostic_tag" -f scripts/diagnostic.Dockerfile "$tmp/context"
+diagnostic_image=$(cat "$tmp/diagnostic")
+rm -f "$tmp/probe"
+docker run --cidfile "$tmp/probe" --rm -i --network none "${limits[@]}" "$diagnostic_image" --input-type=module - diagnostic <scripts/verify-image.mjs
 
 # Separate loopback namespace with only this test's PostgreSQL and lab.
 export POSTGRES_PASSWORD="$(openssl rand -hex 20)"
@@ -144,7 +151,7 @@ diagnostic_url="postgresql://diagnostic_reader:$probe_password@127.0.0.1:5432/po
 unset probe_password
 diagnostic_refusal() {
   rm -f "$tmp/probe"
-  DATABASE_URL="$1" docker run --cidfile "$tmp/probe" --rm -i --network "container:$pg" "${limits[@]}" -e DATABASE_URL "$image" --input-type=module <<'JS'
+  DATABASE_URL="$1" docker run --cidfile "$tmp/probe" --rm -i --network "container:$pg" "${limits[@]}" -e DATABASE_URL "$diagnostic_image" --input-type=module <<'JS'
 import { spawnSync } from "node:child_process";
 const result=spawnSync(process.execPath,["dist/apps/public/diagnostic.js"],{timeout:10000,killSignal:"SIGKILL"});
 if(result.error || result.status!==1 || result.signal || result.stdout.length ||
@@ -155,7 +162,7 @@ diagnostic_refusal "$diagnostic_url"
 grant_jobs='GRANT SELECT(installation_id,source,event_id,status) ON public.jobs TO diagnostic_reader'
 echo "$grant_jobs" | sql
 diagnostic_refusal "$diagnostic_url?options=invalid"
-app=$(DATABASE_URL="$diagnostic_url" docker run -d --network "container:$pg" "${limits[@]}" -e DATABASE_URL "$image" dist/apps/public/diagnostic.js)
+app=$(DATABASE_URL="$diagnostic_url" docker run -d --network "container:$pg" "${limits[@]}" -e DATABASE_URL "$diagnostic_image")
 unset diagnostic_url
 probe_http() {
   docker exec -i "$app" /bin/node --input-type=module - "$1" <scripts/verify-diagnostic.mjs

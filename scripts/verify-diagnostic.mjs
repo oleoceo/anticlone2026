@@ -12,6 +12,7 @@ async function request(path, options = {}) {
     ...options,
     headers: { Origin: origin, ...options.headers },
   });
+  assert.equal(response.headers.get("cache-control"), "no-store");
   for (const name of response.headers.keys()) {
     assert.ok(!name.startsWith("access-control-"));
   }
@@ -56,7 +57,11 @@ function checkListeners() {
     }
     for (const row of table.trim().split("\n").slice(1)) {
       const [, local, , state] = row.trim().split(/\s+/);
-      if (state === "0A") ports.add(Number.parseInt(local.split(":")[1], 16));
+      if (state !== "0A") continue;
+      const [address, hex] = local.split(":");
+      const port = Number.parseInt(hex, 16);
+      if (port === 4310) assert.equal(address, "0100007F");
+      ports.add(port);
     }
   }
   assert.ok(ports.has(4310));
@@ -94,6 +99,13 @@ try {
     installationId,
     sessionId: randomUUID(),
   });
+  const invalid = await request("/v1/observations", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{",
+  });
+  assert.equal(invalid.status, 403);
+  await invalid.body?.cancel();
   const report = await request("/report");
   assert.equal(report.status, 404);
   await report.body?.cancel();
