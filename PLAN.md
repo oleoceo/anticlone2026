@@ -167,4 +167,6 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 
 - [X] M5 • Construir e validar uma imagem descartável do laboratório a partir do pacote verificado, sem portas publicadas.
 - [X] M5 • Diferenciar processo vivo de serviço pronto e confirmar retomada do processamento após perda temporária de acesso à fila.
-- [ ] M5 • Validar falhas durante inicialização, antes de disponibilizar o painel.
+- [X] M5 • Recusar esquema incompleto ou banco indisponível antes de disponibilizar o painel.
+- [X] M5 • Limpar a chave anterior mesmo sem configuração do banco.
+- [ ] M5 • Testar recusa se faltar a linha de geração em uma tabela existente.
