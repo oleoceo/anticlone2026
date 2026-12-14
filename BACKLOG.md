@@ -518,3 +518,6 @@ Maestro em Retomada206 ac/m5-retomada206 altera scripts/check-backup.mjs. Ingest
 
 ## M5 #207 • Interrupção antes do commit
 Maestro no andar Interrupcao207 ac/m5-interrupcao207 altera scripts/check-backup.mjs. Ingestao75 revisa. Encerrar o cliente depois do UPDATE sem COMMIT, exigir transação abortada, leitura da base intacta e publicação posterior confirmada no PG17 isolado. T6 e CI.
+
+## M5 #208 • Revogação de leitura na conferência final
+Maestro em Leitura208 ac/m5-leitura208 altera scripts/check-backup.mjs. Frontend revisa. Retirar SELECT(generation) somente do leitor sintético, exigir SQLSTATE 42501 sem fallback, encerrar sessão de prova e conferir quarentena após restaurar o privilégio. T6 e CI.
