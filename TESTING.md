@@ -17,3 +17,9 @@ Após a suíte de integração encerrar, scripts/check.sh envia pg_dump diretame
 ## #153 • Cobertura de sessões
 
 Validar vínculo ativo com as duas fontes, agrupamento entre páginas, expiração antes da limpeza, evidências sem vínculo e filtros no banco. Confirmar no painel que a taxa permanece indisponível na ausência de resultados de ações.
+
+## #153 • Tráfego sintético e restauração de pacote
+
+traffic-scope.test.ts verifica a leitura de oito percentuais intermediários, estabilidade da decisão no mesmo escopo, rejeição de categoria inválida e ausência de writes adicionais ou renovação de sessão. traffic-matrix.test.ts usa no Chromium os dois botões para cada uma das quatro categorias. O teste exige conteúdo e URL do destino a 100%, bloqueio explicado a 0% e alerta único. A prova vale apenas para o ensaio explícito.
+
+scripts/check.sh também compara dois pacotes produzidos independentemente a partir do mesmo HEAD, verifica o manifesto interno e executa o teste do pacote em restore_check. A suíte regular exercita os arquivos de trabalho. O ensaio do pacote exige que as mudanças da aplicação estejam em um commit.

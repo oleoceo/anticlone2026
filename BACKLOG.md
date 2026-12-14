@@ -393,3 +393,10 @@ Frontend Crie apenas tests/active-metrics-flow.test.ts Chromium 360 px no seu an
 Ingestao75 Crie apenas tests/active-metrics.test.ts PG17 no seu andar ac/m4-ingestao75 para overview. Deduplicação, expiração antes da limpeza, isolamento, origem e limites.
 Painel75 Atualize apenas apps/web/session-metrics.tsx no seu andar ac/m4-painel75 baseado em main. Mensagem clara sobre vínculos temporários de 24h e ausência de medição de ações quando sessions numérico mas eligible e mitigated null. Manter Sessões vinculadas e Taxa de mitigação indisponível, inclusive partial sem medição de ações.
 Revisão cruzada de overview.ts por Ingestao75 e da mensagem de cobertura pelo Frontend.
+
+## #153 • Matriz de tráfego e preparo de homologação
+Impacto alto. Maestro em Trafego153 ac/m4b-trafego153 integra T5 e prepara pacote local reproduzível em scripts, sem VPS ou nova coleta. Base f2ef702.
+Frontend • Crie em ac/m4-painel-ux somente tests/traffic-matrix.test.ts. T5 Chromium real com lab(db) prepareExample, duas fontes e visita explícita no / da cópia. Configure via repositório página 100 para paid e referral e 0 demais, conversão 100 para organic e unknown e 0 demais. Clique em ambas ações nas 4 categorias, verifique URL e corpo do destino final ou bloqueio por 0%, mesma sessão, incidente e alerta únicos. Sem parâmetros reais.
+Ingestao75 • Crie em ac/m4-ingestao75 somente tests/traffic-scope.test.ts. PG17 com prepareExample, confirmedSession e diagnosePolicy para 4 categorias, unavailable e inválida, teste percentuais intermediários e determinismo e confira que avaliar não insere evidências, alertas ou observações e não renova sessão.
+Painel75 • Revisão em leitura de lacunas e mínimo seguro de pacote versionado do build local para ensaio de restauração sem qualquer implantação. Examine scripts e configuração de build.
+Revisão cruzada em leitura de scripts/package.sh e scripts/check-package.sh por Ingestao75 e revisão da matriz de tráfego por Frontend.
