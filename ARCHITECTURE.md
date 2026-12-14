@@ -63,3 +63,7 @@ A consulta interna readIncidentSession exige a instância de laboratório fornec
 ## #153 • Configuração por projeto
 
 GET e POST privados em /projects/:id/policies usam a sessão do painel e recusam parâmetros extras. O POST exige origem, CSRF, revisão e regras completas. A migração 024 mantém revisão própria e indicador de gravação no projeto. Cada mudança cria um registro imutável pela API com as duas regras, sob bloqueio do projeto na mesma transação. A consulta traz até 25 registros por ID decrescente. Divergência da revisão ou desaparecimento de todo o histórico após gravação interrompe a leitura. Exclusão do projeto remove o histórico por cascata.
+
+## #153 • Pausa por página
+
+A migração 025 adiciona pages.paused e page_pause_history. POST /projects/:id/pages/:pageId/pause recebe a revisão da página e paused booleano. A transação bloqueia projeto e página nessa ordem. Uma revisão vencida retorna 409. Repetição com revisão atual preserva a revisão e o histórico. A listagem inclui paused apenas quando verdadeiro. A leitura para avaliação local recusa vínculos em rotas pausadas. A exclusão definitiva da página remove os registros de pausa em cascata.

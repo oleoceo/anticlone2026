@@ -1,6 +1,8 @@
 import type { Pool } from "pg";
 
+import { validId, withProject } from "./origin-access.js";
 export type Page = {
+  paused?: boolean;
   archived: boolean;
   name: string | null;
   revision: string;
@@ -51,6 +53,7 @@ export async function listPages(
     `SELECT ARRAY(
        SELECT jsonb_build_object('id', p.id, 'path', p.path, 'name',p.name,
          'revision',p.revision,'archived',p.archived) ||
+         CASE WHEN p.paused THEN jsonb_build_object('paused',true) ELSE '{}'::jsonb END ||
          CASE WHEN p.first_served_at IS NULL THEN '{}'::jsonb ELSE
          jsonb_build_object('served',jsonb_build_object(
            'first', to_char(p.first_served_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
@@ -101,13 +104,15 @@ export async function createPage(
 
   // Um novo snapshot permite ler a página criada pela transação concorrente.
   const existing = await db.query<Page>(
-    `SELECT p.id, p.path, p.name, p.revision, p.archived
+    `SELECT p.id, p.path, p.name, p.revision, p.archived,p.paused
      FROM public.pages p JOIN public.projects pr ON pr.id = p.project_id
      WHERE pr.id = $1 AND p.path = $2 AND NOT pr.archived AND NOT p.archived
      FOR SHARE`,
     [projectId, path],
   );
-  return existing.rows[0] ?? null;
+  const found = existing.rows[0];
+  if (found && !found.paused) delete found.paused;
+  return found ?? null;
 }
 
 export class PageConflictError extends Error {}
@@ -211,4 +216,47 @@ export async function setPageArchived(
   if (!row) return null;
   if (!row.revision) throw new PageConflictError();
   return { id: row.id, archived, revision: row.revision };
+}
+
+type Pause = { id: string; revision: string; paused: boolean };
+
+export async function setPagePaused(
+  db: Pool,
+  projectId: string,
+  pageId: string,
+  input: unknown,
+): Promise<Pause | null> {
+  if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    Reflect.ownKeys(input).length !== 2
+  )
+    throw new TypeError();
+  const revision = Object.getOwnPropertyDescriptor(input, "revision")?.value;
+  const paused = Object.getOwnPropertyDescriptor(input, "paused")?.value;
+  if (!validId(revision) || typeof paused !== "boolean") throw new TypeError();
+  if (!validId(pageId)) return null;
+  return withProject(db, projectId, async (client) => {
+    const {
+      rows: [page],
+    } = await client.query<Pause>(
+      "SELECT id,revision,paused FROM public.pages WHERE project_id=$1 AND id=$2 AND NOT archived FOR UPDATE",
+      [projectId, pageId],
+    );
+    if (!page) return null;
+    if (page.revision !== revision.toLowerCase()) throw new PageConflictError();
+    if (page.paused === paused) return page;
+    const {
+      rows: [updated],
+    } = await client.query<Pause>(
+      `WITH changed AS (
+ UPDATE public.pages SET paused=$3,revision=gen_random_uuid()
+ WHERE project_id=$1 AND id=$2 RETURNING project_id,id,revision,paused)
+ INSERT INTO public.page_pause_history(project_id,page_id,revision,paused)
+ SELECT project_id,id,revision,paused FROM changed RETURNING page_id AS id,revision,paused`,
+      [projectId, pageId, paused],
+    );
+    return updated;
+  });
 }

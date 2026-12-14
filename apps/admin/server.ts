@@ -46,6 +46,7 @@ import {
   listPages,
   editPage,
   setPageArchived,
+  setPagePaused,
   PageConflictError,
 } from "./pages.js";
 import { setArchived } from "./archive.js";
@@ -261,12 +262,15 @@ export async function startAdmin(
     for (const [action, update] of [
       ["edit", editPage],
       ["archive", setPageArchived],
+      ["pause", setPagePaused],
     ] as const) {
       privateApi.post<{ Params: { id: string; pageId: string } }>(
         "/projects/:id/pages/:pageId/" + action,
         { bodyLimit: 4096 },
         async (req, reply) => {
           try {
+            if (action === "pause" && Object.keys(req.query as object).length)
+              return reply.code(400).send();
             const result = await update(
               db,
               req.params.id,

@@ -23,10 +23,18 @@ test("T5 • Runtime e Legacy compartilham sessão entre páginas e abas até 24
     async function open(page: typeof first, path: string) {
       const expected = (await events()).length / 2 + 1;
       await page.goto(local.urls[0] + path);
-      await page.waitForFunction(async (count) => {
-        const stats = await (await fetch("/stats")).json();
-        return stats.runtime === count && stats.legacy === count;
-      }, expected);
+      await expect
+        .poll(
+          async () => {
+            const stored = await events();
+            return {
+              runtime: stored.filter((row) => row.source === "runtime").length,
+              legacy: stored.filter((row) => row.source === "legacy").length,
+            };
+          },
+          { timeout: 5000 },
+        )
+        .toEqual({ runtime: expected, legacy: expected });
     }
     async function events() {
       return (

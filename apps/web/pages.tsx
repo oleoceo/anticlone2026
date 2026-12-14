@@ -16,7 +16,7 @@ export function Pages({
 }: {
   linked: boolean;
   remove: (id: string, revision: string) => Promise<boolean>;
-  refreshProject: () => Promise<void>;
+  refreshProject: () => Promise<boolean>;
   onArchive: (item: Pick<Page, "id" | "archived">) => void;
   project: ProjectDetails;
   request: (path: string, options?: RequestInit) => Promise<unknown>;
@@ -65,6 +65,35 @@ export function Pages({
     setPages((await request(endpoint)) as Page[]);
     setConfirm(null);
     clearDelete();
+  }
+  function togglePause(item: Page) {
+    if (busy || project.archived || item.archived) return;
+    void run(async () => {
+      setSaved("");
+      returnTo.current = "pause-" + item.id;
+      try {
+        const result = (await request(endpoint + "/" + item.id + "/pause", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+          body: JSON.stringify({
+            revision: item.revision,
+            paused: !item.paused,
+          }),
+        })) as Pick<Page, "id" | "revision" | "paused">;
+        setPages(
+          (old) =>
+            old?.map((p) => (p.id === result.id ? { ...p, ...result } : p)) ??
+            null,
+        );
+      } catch (error) {
+        if (error instanceof PageConflict) {
+          returnTo.current = "section-pages";
+          setPages(null);
+          if (!(await refreshProject())) await load();
+        }
+        throw error;
+      }
+    });
   }
   return (
     <section aria-label="Páginas originais" className="activity">
@@ -255,11 +284,18 @@ export function Pages({
           ) : !results.length ? (
             <p>Nenhuma página encontrada com esses filtros.</p>
           ) : null}
+          {results.length > 0 && (
+            <p>
+              A pausa bloqueia as políticas de página e CTA só neste caminho. A
+              coleta e os alertas continuam conforme as configurações do
+              projeto.
+            </p>
+          )}
           {results.map((item) => (
             <article key={item.id}>
               {item.name && <h3>{item.name}</h3>}
               <div className="row">
-                <b>{item.path}</b>
+                <b id={"page-path-" + item.id}>{item.path}</b>
                 {!project.archived &&
                   !draft &&
                   !confirm &&
@@ -285,6 +321,31 @@ export function Pages({
                 {item.path}
               </code>
               <code id={"page-id-" + item.id}>{item.id}</code>
+              <p
+                className={item.paused ? "warning" : undefined}
+                id={"pause-state-" + item.id}
+              >
+                {item.paused
+                  ? "Proteção pausada nesta página."
+                  : "Sem pausa individual."}
+              </p>
+              {!project.archived &&
+                !item.archived &&
+                !draft &&
+                !confirm &&
+                !deleting && (
+                  <button
+                    type="button"
+                    id={"pause-" + item.id}
+                    disabled={busy}
+                    aria-describedby={
+                      "page-path-" + item.id + " pause-state-" + item.id
+                    }
+                    onClick={() => togglePause(item)}
+                  >
+                    {item.paused ? "Retomar proteção" : "Pausar proteção"}
+                  </button>
+                )}
               {item.archived && <p>Página arquivada</p>}
               {linked && item.archived && (
                 <p>
