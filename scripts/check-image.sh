@@ -264,6 +264,13 @@ GRANT SELECT(singleton,generation) ON public.recovery_generation TO diagnostic_r
 GRANT SELECT(installation_id,source,event_id,received_at) ON public.observations TO diagnostic_reader;
 SQL
 diagnostic_url="postgresql://diagnostic_reader:$probe_password@127.0.0.1:5432/postgres"
+# The restored-database role must obey the same least-privilege projection.
+for query in 'SELECT payload FROM public.observations LIMIT 0' \
+  'SELECT lease_token FROM public.jobs LIMIT 0'; do
+  result=$(printf 'SET ROLE rollback_reader; %s;\n' "$query" | restored_sql 2>&1 || true)
+  [[ $result == *'42501'* ]] || { echo 'Leitor da restauração não recusou coluna sensível.' >&2; exit 1; }
+done
+printf 'SET ROLE rollback_reader; SELECT installation_id,source,event_id,received_at FROM public.observations LIMIT 0; SELECT installation_id,source,event_id,status FROM public.jobs LIMIT 0;\n' | restored_sql
 diagnostic_refusal() {
   rm -f "$tmp/probe"
   DATABASE_URL="$1" docker run --cidfile "$tmp/probe" --rm -i --network "container:$pg" "${diagnostic_limits[@]}" -e DATABASE_URL "$diagnostic_image" --input-type=module <<'JS'
@@ -285,7 +292,6 @@ done
 # Positive control: all explicitly approved columns remain readable.
 printf 'SET ROLE diagnostic_reader; SELECT installation_id,source,event_id,received_at FROM public.observations LIMIT 0; SELECT installation_id,source,event_id,status FROM public.jobs LIMIT 0;\n' | docker exec -i "$pg" psql -Xq -U postgres -d postgres
 unset probe_password
-echo "UPDATE public.recovery_generation SET generation='00000000-0000-0000-0000-000000000000' WHERE singleton" | sql
 echo "UPDATE public.recovery_generation SET generation='00000000-0000-0000-0000-000000000000' WHERE singleton" | sql
 diagnostic_refusal "$diagnostic_url"
 echo "UPDATE public.recovery_generation SET generation=gen_random_uuid() WHERE singleton" | sql
