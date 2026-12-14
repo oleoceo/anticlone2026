@@ -64,3 +64,5 @@ No T6 #192, o diagnóstico inicia na ordem N → N−1 → N em restore_check co
 O T6 #193 concede cada permissão de escrita isoladamente em PG17 descartável e exige recusa inicial sanitizada. Durante a execução, UPDATE(status) herdado deve tornar /ready indisponível com /live saudável. Revogar a permissão deve recuperar /ready sem reinício.
 
 No #194 os dois leitores executam scripts/check-reader.sql sob SET ROLE. Somente insufficient_privilege (42501) satisfaz cada controle negativo. A concessão temporária de tabela usa o grupo de teste para preservar as permissões por coluna. A leitura herdada do payload deve tornar /ready indisponível até a revogação.
+
+Em restore_check, o T6 executa verify-removal.sql e removal-controls.sql na mesma sessão. Cada marcador em JSON aninhado deve disparar AC001. Pausar a página irmã deve disparar AC002. Outros erros interrompem o ensaio. O rollback precede a comparação integral com a origem e a busca é repetida após o retorno de versão.

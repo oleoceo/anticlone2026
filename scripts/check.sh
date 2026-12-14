@@ -229,7 +229,6 @@ SQL
 
 verify_generation restore_check "$current_generation"
 verify_generation postgres "$current_generation"
-docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 -d restore_check < scripts/verify-removal.sql
 cat scripts/verify-removal.sql scripts/removal-controls.sql |
   docker exec -i "$id" psql -Xq -U postgres -v ON_ERROR_STOP=1 -d restore_check
 echo 'T6: UUIDs, hashes isolados e indisponibilidade da página irmã detectados.'
