@@ -91,3 +91,6 @@ Um ShareLock segura duas conexões até pg_locks registrar dois PIDs esperando R
 
 ## T6 #206
 A resposta da primeira escrita é ignorada. A repetição e a publicação atrasada devem retornar zero linhas. Conferir em conexões independentes que a geração permanece a da exclusão, o banco desatualizado fica bloqueado e a sessão de prova é encerrada.
+
+## T6 #207
+Na publicação da exclusão exigir XID numérico, geração provisória exata e estado aborted. Esperar até 40 ciclos de 25 ms somente durante in progress. Recusar estado ausente ou committed. Validar leitura independente antes de retomar a publicação.

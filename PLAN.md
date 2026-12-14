@@ -191,3 +191,4 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] M5 • #204 Separar consulta e publicação da geração e testar rollback em PG17.
 - [X] M5 • #205 Provar concorrência e recusar publicação com base vencida no laboratório.
 - [X] M5 • #206 Conferir repetição após confirmação descartada e impedir retorno da referência anterior à exclusão.
+- [X] M5 • #207 Verificar reversão pelo PG17 após encerramento do cliente antes do commit.
