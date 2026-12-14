@@ -61,3 +61,11 @@ O laboratório roda como 10001:10001, sem capabilities, com no-new-privileges, r
 O banco da imagem recebe apenas migrações e dados sintéticos. O papel lab_app não é superusuário. A senha aleatória é exclusiva do ensaio e pode ser lida por quem administra o Docker enquanto o contêiner está ativo. Não reutilizar esse modelo para segredos externos. A preparação de homologação ainda exige imagem com procedência independente, separação dos serviços e gestão de segredos em ambiente delegado.
 
 Em caso de recusa na inicialização, conferir a conexão local, as migrações até 028, os privilégios de leitura e o contrato de apps/lab/startup.ts antes de reiniciar. O processo não imprime credenciais ou mensagens do banco. Usar o controle do preview com trava exclusiva e diretório privado por instância, pois a inicialização remove a chave anterior.
+
+## Diagnóstico local independente
+
+Em ambiente local isolado com PostgreSQL 17 migrado até 028, executar npm run build e npm run start:diagnostic. Usar o T6 de scripts/check.sh para coexistir com o preview, pois ambos usam 127.0.0.1:4310. O T6 utiliza outro namespace de rede e não publica portas.
+
+Fornecer DATABASE_URL pelo ambiente com esquema postgresql, usuário e banco simples em minúsculas, senha aleatória com letras ASCII, números, hífen ou sublinhado, host 127.0.0.1 e porta explícita. Não usar parâmetros adicionais. Não imprimir a URL. A conta dedicada precisa de conexão, uso de public e SELECT apenas nas colunas indicadas em scripts/check-image.sh de recovery_generation, jobs e observations. Usar somente dados sintéticos.
+
+GET /live confirma o processo. GET /ready exige a geração e leitura das colunas do diagnóstico, retornando 503 durante indisponibilidade. A partida falha se essa leitura falhar. Encerrar com SIGTERM. O perfil não inicia coleta, limpeza periódica, painel, laboratório, worker ou SMTP. O perfil npm start permanece separado. A imagem de diagnóstico é descartável e ainda compartilha as dependências de execução do pacote do laboratório.

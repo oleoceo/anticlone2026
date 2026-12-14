@@ -117,7 +117,17 @@ function verifyFiles() {
     );
     readArtifact("dist/" + file);
   }
-  check(lstatSync("dist/apps/lab/start.js").isFile());
+  if (process.argv[2] === "diagnostic") {
+    const files = readdirSync("dist", { recursive: true }).sort();
+    check(
+      JSON.stringify(files) ===
+        JSON.stringify(["apps", "apps/public", "apps/public/diagnostic.js"]),
+    );
+    check(lstatSync("dist/apps/public/diagnostic.js").isFile());
+  } else {
+    check(process.argv[2] === undefined);
+    check(lstatSync("dist/apps/lab/start.js").isFile());
+  }
 }
 
 try {

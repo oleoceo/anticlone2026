@@ -452,3 +452,8 @@ Maestro em Chegada153 ac/m4c-chegada153 integra o caso ao T5 do PR #181 após ap
 ## M5 • Contrato de colunas e sequências após restauração
 - Maestro em Colunas188 ac/m5-colunas188 amplia scripts/restore-structure.sql e scripts/check.sh. Comparar ordem lógica, nome, tipo, nulabilidade, padrão e identidade. Segunda etapa confere parâmetros e vínculo das sequências. Testar divergências isoladas e rollback em PG17 descartável antes do T6.
 - Ingestao75 em ac/m4-ingestao75 cria scripts/restore-column-cases.sql. Frontend em ac/m4-painel-ux revisa a integração em leitura. Maestro valida PG17 e compara os dois pontos de restauração.
+
+## M5 • Partida local de diagnóstico sem demonstração
+- Maestro em Api189 ac/m5-api189 implementa apps/public/diagnostic.ts, package.json e scripts/check-image.sh. Perfil independente e somente leitura na imagem isolada. Validar esquema mínimo, recusa de ingestão, saúde, perda e retorno de acesso, encerramento e ausência de dados gerados. Preservar npm start e preview.
+- Ingestao75 em ac/m4-ingestao75 escreve scripts/verify-diagnostic.mjs. Frontend em ac/m4-painel-ux revisa processo e autorização em leitura. Maestro executa PG17 e T6.
+- Segunda etapa do Maestro em Api189, scripts/diagnostic.Dockerfile, scripts/check-image.sh e scripts/verify-image.mjs. Construir imagem de diagnóstico com apenas o executável compilado desse perfil e verificar o conteúdo isolado. Ingestao75 revisa em leitura.
