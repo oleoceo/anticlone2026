@@ -284,4 +284,5 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 
 ## M5 • Inicialização do laboratório
 - [X] 3758603 e 28f4631 • Recusa antes da carga de exemplo com banco fora do ar, sem 028, coluna ou gatilho esperado. Partida após correções, 347 testes unitários, 254 de integração e T6 local aprovados.
-- [ ] Revalidar limpeza sem DATABASE_URL e recuperação na imagem final.
+- [X] 6055ae9 • Sem DATABASE_URL, o processo compilado retirou a chave sintética e saiu com código 1 e diagnóstico fixo.
+- [ ] Próximo caso local M5 • geração de recuperação ausente com tabela presente.
