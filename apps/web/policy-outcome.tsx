@@ -1,4 +1,4 @@
-import { ctaPaths } from "../../packages/policies/checkout.js";
+import { localPreview } from "../../packages/policies/checkout.js";
 import type { createPolicyReader } from "../lab/policy-evaluation.js";
 
 type PolicyEvaluation = NonNullable<
@@ -63,16 +63,6 @@ const ACTIONS: readonly {
   { key: "page", title: "Página" },
   { key: "conversion", title: "Conversão (CTA)" },
 ];
-
-function localPreview(value: string | null, action: "page" | "conversion") {
-  if (!value || !URL.canParse(value)) return null;
-  const { origin, hostname, port, protocol } = new URL(value);
-  if (protocol !== "http:" || hostname !== "127.0.0.1" || !port || port === "0")
-    return null;
-  const paths =
-    action === "page" ? ["/?mode=manual", "/vendas?mode=manual"] : ctaPaths;
-  return paths.some((path) => value === origin + path) ? value : null;
-}
 
 function parseUtc(value: string): string | null {
   const ms = Date.parse(value);

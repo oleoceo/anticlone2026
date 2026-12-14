@@ -122,4 +122,5 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] #153 • Avaliação de página e CTA no painel privado. 339 testes unitários e 239 de integração passaram.
 - [X] #153 • Ensaio manual de destinos no painel privado. 339 testes unitários e 239 de integração passaram.
 - [X] #153 • Diagnóstico do modo combinado e seleção por cenário. 343 testes unitários e 239 de integração passaram.
-- [  ] #153 • Execução local de página, CTA e modo combinado.
+- [X] #153 • Cenário privado com HTTP 303 e oferta de teste. 343 testes unitários e 239 de integração passaram.
+- [  ] #153 • Execução na cópia autorizada, página, CTA e modo combinado.
