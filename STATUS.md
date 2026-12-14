@@ -285,4 +285,5 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 ## M5 • Inicialização do laboratório
 - [X] 3758603 e 28f4631 • Recusa antes da carga de exemplo com banco fora do ar, sem 028, coluna ou gatilho esperado. Partida após correções, 347 testes unitários, 254 de integração e T6 local aprovados.
 - [X] 6055ae9 • Sem DATABASE_URL, o processo compilado retirou a chave sintética e saiu com código 1 e diagnóstico fixo.
-- [ ] Próximo caso local M5 • geração de recuperação ausente com tabela presente.
+- [X] #185 • a82bdc9, eb1926c e b41ffed. Imagem recusou sete condições de inicialização, inclusive geração ausente e leitura negada da fila. Backup sem geração e referência inválida recusados. Conferidos retorno de versão, 347 testes unitários, 254 de integração e 7 verificações de assinatura. Frontend e Ingestao75 revisaram os ensaios. Preview preservado.
+- [ ] Próximo caso local M5 • integridade do arquivo de backup antes da restauração.

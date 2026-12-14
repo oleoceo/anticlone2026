@@ -169,4 +169,5 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] M5 • Diferenciar processo vivo de serviço pronto e confirmar retomada do processamento após perda temporária de acesso à fila.
 - [X] M5 • Recusar esquema incompleto ou banco indisponível antes de disponibilizar o painel.
 - [X] M5 • Limpar a chave anterior mesmo sem configuração do banco.
-- [ ] M5 • Testar recusa se faltar a linha de geração em uma tabela existente.
+- [X] M5 • Recusar geração ausente, referência inválida de restauração e falta de leitura da fila no T6.
+- [ ] M5 • Conferir a integridade do arquivo de backup antes de restaurar no laboratório.
