@@ -120,6 +120,7 @@ else
   fi
 fi
 echo 'T6: backup anterior à exclusão recusado antes da inicialização.'
+node scripts/check-backup.mjs "$id" restore_check "$current_generation" "$before_delete"
 # Corrupt only the already rejected synthetic copy. Never repair a backup
 # by manufacturing a generation that cannot be compared to the source.
 expect_unverifiable() {
@@ -137,7 +138,6 @@ verify_generation postgres "$current_generation"
 echo 'T6: referência inválida e geração ausente no backup recusadas.'
 docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < scripts/verify-removal.sql
 
-node scripts/check-backup.mjs "$id" restore_check "$current_generation" "$before_delete"
 
 structure() {
   docker exec -i "$id" psql -XAtq -U postgres -v ON_ERROR_STOP=1 -d "$1" < scripts/restore-structure.sql

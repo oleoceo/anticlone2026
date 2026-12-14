@@ -488,3 +488,6 @@ Maestro no andar Origem196 ac/m5-origem196. Em scripts/check-backup.mjs interrom
 
 ## M5 #197 • Referência de recuperação sintética
 Maestro em Referencia197 ac/m5-referencia197 integra scripts/check-backup.mjs e scripts/recovery-reference.mjs. Ingestao75 em ac/m4-ingestao75 escreve scripts/recovery-reference.test.mjs. Frontend em ac/m4-painel-ux revisa em leitura. T6 usa chave independente, desafio único e geração publicada fora da origem. Rejeitar resposta antiga e divergência antes da restauração. Conferir dados e resíduos no destino isolado.
+
+## M5 #198 • Backup antigo autenticado
+Maestro em Backup198 ac/m5-backup198 ajusta scripts/check.sh e scripts/check-backup.mjs. Reexportar o estado anterior à exclusão antes do controle de corrupção, assinar em memória e validar na geração antiga. Com referência atual e origem indisponível, recusar a restauração antes de criar destino, aceitar o arquivo atual e conferir resíduos. Ingestao75 revisa. T6 e CI.
