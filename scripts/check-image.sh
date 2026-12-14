@@ -121,11 +121,15 @@ reader_password=$(openssl rand -hex 20)
 restored_sql <<SQL
 CREATE ROLE rollback_reader LOGIN PASSWORD '$reader_password' CONNECTION LIMIT 2;
 GRANT USAGE ON SCHEMA public TO rollback_reader;
-REVOKE ALL ON ALL TABLES IN SCHEMA public FROM rollback_reader;
 GRANT SELECT(singleton,generation) ON public.recovery_generation TO rollback_reader;
 GRANT SELECT(installation_id,source,event_id,received_at) ON public.observations TO rollback_reader;
 GRANT SELECT(installation_id,source,event_id,status) ON public.jobs TO rollback_reader;
 SQL
+reader_checks() {
+  echo "SET ROLE $1;"
+  cat scripts/check-reader.sql
+}
+reader_checks rollback_reader | restored_sql
 baseline=$(state)
 [[ $baseline =~ ^[0-9a-f]{64}$ ]]
 run_phase() {
@@ -265,13 +269,7 @@ GRANT SELECT(singleton,generation) ON public.recovery_generation TO diagnostic_r
 GRANT SELECT(installation_id,source,event_id,received_at) ON public.observations TO diagnostic_reader;
 SQL
 diagnostic_url="postgresql://diagnostic_reader:$probe_password@127.0.0.1:5432/postgres"
-# The restored-database role must obey the same least-privilege projection.
-for query in 'SELECT payload FROM public.observations LIMIT 0' \
-  'SELECT lease_token FROM public.jobs LIMIT 0'; do
-  result=$(printf 'SET ROLE rollback_reader; %s;\n' "$query" | restored_sql 2>&1 || true)
-  [[ $result == *'42501'* ]] || { echo 'Leitor da restauração não recusou coluna sensível.' >&2; exit 1; }
-done
-printf 'SET ROLE rollback_reader; SELECT installation_id,source,event_id,received_at FROM public.observations LIMIT 0; SELECT installation_id,source,event_id,status FROM public.jobs LIMIT 0;\n' | restored_sql
+unset probe_password
 diagnostic_refusal() {
   rm -f "$tmp/probe"
   DATABASE_URL="$1" docker run --cidfile "$tmp/probe" --rm -i --network "container:$pg" "${diagnostic_limits[@]}" -e DATABASE_URL "$diagnostic_image" --input-type=module <<'JS'
@@ -284,15 +282,7 @@ JS
 diagnostic_refusal "$diagnostic_url"
 grant_jobs='GRANT SELECT(installation_id,source,event_id,status) ON public.jobs TO diagnostic_reader'
 echo "$grant_jobs" | sql
-# Execute as the diagnostic role and accept only PostgreSQL insufficient_privilege (42501).
-for query in 'SELECT payload FROM public.observations LIMIT 0' \
-  'SELECT lease_token FROM public.jobs LIMIT 0'; do
-  result=$(printf 'SET ROLE diagnostic_reader; %s;\n' "$query" | docker exec -i "$pg" psql -Xv VERBOSITY=verbose -U postgres -d postgres 2>&1 || true)
-  [[ $result == *'42501'* ]] || { echo 'A negação de coluna sensível não retornou SQLSTATE 42501.' >&2; exit 1; }
-done
-# Positive control: all explicitly approved columns remain readable.
-printf 'SET ROLE diagnostic_reader; SELECT installation_id,source,event_id,received_at FROM public.observations LIMIT 0; SELECT installation_id,source,event_id,status FROM public.jobs LIMIT 0;\n' | docker exec -i "$pg" psql -Xq -U postgres -d postgres
-unset probe_password
+reader_checks diagnostic_reader | sql
 echo "UPDATE public.recovery_generation SET generation='00000000-0000-0000-0000-000000000000' WHERE singleton" | sql
 diagnostic_refusal "$diagnostic_url"
 echo "UPDATE public.recovery_generation SET generation=gen_random_uuid() WHERE singleton" | sql
@@ -302,7 +292,9 @@ CREATE SEQUENCE public.diagnostic_probe;
 CREATE ROLE probe_group NOLOGIN;
 GRANT probe_group TO diagnostic_reader;
 SQL
-for permission in 'INSERT ON public.jobs' 'UPDATE ON public.jobs' 'DELETE ON public.jobs' \
+for permission in 'SELECT(payload) ON public.observations' 'SELECT(lease_token) ON public.jobs' \
+  'SELECT ON public.recovery_generation' 'SELECT ON SEQUENCE public.diagnostic_probe' \
+  'INSERT ON public.jobs' 'UPDATE ON public.jobs' 'DELETE ON public.jobs' \
   'TRUNCATE ON public.jobs' 'INSERT(status) ON public.jobs' 'UPDATE(status) ON public.jobs' 'CREATE ON SCHEMA public' \
   'USAGE ON SEQUENCE public.diagnostic_probe' 'UPDATE ON SEQUENCE public.diagnostic_probe'; do
   echo "GRANT $permission TO diagnostic_reader" | sql
@@ -315,6 +307,11 @@ probe_http() {
   docker exec -i "$app" /bin/node --input-type=module - "$1" <scripts/verify-diagnostic.mjs
 }
 probe_http ready
+echo 'GRANT SELECT(payload) ON public.observations TO probe_group' | sql
+probe_http unavailable
+echo 'REVOKE SELECT(payload) ON public.observations FROM probe_group' | sql
+probe_http ready
+echo 'T6: leitura excessiva recusada e prontidão recuperada.'
 echo 'GRANT UPDATE(status) ON public.jobs TO probe_group' | sql
 probe_http unavailable
 echo 'REVOKE UPDATE(status) ON public.jobs FROM probe_group' | sql
