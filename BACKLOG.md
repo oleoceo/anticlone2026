@@ -491,3 +491,6 @@ Maestro em Referencia197 ac/m5-referencia197 integra scripts/check-backup.mjs e 
 
 ## M5 #198 • Backup antigo autenticado
 Maestro em Backup198 ac/m5-backup198 ajusta scripts/check.sh e scripts/check-backup.mjs. Reexportar o estado anterior à exclusão antes do controle de corrupção, assinar em memória e validar na geração antiga. Com referência atual e origem indisponível, recusar a restauração antes de criar destino, aceitar o arquivo atual e conferir resíduos. Ingestao75 revisa. T6 e CI.
+
+## M5 #199 • Mudança de geração durante a recuperação
+Maestro em Geracao199 ac/m5-geracao199 integra scripts/check-backup.mjs. Após replay e antes de liberar, excluir página sintética em réplica descartável, publicar a geração nova e exigir recusa e bloqueio de conexões ao destino. Ingestao75 revisa em leitura. Frontend verifica as garantias e limites. T6 e CI.
