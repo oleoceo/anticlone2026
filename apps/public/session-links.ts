@@ -11,7 +11,16 @@ export async function cleanupExpiredSessionLinks(
     WITH expired AS (
       DELETE FROM public.active_session_links
       WHERE expires_at <= statement_timestamp()
-      RETURNING installation_id, origin, session_hash
+      RETURNING project_id, installation_id, origin, session_hash
+    ), expired_attempts AS (
+      -- A cascata já cobre as tentativas dos vínculos removidos nesta instrução.
+      DELETE FROM public.execution_attempts AS a
+      WHERE a.expires_at <= statement_timestamp()
+        AND NOT EXISTS (
+          SELECT FROM expired AS e
+          WHERE (e.project_id, e.installation_id, e.origin, e.session_hash)
+              = (a.project_id, a.installation_id, a.origin, a.session_hash)
+        )
     )
     UPDATE public.observations AS o
     SET session_hash = NULL
