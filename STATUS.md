@@ -223,6 +223,7 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] #153 • Cadastro manual de CTAs por página, revisão, histórico e migração 026 reaplicável. scripts/check.sh passou com 339 testes unitários e 233 de integração em PostgreSQL 17 e Chromium, lint, tipos, build e auditoria.
 - [X] #153 • Reconhecimento dos três caminhos de checkout no HTML do original. 339 testes unitários e 236 de integração passaram.
 - [X] #153 • Contagem dinâmica na aba original do laboratório. 339 testes unitários e 237 de integração passaram.
-- [  ] #153 • Avaliação integrada e execução local.
+- [X] #153 • Avaliação interna por ocorrência, sessão, página e oferta. 339 testes unitários e 238 de integração passaram.
+- [  ] #153 • Apresentação da avaliação e execução local.
 
 - [X] #154 • Sessões locais entre páginas e abas por 24 horas de inatividade. scripts/check.sh passou com 319 testes unitários, 214 de integração, PG17, Chromium, migração repetida, lint, tipos, build e auditoria. Limites de sincronização e armazenamento registrados em ARCHITECTURE.md.

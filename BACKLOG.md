@@ -315,3 +315,8 @@ GET e POST privados em /projects/:id/policies. Regras independentes de página e
 
 - Maestro em Dinamicos153 ac/m4c-dinamicos153 implementa diagnóstico no HTML de apps/lab com teste Chromium em tests/cta-live.test.ts. O navegador conta as três rotas conhecidas após alterações no DOM, sem transmitir dados ou alterar o cadastro.
 - Painel75 em ac/m4-painel75 revisa acessibilidade e isolamento em leitura. Validar 360 px, teclado, inclusão, alteração, remoção, base e ausência na cópia.
+
+## #153 • Avaliação integrada em leitura
+
+- Maestro em Avaliar153 ac/m4c-avaliar153 integra apps/lab/policy-evaluation.ts, packages/policies/evaluate.ts e tests/policy-evaluation.test.ts. Usar um snapshot PG17 da página servida, sessão, ocorrência, configuração e CTA. Conferir pausa, vínculo, destino, prazo e percentuais sem executar ações.
+- Painel75 em ac/m4-painel75 revisa a integração em leitura, com atenção a isolamento e ausência de identificadores na saída.

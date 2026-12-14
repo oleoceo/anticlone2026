@@ -79,3 +79,7 @@ O laboratório analisa com parse5 o HTML que envia em GET / e /vendas da origem 
 ## #153 • Diagnóstico na aba original
 
 O original do laboratório inclui um MutationObserver em / e /vendas. A leitura do DOM principal acompanha inclusão, remoção e alterações de href nas âncoras HTML dos três caminhos do catálogo. A contagem permanece na aba e não substitui a leitura do HTML salvo no painel. O botão Exibir link extra insere ou remove uma segunda âncora de teste. Não há leitura de frames, shadow DOM ou URLs de destino.
+
+## #153 • Avaliação interna do laboratório
+
+A instância local fixa projeto, instalação e origens ao iniciar. A função evaluate consulta página servida, oferta, regras, percentuais e vínculo de incidente em uma transação REPEATABLE READ READ ONLY. A validação de sessão ocorre na última consulta sem renovar o prazo. Uma leitura inelegível por escopo, sessão ou pausa de página retorna null. Quando há resultado, ele informa revisões e horário da avaliação sem identificadores de sessão, URLs ou hash. A avaliação é pontual e não serve como permissão de execução futura.
