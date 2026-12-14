@@ -114,7 +114,7 @@ function restore([id, target, expected, prior]) {
       ["psql", "-XAtq", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-d", db],
       Buffer.from(input),
     );
-  function replay(db, reference = generation) {
+  function replay(db, reference = generation, bytes = verified) {
     if (reference() !== expected) throw Error();
     const atomic = db !== "restore_control";
     pg(
@@ -129,7 +129,7 @@ function restore([id, target, expected, prior]) {
         "-d",
         db,
       ],
-      verified,
+      bytes,
     );
   }
 
@@ -209,10 +209,24 @@ function restore([id, target, expected, prior]) {
     );
     const digest = sql("postgres", state).toString().trim();
     const admin = (command) => sql("template1", command);
-    function restoreOffline() {
-      verifyBackup(publicKey, reference(), archive, signature);
+    // Re-export the pre-deletion fixture, with a new signature under the same test key.
+    const oldDb = "restore_before_delete";
+    if (
+      sql(
+        oldDb,
+        "SELECT generation FROM public.recovery_generation WHERE singleton",
+      )
+        .toString()
+        .trim() !== prior
+    )
+      throw Error();
+    const oldArchive = pg(["pg_dump", "-U", "postgres", "-Fc", oldDb]);
+    const oldSignature = signBackup(privateKey, prior, oldArchive);
+    parse(verifyBackup(publicKey, prior, oldArchive, oldSignature));
+    function restoreOffline(candidate, proof) {
+      const bytes = verifyBackup(publicKey, reference(), candidate, proof);
       admin("CREATE DATABASE restore_offline TEMPLATE template0");
-      replay(offline, reference);
+      replay(offline, reference, bytes);
       if (
         sql(
           offline,
@@ -225,14 +239,12 @@ function restore([id, target, expected, prior]) {
       sql(offline, inspect);
       if (sql(offline, state).toString().trim() !== digest) throw Error();
     }
-    try {
-      admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
+    function expectBlocked(candidate, proof, expectedError) {
       let rejected = false;
       try {
-        restoreOffline();
+        restoreOffline(candidate, proof);
       } catch (error) {
-        if (error.message !== "Referência de recuperação inválida.")
-          throw error;
+        if (error.message !== expectedError) throw error;
         rejected = true;
       }
       if (
@@ -244,6 +256,10 @@ function restore([id, target, expected, prior]) {
           .trim() !== "0"
       )
         throw Error();
+    }
+    try {
+      admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
+      expectBlocked(archive, signature, "Referência de recuperação inválida.");
     } finally {
       admin("ALTER DATABASE postgres ALLOW_CONNECTIONS true");
     }
@@ -255,7 +271,11 @@ function restore([id, target, expected, prior]) {
     );
     try {
       admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
-      restoreOffline();
+      expectBlocked(oldArchive, oldSignature, "Backup local inválido.");
+      restoreOffline(archive, signature);
+      console.log(
+        "T6: backup antigo autenticado recusado antes de criar o destino.",
+      );
     } finally {
       admin("ALTER DATABASE postgres ALLOW_CONNECTIONS true");
     }

@@ -213,3 +213,6 @@ Uma assinatura válida comprova integridade. Para detectar exclusões posteriore
 
 ## M5 #197 • Referência sintética separada
 O T6 publica a geração observada em uma base separada no mesmo cluster sem escritores concorrentes. A chave Ed25519 efêmera da referência é distinta da chave do backup. Cada consulta gera novo desafio de 32 bytes. A resposta assinada vincula geração e desafio. O destino só é criado se a referência concordar com a geração esperada. O ensaio mantém a origem indisponível durante a operação e revalida o destino. Mesma máquina, processo e cluster limitam a independência. Reverter referência e backup juntos, sincronizar exclusões concorrentes e proteger a chave persistente continuam pendentes.
+
+## M5 #198 • Estado anterior autenticado
+O T6 reexporta em memória a base sintética anterior às exclusões antes de corromper sua geração no controle negativo. A nova assinatura é válida para a geração anterior. Com a origem indisponível, o mesmo fluxo deve recusar o par antigo diante da referência atual e confirmar que o destino ainda não existe. O ensaio usa outra exportação do mesmo estado e não preserva o arquivo original.
