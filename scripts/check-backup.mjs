@@ -179,18 +179,19 @@ async function restore([id, target, expected, prior, witnessId]) {
     const authority = generateKeyPairSync("ed25519");
     const witness = "recovery_witness";
     if (!/^[0-9a-f]{64}$/.test(witnessId) || id === witnessId) throw Error();
-    const profile = execFileSync(
-      "docker",
-      [
-        "inspect",
-        "--type=container",
-        "--format",
-        '{{index .Config.Labels "anticlone.t6"}} {{.HostConfig.NetworkMode}}',
-        witnessId,
-      ],
-      { encoding: "utf8", timeout: 5000, stdio: "pipe" },
-    );
-    if (profile.trim() !== "witness none") throw Error();
+    const profile = () =>
+      execFileSync(
+        "docker",
+        [
+          "inspect",
+          "--type=container",
+          "--format",
+          '{{index .Config.Labels "anticlone.t6"}} {{.HostConfig.NetworkMode}}',
+          witnessId,
+        ],
+        { encoding: "utf8", timeout: 5000, stdio: "pipe" },
+      );
+    if (profile().trim() !== "witness none") throw Error();
     const witnessAdmin = (command) => sql("postgres", command, witnessId);
     const identity = "SELECT system_identifier FROM pg_control_system()";
     const primary = sql("postgres", identity).toString().trim();
@@ -202,6 +203,46 @@ async function restore([id, target, expected, prior, witnessId]) {
     )
       throw Error();
     witnessAdmin("CREATE DATABASE recovery_witness TEMPLATE template0");
+    function restartWitness(saved) {
+      const started = () =>
+        witnessAdmin("SELECT extract(epoch FROM pg_postmaster_start_time())")
+          .toString()
+          .trim();
+      const before = started();
+      if (
+        profile().trim() !== "witness none" ||
+        witnessAdmin(identity).toString().trim() !== separate ||
+        readWitness() !== saved
+      )
+        throw Error();
+      execFileSync("docker", ["restart", "--time", "10", witnessId], {
+        timeout: 30000,
+        stdio: "pipe",
+      });
+      if (profile().trim() !== "witness none") throw Error();
+      pg(
+        [
+          "sh",
+          "-ec",
+          "for i in $(seq 1 30); do if pg_isready -h 127.0.0.1 -U postgres -q; then exit 0; fi; sleep 1; done; exit 1",
+        ],
+        undefined,
+        witnessId,
+      );
+      if (
+        started() === before ||
+        witnessAdmin(identity).toString().trim() !== separate ||
+        readWitness() !== saved
+      )
+        throw Error();
+      witnessSql(
+        readFileSync(new URL("./check-witness-roles.sql", import.meta.url)),
+      );
+      if (readWitness() !== saved) throw Error();
+      console.log(
+        "T6: PG17 de referência reiniciado com identidade, geração e permissões preservadas.",
+      );
+    }
     const witnessSql = (command) => sql(witness, command, witnessId);
     console.log("T6: referência em cluster PG17 distinto sem rede.");
     if (
@@ -600,6 +641,7 @@ async function restore([id, target, expected, prior, witnessId]) {
     );
     try {
       admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
+      restartWitness(published);
       expectBlocked(oldArchive, oldSignature, "Backup local inválido.");
       rejectRepeatedProof();
       revokeReader();
