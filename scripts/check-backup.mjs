@@ -208,7 +208,7 @@ async function restore([id, target, expected, prior, witnessId]) {
     )
       throw Error();
     witnessAdmin("CREATE DATABASE recovery_witness TEMPLATE template0");
-    function restartWitness(saved, abrupt = false) {
+    function restartWitness(saved, activeXid) {
       const started = () =>
         witnessAdmin("SELECT extract(epoch FROM pg_postmaster_start_time())")
           .toString()
@@ -220,11 +220,16 @@ async function restore([id, target, expected, prior, witnessId]) {
         readWitness() !== saved
       )
         throw Error();
+      if (
+        activeXid &&
+        witnessSql(activePublisher).toString().trim() !== activeXid
+      )
+        throw Error();
       execFileSync(
         "docker",
         [
           "restart",
-          ...(abrupt ? ["--signal", "SIGKILL"] : ["--time", "10"]),
+          ...(activeXid ? ["--signal", "SIGKILL"] : ["--time", "10"]),
           witnessId,
         ],
         {
@@ -639,7 +644,7 @@ async function restore([id, target, expected, prior, witnessId]) {
     }
     const published = generation();
     if (published !== expected) throw Error();
-    const runWitness = async (role, command) => {
+    const runWitness = async (role, command, longWrite = false) => {
       const { stdout } = await promisify(execFile)(
         "docker",
         [
@@ -654,14 +659,19 @@ async function restore([id, target, expected, prior, witnessId]) {
           "-d",
           witness,
           "-c",
-          "SET statement_timeout='10s'",
+          longWrite
+            ? "SET statement_timeout='45s'"
+            : "SET statement_timeout='10s'",
           "-c",
           command,
         ],
-        { timeout: 15000 },
+        { timeout: longWrite ? 50000 : 15000 },
       );
       return stdout.trim();
     };
+    const activePublisher = `SELECT backend_xid FROM pg_stat_activity
+            WHERE datname=current_database() AND usename='witness_publisher'
+              AND state='active' AND wait_event='PgSleep' AND query LIKE 'DO $crash$%'`;
     async function crashDuringWrite() {
       // Only this transaction can enter PgSleep after updating the singleton.
       const writer = runWitness(
@@ -674,21 +684,17 @@ async function restore([id, target, expected, prior, witnessId]) {
           PERFORM pg_sleep(60);
           RAISE EXCEPTION 'Interrupção ausente';
         END $crash$;`,
+        true,
       );
       const closed = Promise.allSettled([writer]);
       let xid;
       try {
         for (let i = 0; i < 30; i++) {
-          xid = await runWitness(
-            "postgres",
-            `SELECT backend_xid FROM pg_stat_activity
-            WHERE datname=current_database() AND usename='witness_publisher'
-              AND state='active' AND wait_event='PgSleep' AND query LIKE 'DO $crash$%'`,
-          );
+          xid = await runWitness("postgres", activePublisher);
           if (xid) break;
         }
         if (!/^[1-9][0-9]*$/.test(xid)) throw Error();
-        restartWitness(published, true);
+        restartWitness(published, xid);
       } finally {
         await closed;
       }
