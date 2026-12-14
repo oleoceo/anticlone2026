@@ -40,14 +40,14 @@ prepare_runtime() (
 verify_runtime() (
   cd "$tmp/$1"
   export DATABASE_URL=$restore_url
-  node --input-type=module < "$root/scripts/verify-runtime.mjs"
+  RESTORE_PHASE=$2 node --input-type=module < "$root/scripts/verify-runtime.mjs"
   node --input-type=module < "$root/scripts/verify-restored-alerts.mjs"
   echo "Pacote $1 aprovado em restore_check."
 )
 prepare_runtime lab "$expected"
 prepare_runtime previous "$previous"
-verify_runtime lab
-verify_runtime previous
-verify_runtime lab
+verify_runtime lab current
+verify_runtime previous previous
+verify_runtime lab resumed
 echo "Ensaio de retorno $expected -> $previous -> $expected"
 (cd "$tmp" && sha256sum lab.tar.gz previous.tar.gz)
