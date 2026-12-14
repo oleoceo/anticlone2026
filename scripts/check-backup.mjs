@@ -189,7 +189,7 @@ function restore([id, target, expected, prior]) {
       `CREATE TABLE trusted(singleton boolean PRIMARY KEY CHECK(singleton), generation uuid NOT NULL);
         INSERT INTO trusted VALUES(true,'${prior}');`,
     );
-    function reference() {
+    function reference(previous) {
       const challenge = randomBytes(32);
       const current = sql(
         witness,
@@ -197,7 +197,14 @@ function restore([id, target, expected, prior]) {
       )
         .toString()
         .trim();
-      const proof = signReference(authority.privateKey, current, challenge);
+      if (
+        previous &&
+        (current !== expected || challenge.equals(previous.challenge))
+      )
+        throw Error();
+      const proof = previous
+        ? previous.proof
+        : signReference(authority.privateKey, current, challenge);
       return verifyReference(authority.publicKey, expected, challenge, proof);
     }
     const offline = "restore_offline";
@@ -279,8 +286,8 @@ function restore([id, target, expected, prior]) {
           throw Error();
         sql(offline, inspect);
         if (sql(offline, state).toString().trim() !== digest) throw Error();
-        beforeRelease?.();
-        reference();
+        const previous = beforeRelease?.();
+        reference(previous);
       } catch (error) {
         admin("ALTER DATABASE restore_offline ALLOW_CONNECTIONS false");
         if (probePid) {
@@ -333,6 +340,33 @@ function restore([id, target, expected, prior]) {
         refused = true;
       }
       if (!refused) throw Error();
+    }
+    function rejectRepeatedProof() {
+      let supplied = false;
+      let rejected = false;
+      try {
+        restoreOffline(archive, signature, () => {
+          const challenge = randomBytes(32);
+          const proof = signReference(
+            authority.privateKey,
+            expected,
+            challenge,
+          );
+          verifyReference(authority.publicKey, expected, challenge, proof);
+          supplied = true;
+          return { challenge, proof };
+        });
+      } catch (error) {
+        if (
+          !supplied ||
+          error.message !== "Referência de recuperação inválida."
+        )
+          throw error;
+        rejected = true;
+      }
+      if (!rejected) throw Error();
+      assertBlocked();
+      admin("ALTER DATABASE restore_offline RENAME TO replay_quarantine");
     }
     function loseWitness() {
       let interrupted = false;
@@ -399,6 +433,7 @@ function restore([id, target, expected, prior]) {
     try {
       admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
       expectBlocked(oldArchive, oldSignature, "Backup local inválido.");
+      rejectRepeatedProof();
       loseWitness();
       const refusedOid = admin(
         "SELECT oid FROM pg_database WHERE datname='restore_offline' AND NOT datallowconn",
@@ -421,6 +456,10 @@ function restore([id, target, expected, prior]) {
         "T6: nova restauração validada com o destino recusado ainda isolado.",
       );
       assertConnectionRefused("restore_quarantine");
+      assertConnectionRefused("replay_quarantine");
+      console.log(
+        "T6: prova da mesma geração recusada sob novo desafio e isolamento preservado.",
+      );
       // Simulate deletion on a separate synthetic copy at the last release boundary.
       admin("ALTER DATABASE restore_offline RENAME TO deletion_replica");
       let changed = false;
