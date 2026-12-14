@@ -73,9 +73,11 @@ SQL
 export DATABASE_URL="postgresql://lab_app:$password@127.0.0.1:5432/postgres"
 unset password
 expect_refusal() {
-  docker run --rm -i --network "$1" "${limits[@]}" -e DATABASE_URL "$image" --input-type=module <scripts/verify-startup-failure.mjs
+  rm -f "$tmp/probe"
+  docker run --cidfile "$tmp/probe" --rm -i --network "$1" "${limits[@]}" -e DATABASE_URL "$image" --input-type=module - "${2:-configured}" <scripts/verify-startup-failure.mjs
   [[ $(docker exec "$pg" psql -XAtq -U postgres -v ON_ERROR_STOP=1 -c 'SELECT count(*) FROM public.projects') == 0 ]]
 }
+expect_refusal none unconfigured
 expect_refusal none
 expect_refusal "container:$pg"
 for migration in "$runtime"/db/[0-9][0-9][0-9].sql; do
@@ -93,7 +95,7 @@ echo 'ALTER TABLE public.pages RENAME COLUMN missing_column TO cta_checked_at' |
 echo 'ALTER TRIGGER observation_insert ON public.observations RENAME TO unexpected_trigger' | sql
 expect_refusal "container:$pg"
 echo 'ALTER TRIGGER unexpected_trigger ON public.observations RENAME TO observation_insert' | sql
-echo 'T6: recusas sem banco, sem 028, sem coluna e sem o gatilho esperado validadas.'
+echo 'T6: recusas sem configuração, sem banco, sem 028, sem coluna e sem o gatilho esperado validadas.'
 app=$(docker run -d --network "container:$pg" "${limits[@]}" -e DATABASE_URL "$image")
 unset DATABASE_URL POSTGRES_PASSWORD
 ready=0

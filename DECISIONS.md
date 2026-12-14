@@ -159,3 +159,7 @@ O formato assinado associa o domínio anticlone-lab-v1, a revisão Git esperada 
 ## M5 • Escopo do teste de imagem
 
 O T6 usa scratch com o Node do executor em Linux x86-64, sem baixar uma nova distribuição no build. A aplicação só recebe as dependências de execução. O PostgreSQL descartável desta imagem é independente do banco de retorno de versão e do preview. A verificação de disponibilidade retira temporariamente a leitura da fila de uma conta SQL de teste, mantendo o processo vivo. O teste não altera papéis do host nem do preview. A imagem deve parar com código zero ao receber SIGTERM.
+
+## M5 • Recusa de inicialização do laboratório
+
+Antes de abrir portas ou preparar dados, o processo exige leitura das colunas usadas no esquema local, uma geração de recuperação válida e os três gatilhos esperados habilitados para operações normais. A checagem usa consultas sem escrita. Atualizar apps/lab/startup.ts ao alterar esse contrato. A verificação não certifica tipos, conteúdos das funções, permissões de escrita ou ausência de mudanças posteriores. O diagnóstico durante a execução segue separado em /live e /ready.

@@ -281,3 +281,7 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] 4e05e62 • Imagem descartável com Node local, usuário 10001, raiz somente leitura, loopback exclusivo, sem portas publicadas. Painel privado e encerramento com código zero verificados.
 - [X] a1f863b • Tarefa do original pendente durante falha de leitura e concluída após recuperação no mesmo processo. Nenhum incidente ou alerta registrado. 347 testes unitários, 254 de integração, 7 verificações de assinatura, restauração, retorno de versão e imagem passaram no laboratório.
 - [ ] Próxima entrega local M5 • verificar inicialização diante de esquema incompleto e falha do banco, com limpeza de recursos. Imagem segregada para homologação, segredos externos e expurgo de backups continuam pendentes.
+
+## M5 • Inicialização do laboratório
+- [X] 3758603 e 28f4631 • Recusa antes da carga de exemplo com banco fora do ar, sem 028, coluna ou gatilho esperado. Partida após correções, 347 testes unitários, 254 de integração e T6 local aprovados.
+- [ ] Revalidar limpeza sem DATABASE_URL e recuperação na imagem final.

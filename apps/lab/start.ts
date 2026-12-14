@@ -14,8 +14,8 @@ async function main() {
     process.on(signal, () => {
       closing = true;
     });
-  if (!process.env.DATABASE_URL) throw Error();
   await rm(keyPath, { force: true });
+  if (!process.env.DATABASE_URL) throw Error();
   const db = new Pool({
     connectionTimeoutMillis: 2000,
     statement_timeout: 5000,

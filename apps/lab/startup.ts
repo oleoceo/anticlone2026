@@ -33,7 +33,7 @@ export async function assertLabSchema(db: Pool) {
       ) AS required(rel, trigger_name)
       WHERE NOT EXISTS (
         SELECT FROM pg_catalog.pg_trigger
-        WHERE tgrelid = required.rel AND tgname = required.trigger_name
+        WHERE NOT tgisinternal AND tgrelid = required.rel AND tgname = required.trigger_name
           AND tgenabled IN ('O','A')
       )
     )
