@@ -113,3 +113,8 @@ O painel oferece links apenas para ações elegíveis selecionadas no instante d
 ## #153 • Modo salvo e resultado da avaliação
 
 Conforme B11.2, habilitar as duas políticas configura proteção combinada. Prazo, pausa e percentual não reescrevem o modo salvo. A seleção indica o resultado da consulta atual e não altera o comportamento de navegação. Observação não intrusiva não é inferida das duas chaves de habilitação.
+
+## #153 • Execução do cenário privado
+
+O operador inicia o teste em nova aba. A navegação de página tem prioridade sobre o clique em uma oferta. O ensaio usa a configuração avaliada por até 30 segundos e não relê regras ao abrir. Nova avaliação válida substitui a anterior. O identificador aleatório não autentica o operador e não contém o código da sessão sintética. O ensaio não modifica a cópia nem registra mitigação.
+Uma escrita bem-sucedida nas rotas privadas de projetos invalida todos os ensaios pendentes desta instância, inclusive avaliações em andamento. O servidor restringe os destinos à mesma lista de caminhos de loopback usada pelo painel.

@@ -3,15 +3,16 @@ import type { Outcome } from "../admin/policy-diagnostic.js";
 import { ctaPaths } from "../../packages/policies/checkout.js";
 import { PolicyOutcome } from "./policy-outcome.js";
 
+type Evaluation = Outcome & { scenario: string | null };
 type Props = {
   projectId: string;
   csrf: string;
   busy: boolean;
   run: (action: () => Promise<void>) => Promise<void>;
-  request: (path: string, options: RequestInit) => Promise<Outcome | null>;
+  request: (path: string, options: RequestInit) => Promise<Evaluation | null>;
 };
 export function PolicyPanel({ projectId, csrf, busy, request, run }: Props) {
-  const [result, setResult] = useState<Outcome | null>(null);
+  const [result, setResult] = useState<Evaluation | null>(null);
   const [message, setMessage] = useState("");
   const status = useRef<HTMLParagraphElement>(null);
   const pending = useRef(false);
@@ -130,6 +131,32 @@ export function PolicyPanel({ projectId, csrf, busy, request, run }: Props) {
       <p role="status" tabIndex={-1} ref={status}>
         {message}
       </p>
+      {!busy && result?.scenario && /^[a-f0-9]{48}$/.test(result.scenario) && (
+        <div>
+          <h3>Cenário privado</h3>
+          <p>
+            {result.preview.page
+              ? "A aba será redirecionada para a página original selecionada. A página tem prioridade sobre o CTA."
+              : "A aba mostrará uma oferta de teste com o checkout selecionado."}
+          </p>
+          <p>
+            Usa as regras desta avaliação uma única vez em até 30 segundos.
+            Reavalie após alterações.
+          </p>
+          <a
+            style={{ color: "var(--accent)" }}
+            onClick={() => {
+              setResult({ ...result, scenario: null });
+              setMessage("Cenário solicitado. Reavalie para repetir.");
+            }}
+            href={"/lab/scenario/" + result.scenario}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Executar cenário em nova aba
+          </a>
+        </div>
+      )}
       {result && <PolicyOutcome result={result} />}
     </section>
   );

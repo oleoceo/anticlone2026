@@ -22,11 +22,12 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
   try {
     const local = await lab(db);
     cleanup.unshift(() => local.close());
+    let time = Date.now();
     const admin = await startAdmin(
       db,
       async () => ({ sources: [], incidents: [] }),
       0,
-      Date.now,
+      () => time,
       local.testNotification,
       local.id,
       local.kit,
@@ -215,6 +216,31 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
     await panel
       .getByText("Página e CTA selecionados", { exact: true })
       .waitFor();
+    const launch = panel.getByRole("link", {
+      name: "Executar cenário em nova aba",
+    });
+    const scenarioUrl = async () =>
+      admin.url + (await launch.getAttribute("href"));
+    const firstUrl = await scenarioUrl();
+    const stranger = await browser.newContext();
+    try {
+      expect((await stranger.request.get(firstUrl)).status()).toBe(401);
+    } finally {
+      await stranger.close();
+    }
+    const [landing] = await Promise.all([
+      page.waitForEvent("popup"),
+      launch.press("Enter"),
+    ]);
+    await landing.waitForLoadState();
+    expect(landing.url()).toBe(local.urls[0] + "/?mode=manual");
+    expect(
+      await landing.evaluate(
+        () => window.opener === null && document.referrer === "",
+      ),
+    ).toBe(true);
+    await landing.close();
+    expect((await page.request.get(firstUrl)).status()).toBe(410);
     expect(await observations()).toBe(count);
     expect(
       await page.evaluate(
@@ -226,7 +252,37 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
     await panel.getByRole("link", { name: /Testar destino de CTA/ }).waitFor();
     await panel.getByText("Somente CTA selecionado", { exact: true }).waitFor();
     await panel.getByText("Proteção combinada", { exact: true }).waitFor();
-    expect(await panel.getByRole("link").count()).toBe(1);
+    expect(await panel.getByRole("link").count()).toBe(2);
+    const [offer] = await Promise.all([
+      page.waitForEvent("popup"),
+      launch.press("Enter"),
+    ]);
+    await offer
+      .getByRole("link", { name: "Abrir checkout de teste" })
+      .press("Enter");
+    await offer.waitForURL(local.urls[0] + "/checkout/premium");
+    expect(await offer.evaluate(() => document.referrer)).toBe("");
+    await offer.close();
+    expect(await observations()).toBe(count);
+    const response = await post(data);
+    const { scenario } = await response.json();
+    expect(scenario).toMatch(/^[a-f0-9]{48}$/);
+    const write = await page.request.post(admin.url + "/projects", {
+      headers: { ...headers, "X-CSRF-Token": csrf },
+      data: { name: "Projeto novo", originalOrigin: "http://127.0.0.1:37816" },
+    });
+    expect(write.ok()).toBe(true);
+    expect(
+      (
+        await page.request.get(admin.url + "/lab/scenario/" + scenario)
+      ).status(),
+    ).toBe(410);
+    const next = (await (await post(data)).json()).scenario;
+    expect(next).toMatch(/^[a-f0-9]{48}$/);
+    time += 30000;
+    expect(
+      (await page.request.get(admin.url + "/lab/scenario/" + next)).status(),
+    ).toBe(410);
     await page.evaluate(() => {
       const other = new BroadcastChannel("anticlone-admin");
       other.postMessage("policy-inputs-changed");

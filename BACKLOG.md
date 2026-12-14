@@ -335,3 +335,8 @@ GET e POST privados em /projects/:id/policies. Regras independentes de página e
 
 - Maestro em Combinado153 ac/m4c-combinado153 integra modo configurado e seleção efetiva em packages/policies/evaluate.ts, apps/web/policy-outcome.tsx e respectivos testes. Cobrir quatro combinações, pausa, prazo e percentual zero, sem registrar mitigação.
 - Painel75 em ac/m4-painel75 revisa clareza e acessibilidade em leitura.
+
+## #153 • Execução de cenário privado
+
+- Maestro em Cenario153 ac/m4c-cenario153 implementa em apps/admin/server.ts e apps/web/policy-panel.tsx uma navegação privada de teste com prioridade da página e CTA explícito quando selecionado sozinho. Cobrir uso único, sessão, prazo, ausência de referenciador e destinos reais em tests/policy-panel.test.ts.
+- Painel75 em ac/m4-painel75 revisa isolamento e acessibilidade em leitura.

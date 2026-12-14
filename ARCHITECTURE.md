@@ -95,3 +95,7 @@ A resposta privada de avaliação inclui preview.page e preview.conversion. Cada
 ## #153 • Modo configurado no diagnóstico
 
 O avaliador privado informa mode (monitor, page, conversion ou combined) a partir das duas regras habilitadas. selected conta as ações elegíveis selecionadas na amostra. Os cartões individuais preservam a atribuição, as razões de bloqueio e a ausência de confirmação de execução.
+
+## #153 • Cenário privado
+
+O POST autenticado de avaliação associa à sessão administrativa um único ensaio com os destinos locais selecionados. GET /lab/scenario/:ticket exige a mesma sessão, descarta o ensaio antes da resposta e usa no-store e no-referrer. A página recebe HTTP 303 para a origem original em modo manual. Quando apenas a conversão foi selecionada, a aba apresenta uma oferta sintética com o link cadastrado. O fluxo fica restrito ao servidor administrativo.

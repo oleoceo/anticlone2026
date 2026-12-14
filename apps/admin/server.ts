@@ -1,3 +1,4 @@
+import { localPreview } from "../../packages/policies/checkout.js";
 import { diagnosePolicy, type LabEvaluator } from "./policy-diagnostic.js";
 import { readCtaDiscovery } from "./cta-discovery.js";
 import { listPageCtas, savePageCta, CtaConflictError } from "./page-ctas.js";
@@ -95,6 +96,15 @@ export async function startAdmin(
 ) {
   const app = Fastify({ forceCloseConnections: true, bodyLimit: 1024 });
   const sessions = createAdminSessions({ now });
+  let scenarios = new WeakMap<
+    object,
+    {
+      ticket: string;
+      expires: number;
+      page: string | null;
+      conversion: string | null;
+    }
+  >();
   const key = randomBytes(32).toString("base64url");
   const cookie = "__Host-anticlone";
   const attributes = "; Path=/; HttpOnly; Secure; SameSite=Strict";
@@ -177,15 +187,75 @@ export async function startAdmin(
       )
         return reply.code(403).send();
     });
+    privateApi.addHook("onSend", async (req, reply, payload) => {
+      if (
+        req.method === "POST" &&
+        req.routeOptions.url?.startsWith("/projects") &&
+        reply.statusCode < 300
+      )
+        scenarios = new WeakMap();
+      return payload;
+    });
     privateApi.post("/lab/policy-evaluation", async (req, reply) => {
+      const generation = scenarios;
+      const owner = sessions.get(extract(req.headers.cookie));
+      if (!owner) return reply.code(401).send();
+      generation.delete(owner);
       if (Object.keys(req.query as object).length)
         return reply.code(400).send();
       if (!evaluator || evaluator.id !== labInstallation)
         return reply.code(404).send();
       const result = await diagnosePolicy(db, evaluator, req.body);
       if (result === undefined) return reply.code(400).send();
-      return result ?? reply.code(404).send();
+      const session = sessions.get(extract(req.headers.cookie));
+      if (!session) return reply.code(401).send();
+      scenarios.delete(session);
+      if (!result) return reply.code(404).send();
+      if (generation !== scenarios) return reply.code(409).send();
+      const page = localPreview(result.preview.page, "page");
+      const conversion = localPreview(result.preview.conversion, "conversion");
+      if (!page && !conversion) return { ...result, scenario: null };
+      const ticket = randomBytes(24).toString("hex");
+      scenarios.set(session, {
+        ticket,
+        expires: now() + 30000,
+        page,
+        conversion,
+      });
+      return { ...result, scenario: ticket };
     });
+    privateApi.get<{ Params: { ticket: string } }>(
+      "/lab/scenario/:ticket",
+      { exposeHeadRoute: false },
+      async (req, reply) => {
+        reply.header("Referrer-Policy", "no-referrer");
+        const session = sessions.get(extract(req.headers.cookie));
+        if (!session) return reply.code(401).send();
+        const scenario = scenarios.get(session);
+        if (
+          !scenario ||
+          scenario.ticket !== req.params.ticket ||
+          Object.keys(req.query as object).length ||
+          scenario.expires <= now()
+        )
+          return reply
+            .code(410)
+            .type("text/plain")
+            .send("Cenário indisponível. Volte ao painel e avalie novamente.");
+        scenarios.delete(session);
+        if (scenario.page) return reply.redirect(scenario.page, 303);
+        if (!scenario.conversion) return reply.code(410).send();
+        const destination = scenario.conversion
+          .replaceAll("&", "&amp;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("<", "&lt;");
+        return reply
+          .type("text/html")
+          .send(
+            `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Teste de CTA</title><main><h1>Teste de CTA</h1><p>Oferta sintética do laboratório. Nenhuma compra será realizada.</p><a rel="noreferrer" href="${destination}">Abrir checkout de teste</a></main></html>`,
+          );
+      },
+    );
     privateApi.post(
       "/lab/notifications/test",
       {
