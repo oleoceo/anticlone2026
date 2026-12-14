@@ -275,6 +275,13 @@ if(result.error || result.status!==1 || result.signal || result.stdout.length ||
 JS
 }
 diagnostic_refusal "$diagnostic_url"
+# The least-privilege role must not read payload or worker lease secrets.
+for query in 'SELECT payload FROM public.observations LIMIT 0' \
+  'SELECT lease_token FROM public.jobs LIMIT 0'; do
+  if docker exec -e PGPASSWORD="$probe_password" "$pg" psql -Xq -h 127.0.0.1 -U diagnostic_reader -d postgres -c "$query" >/dev/null 2>&1; then
+    echo 'Papel de diagnóstico acessou coluna sensível sem autorização.' >&2; exit 1
+  fi
+done
 grant_jobs='GRANT SELECT(installation_id,source,event_id,status) ON public.jobs TO diagnostic_reader'
 echo "$grant_jobs" | sql
 echo "UPDATE public.recovery_generation SET generation='00000000-0000-0000-0000-000000000000' WHERE singleton" | sql

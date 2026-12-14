@@ -199,3 +199,7 @@ N−1 usa o primeiro pai da última alteração da entrada de diagnóstico na li
 
 ## M5 #193 • Escrita efetiva
 A partida e a prontidão do diagnóstico exigem transação somente leitura e recusam CREATE no esquema public, INSERT ou UPDATE inclusive por coluna, DELETE ou TRUNCATE em tabelas e USAGE ou UPDATE em sequências públicas. O teste considera privilégios herdados em uso. Esse limite não audita funções privilegiadas, outros esquemas ou permissões alcançáveis apenas por troca de papel.
+
+
+## M5 #194 • Leitura mínima do diagnóstico
+O usuário de diagnóstico recebe SELECT apenas nas colunas usadas pelos checks de prontidão. Payloads de observação e tokens de lease permanecem inacessíveis.

@@ -475,3 +475,7 @@ Maestro em Chegada153 ac/m4c-chegada153 integra o caso ao T5 do PR #181 após ap
 
 ## M5 #193 • Permissões efetivas
 Maestro em Leitura193, ac/m5-leitura193. Em apps/public/diagnostic.ts e scripts/check-image.sh testar recusa de escrita efetiva em tabelas, colunas e sequências públicas, inclusive herdada, na partida e após concessão. Ingestao75 revisa matriz PG17 e Frontend revisa delta em leitura. T6 local e CI.
+
+
+## M5 #194 • Leitura mínima do diagnóstico
+Diagnóstico usa somente colunas necessárias. T6 prova que payload de observations e lease_token de jobs são negados à conta dedicada; PG17 local sintético, lint/typecheck e CI. Revisar Ingestao75 e Frontend.

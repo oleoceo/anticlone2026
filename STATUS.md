@@ -296,3 +296,5 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] #192 • T6 local aprovado nos três ciclos, inclusive os dois controles negativos.
 - [X] #193 • 235b488. Diagnóstico recusa escrita efetiva no esquema público. Revisões Ingestao75 e Frontend. T6 local aprovado com 347 unitários e 254 integrações. Revogar a escrita herdada restaurou a prontidão sem reinício.
 - [ ] M5 local • verificar leitura excessiva de dados sensíveis pelo papel do diagnóstico.
+
+- [ ] #194 • Restringir leitura do diagnóstico a colunas necessárias e provar recusa de payload e segredo de lease no T6.
