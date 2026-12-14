@@ -121,6 +121,7 @@ reader_password=$(openssl rand -hex 20)
 restored_sql <<SQL
 CREATE ROLE rollback_reader LOGIN PASSWORD '$reader_password' CONNECTION LIMIT 2;
 GRANT USAGE ON SCHEMA public TO rollback_reader;
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM rollback_reader;
 GRANT SELECT(singleton,generation) ON public.recovery_generation TO rollback_reader;
 GRANT SELECT(installation_id,source,event_id,received_at) ON public.observations TO rollback_reader;
 GRANT SELECT(installation_id,source,event_id,status) ON public.jobs TO rollback_reader;
