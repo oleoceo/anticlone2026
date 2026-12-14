@@ -266,11 +266,11 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 ## #135 • Ensaio de restauração depois de exclusões
 - [X] eabbbaf • 347 testes unitários e 253 de integração. O backup sintético anterior à exclusão foi recusado antes da inicialização. O backup novo não continha as marcas de teste dos alvos. A página irmã permaneceu ativa. A troca de pacotes eabbbaf → f7b226a → eabbbaf preservou essas garantias e os três alertas sem reenvio.
 - [ ] O ensaio depende da referência atual em uma origem íntegra. Validação externa, expurgo físico, WAL e perda da origem pendentes com Hermes em M5. #135 permanece aberta.
-- [ ] Próxima prioridade do motor #153. Separar configuração, seleção e confirmação na visita comum do laboratório. Preservar o fluxo explícito. Não inferir mitigação de um clique ou do retorno HTTP.
+- [X] #216C • Configuração, seleção e chegada separadas na visita comum local. Fluxo explícito preservado.
 
 ## #153 • Seleção e chegada no laboratório
 - [X] bdfb3b8 • Visita comum com as duas regras habilitadas, duas fontes e uma sessão. No ensaio explícito, perda da resposta 303 seguida de nova tentativa com chegada confirmada pelo Chromium. Um alerta. Taxa de mitigação indisponível. scripts/check.sh passou com 347 testes unitários, 254 de integração e T6 com retorno a e58eaec.
-- [ ] A confirmação de execução por sessão continua pendente. A visita comum permanece em monitoramento.
+- [X] #216C • A primeira visita monitora. Uma nova visita com evidência anterior da sessão e da rota pode executar as ações autorizadas.
 - [X] 7ea1164 • Após receber 303, o navegador chegou ao destino com HTTP 503 e nenhuma mitigação foi inferida. A terceira tentativa chegou ao checkout com HTTP 200 e conteúdo esperado. 601 testes locais e T6 aprovados.
 
 ## M5 • Assinatura e reinstalação locais
@@ -335,3 +335,15 @@ Revisão independente aprovou a correção P2 sem bloqueios P1/P2. Commit local 
 A lacunas P3 permanecem: não há teste com `refreshSessionLink` renovando efetivamente o vínculo antes de expirar uma tentativa, nem teste de rollback da limpeza após falha SQL; os testes também não forçam gravação de configuração simultânea ao início da ação. A revisão apontou ainda que `db.connect()` em `execution-store.ts` está fora do tratamento de erros.
 
 O ensaio dos pacotes e imagens usou o histórico já confirmado em Git (`268b3fb`, `27b2681`, `268b3fb`). Repetir após integração para incluir os arquivos novos no pacote. A emissão dos sinais pelo servidor fica em #216C. As fixtures de restauração com provas diretamente ligadas aos alvos de exclusão ficam em #216D. Nenhuma visita comum foi habilitada.
+
+## M4C #216C • Visita comum no laboratório
+
+Andar Visita216C, branch `ac/m4c-visita216c`, base `11506c2`. A cópia prepara as decisões por documento e usa #216B para validar revisões e registrar eventos. O primeiro acesso monitora. A visita seguinte exige evidência anterior da mesma sessão e rota. O laboratório recebe sinais sintéticos por instância, com a categoria desconhecida para o conjunto vazio e indisponível para ausência de medição. A avaliação e a prova não renovam a sessão. Permanecem as regras normais de ingestão de #214.
+
+A janela da página é conferida novamente no repositório após os bloqueios. O CTA depende de clique confiável no navegador. A resposta 303 é registrada após o envio. O servidor do destino observa a conclusão do GET para distinguir 200 de 503 sem modificar o HTML do original. Desafios e recibos são efêmeros e não sobrevivem ao reinício. A visita de teste continua em nova aba. Sem mudança na API pública, esquema, painel ou métricas.
+
+A revisão identificou uma corrida entre a chegada e o 303. A promessa agora existe antes da publicação do recibo e só autoriza a chegada depois de finish e persistência dentro do prazo. Erro, fechamento prematuro, timeout e recibos ambíguos liberam a espera sem atribuir chegada. Chaves são geradas de forma assíncrona antes da abertura do listener. Um UUID inválido libera o ticket imediatamente. O banco fornece o corte e os instantes dos eventos internos. Eventos explícitos continuam com a validação original.
+
+Os 33 testes focados passaram. Os 18 novos casos incluem ordem invertida, relógios divergentes, 257 recusas seguidas, conflito de cookies entre abas, Chromium em 360 px, disputa por oferta alterada, vencimento da página durante bloqueio, reenvio, reinício, isolamento e chegada com falha. Passaram ESLint, TypeScript, Prettier, 368 unitários, build, auditoria npm e 283 integrações.
+
+`bash scripts/check.sh` completo terminou com código 0. T6 conferiu restauração, integridade, permissões e imagens. Os pacotes vieram do histórico Git (`11506c2` → `268b3fb` → `11506c2`). Repetir o ensaio de pacote após integrar #216C. Pronto para revisão independente, em especial a correlação de chegada, o tempo limite sob disputa e o isolamento do ensaio explícito. #216D e #216E permanecem separados.

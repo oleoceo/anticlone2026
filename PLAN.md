@@ -203,5 +203,5 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] M4B • #214 Preservar o vencimento em reenvios idênticos e renovar por observação inédita entre fontes.
 - [X] M4B • #216A Validar decisões e transições puras de execução no laboratório.
 - [X] M4B • #216B Persistir decisões e eventos sob o bloqueio do vínculo ativo, com expurgo pelo prazo próprio e exclusão em cascata.
-- [ ] M4B • #216C Ligar a instância autorizada e o destino controlado ao repositório, com testes HTTP e Chromium.
+- [X] M4C • #216C Ligar a instância autorizada e o destino controlado ao repositório, com testes HTTP e Chromium.
 - [ ] M4B • #216D Verificar restauração e retenção zero com provas nas fixtures específicas de exclusão.
