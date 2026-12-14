@@ -118,3 +118,7 @@ Conforme B11.2, habilitar as duas políticas configura proteção combinada. Pra
 
 O operador inicia o teste em nova aba. A navegação de página tem prioridade sobre o clique em uma oferta. O ensaio usa a configuração avaliada por até 30 segundos e não relê regras ao abrir. Nova avaliação válida substitui a anterior. O identificador aleatório não autentica o operador e não contém o código da sessão sintética. O ensaio não modifica a cópia nem registra mitigação.
 Uma escrita bem-sucedida nas rotas privadas de projetos invalida todos os ensaios pendentes desta instância, inclusive avaliações em andamento. O servidor restringe os destinos à mesma lista de caminhos de loopback usada pelo painel.
+
+## #153 • Escopo do ensaio na cópia
+
+A execução de teste exige ação do operador no painel e não altera visitas comuns à cópia. A cópia usa os destinos locais da avaliação, sem aceitar URLs de entrada. O código de sessão, os sinais e os cookies privados não seguem para a cópia. Os identificadores temporários autorizam somente o passo emitido e continuam sujeitos à sessão administrativa vigente e ao prazo original de 30 segundos. Encerrar a sessão, reavaliar ou salvar o projeto invalida o passo seguinte. O prazo da política de página permanece um cenário informado, sem medição automática.

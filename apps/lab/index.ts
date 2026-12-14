@@ -1,3 +1,4 @@
+import { copyTrials } from "./copy-trial.js";
 import { sessionCode } from "./session-code.js";
 import { createPolicyReader } from "./policy-evaluation.js";
 import { liveCheckoutPanel } from "./cta-live.js";
@@ -55,6 +56,11 @@ export async function lab(db: Pool, fixed = false) {
     },
   });
   const urls: string[] = [];
+  const trials = copyTrials(urls);
+  copySite.addHook("onRequest", async (req, reply) => {
+    if (Object.hasOwn(req.query as object, "trial"))
+      return trials.serve(req, reply, req.url.split("?")[0]);
+  });
   const served = new Set<string>();
   let endpoint = "";
   let alternateEndpoint = "";
@@ -269,6 +275,7 @@ export async function lab(db: Pool, fixed = false) {
   }
   return {
     urls,
+    startTrial: trials.start,
     smtpPort: port,
     id,
     project,

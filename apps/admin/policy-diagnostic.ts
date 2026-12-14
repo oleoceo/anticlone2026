@@ -4,6 +4,9 @@ import { ctaPaths } from "../../packages/policies/checkout.js";
 import { validId } from "./origin-access.js";
 
 export type LabEvaluator = {
+  startTrial: ReturnType<
+    typeof import("../lab/copy-trial.js").copyTrials
+  >["start"];
   project: string;
   id: string;
   evaluate: ReturnType<typeof createPolicyReader>;

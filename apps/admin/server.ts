@@ -99,6 +99,8 @@ export async function startAdmin(
   let scenarios = new WeakMap<
     object,
     {
+      path: string;
+      source: string;
       ticket: string;
       expires: number;
       page: string | null;
@@ -216,7 +218,10 @@ export async function startAdmin(
       const conversion = localPreview(result.preview.conversion, "conversion");
       if (!page && !conversion) return { ...result, scenario: null };
       const ticket = randomBytes(24).toString("hex");
+      const { path, source } = req.body as { path: string; source: string };
       scenarios.set(session, {
+        path,
+        source,
         ticket,
         expires: now() + 30000,
         page,
@@ -242,18 +247,19 @@ export async function startAdmin(
             .code(410)
             .type("text/plain")
             .send("Cenário indisponível. Volte ao painel e avalie novamente.");
-        scenarios.delete(session);
-        if (scenario.page) return reply.redirect(scenario.page, 303);
-        if (!scenario.conversion) return reply.code(410).send();
-        const destination = scenario.conversion
-          .replaceAll("&", "&amp;")
-          .replaceAll('"', "&quot;")
-          .replaceAll("<", "&lt;");
-        return reply
-          .type("text/html")
-          .send(
-            `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Teste de CTA</title><main><h1>Teste de CTA</h1><p>Oferta sintética do laboratório. Nenhuma compra será realizada.</p><a rel="noreferrer" href="${destination}">Abrir checkout de teste</a></main></html>`,
-          );
+        scenario.ticket = "";
+        const target = evaluator?.startTrial({
+          path: scenario.path,
+          source: scenario.source,
+          page: scenario.page,
+          conversion: scenario.conversion,
+          active: () =>
+            scenarios.get(session) === scenario &&
+            sessions.get(session.id) === session &&
+            now() < scenario.expires,
+        });
+        if (!target) return reply.code(410).send();
+        return reply.redirect(target, 303);
       },
     );
     privateApi.post(
