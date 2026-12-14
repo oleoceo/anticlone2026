@@ -1,11 +1,26 @@
 import { useId } from "react";
 
+export type IncidentTrafficFilter =
+  "" | "paid" | "organic" | "referral" | "unknown" | "unavailable";
+
 export type IncidentFilterValues = {
   status: "all" | "active" | "closed";
+  traffic: IncidentTrafficFilter;
   domain: string;
   from: string;
   to: string;
 };
+
+const TRAFFIC_OPTIONS: readonly {
+  value: Exclude<IncidentTrafficFilter, "">;
+  label: string;
+}[] = [
+  { value: "paid", label: "Pago" },
+  { value: "organic", label: "Orgânico" },
+  { value: "referral", label: "Referência" },
+  { value: "unknown", label: "Direto ou desconhecido" },
+  { value: "unavailable", label: "Indisponível" },
+];
 
 const MIN_DATE = "0001-01-01";
 const MAX_DATE = "9999-12-31";
@@ -29,6 +44,10 @@ function parseStatus(input: string): IncidentFilterValues["status"] {
   return "all";
 }
 
+function parseTraffic(input: string): IncidentTrafficFilter {
+  return TRAFFIC_OPTIONS.find((option) => option.value === input)?.value ?? "";
+}
+
 export function IncidentFilters({
   value,
   onChange,
@@ -41,6 +60,7 @@ export function IncidentFilters({
   disabled: boolean;
 }) {
   const hintId = useId();
+  const trafficHintId = useId();
   const hasFrom = validDate(value.from);
   const hasTo = validDate(value.to);
   const hasRange = value.from !== "" || value.to !== "";
@@ -66,6 +86,30 @@ export function IncidentFilters({
             <option value="all">Todos</option>
             <option value="active">Ativos</option>
             <option value="closed">Encerrados</option>
+          </select>
+        </label>
+        <label>
+          Tráfego avaliado
+          <select
+            name="traffic"
+            disabled={disabled}
+            value={value.traffic}
+            aria-describedby={trafficHintId}
+            onChange={(event) => {
+              if (!disabled) {
+                onChange({
+                  ...value,
+                  traffic: parseTraffic(event.target.value),
+                });
+              }
+            }}
+          >
+            <option value="">Todos</option>
+            {TRAFFIC_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
         </label>
         <label>
@@ -132,7 +176,13 @@ export function IncidentFilters({
           onClick={() => {
             if (!disabled) {
               onReset?.();
-              onChange({ status: "all", domain: "", from: "", to: "" });
+              onChange({
+                status: "all",
+                traffic: "",
+                domain: "",
+                from: "",
+                to: "",
+              });
             }
           }}
         >
@@ -149,6 +199,10 @@ export function IncidentFilters({
           : partialRange
             ? "Preencha Início UTC e Fim UTC juntos, ou deixe ambos vazios."
             : "Filtros opcionais. Datas inclusivas em UTC (0001 a 9999); preencha início e fim juntos."}
+      </p>
+      <p id={trafficHintId}>
+        Tráfego avaliado usa a avaliação sintética em sessão vinculada. Não
+        indica causa do incidente nem chegada confirmada.
       </p>
     </fieldset>
   );

@@ -86,7 +86,7 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Central com filtros do projeto • #101
 - [X] Tendência de aberturas por período • #102
 - [  ] Relevância e sessões de incidentes após métricas do motor
-- [  ] Filtro de origem de tráfego após atribuição em M4B
+- [X] Filtro de tráfego avaliado nas sessões vinculadas aos incidentes do laboratório M4B
 - [  ] Distribuição e configuração de endpoints externos autorizados
 - [  ] Notificações externas e gestão de credenciais em ambiente autorizado
 - [  ] Acesso privado por túnel SSH e MFA

@@ -394,3 +394,5 @@ Reproduzida aceitação de observation_insert como restrição inicialmente adia
 
 ### M4B · Tráfego avaliado sobre f2722e8
 OfflineM5 b0767e2 passou integral 657/657 e T6, incluindo quarentena e nova restauração. Ingestao75 aprovou o SQL compartilhado de tráfego. Passaram os testes focados de projeto, Central, filtros, visita real com HTTP e o novo T5 de paridade, isolamento, expiração e corte 50+1. Integração visual em andamento.
+
+TrafegoM4B integra f11b49d com seletor nas duas listas. Oito testes focados passaram no PG17 sintético e Chromium, incluindo transferência por teclado em 360 px, limpeza, parâmetros inválidos e distinção entre unknown e unavailable com visita real. Build, tipos, lint e diff limpos. Suíte integral pendente.
