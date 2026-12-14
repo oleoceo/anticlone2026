@@ -565,3 +565,6 @@ Maestro integra overview.ts, dashboard.tsx e testes PG17. Frontend escreve apena
 
 ### Aceite216 • ac/m4c-aceite216
 Ingestao75 cobre em tests/ordinary-flow.test.ts a chegada real da visita comum até a visão geral privada, sem novas fixtures de prova. Comparar tentativas de página e CTA, 503 e HTTP 200, taxa nula. Validar Chromium, PG17 e suíte completa com pacote do HEAD combinado.
+
+### Limites216 • ac/m4b-limites216
+Maestro cobre em tests/execution-store.test.ts a validade do vínculo antes da limpeza, isolamento, arquivo e fronteiras UTC no PostgreSQL 17. Painel75 revisa.

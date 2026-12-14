@@ -611,3 +611,58 @@ it("T5 • chegadas usam destino 200, domínio, período e validade própria", a
   );
   expect(await read()).toEqual(empty);
 });
+
+it("T5 • chegadas respeitam arquivo, projetos, limites UTC e vencimento do vínculo", async () => {
+  const a = await fixture();
+  const b = await fixture();
+  await a.save(a.page, a.nav);
+  await a.save(a.page, a.arrival);
+  await b.save(b.cta, b.click);
+  await b.save(b.cta, { ...b.arrival, path: b.cta.destination });
+  // Uma conexão mantém o mesmo snapshot para comparar o total global.
+  const snapshot = new Pool({ connectionString, max: 1 });
+  try {
+    await snapshot.query("BEGIN ISOLATION LEVEL REPEATABLE READ");
+    await snapshot.query("SET LOCAL TIME ZONE 'America/Sao_Paulo'");
+    const period = { from: "2024-02-29", to: "2024-02-29" };
+    const read = async (id: string | null) =>
+      (await overview(snapshot, id, period))!.arrivals;
+    const one = { page: 1, conversion: 0 };
+    const zero = { page: 0, conversion: 0 };
+    for (const [stamp, expected] of [
+      ["2024-02-28T23:59:59.999999Z", zero],
+      ["2024-02-29T00:00:00Z", one],
+      ["2024-03-01T00:00:00Z", zero],
+      ["2024-02-29T23:59:59.999999Z", one],
+    ] as const) {
+      await snapshot.query(
+        "UPDATE execution_events SET occurred_at=$2 WHERE attempt_id=$1 AND kind='destination'",
+        [a.page.attemptId, stamp],
+      );
+      expect(await read(a.page.projectId)).toEqual(expected);
+    }
+    await snapshot.query(
+      "UPDATE execution_events SET occurred_at='2024-02-29T12:00:00Z' WHERE attempt_id=$1 AND kind='destination'",
+      [b.cta.attemptId],
+    );
+    expect(await read(b.page.projectId)).toEqual({ page: 0, conversion: 1 });
+    const before = await read(null);
+    await snapshot.query("UPDATE projects SET archived=true WHERE id=$1", [
+      a.page.projectId,
+    ]);
+    expect(await read(null)).toEqual({ ...before, page: before.page - 1 });
+    expect(await read(a.page.projectId)).toEqual(one);
+    await snapshot.query(
+      "UPDATE active_session_links SET expires_at=statement_timestamp() WHERE installation_id=$1",
+      [a.page.installationId],
+    );
+    expect(await read(a.page.projectId)).toEqual(zero);
+    expect(await read(b.page.projectId)).toEqual({ page: 0, conversion: 1 });
+  } finally {
+    try {
+      await snapshot.query("ROLLBACK");
+    } finally {
+      await snapshot.end();
+    }
+  }
+});

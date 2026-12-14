@@ -40,6 +40,8 @@ test("T4 • Dashboard em 360 px conta chegadas 200 por ação e ignora destinos
       name: "Chegadas confirmadas",
     });
 
+    const lookupHash = randomBytes(32).toString("hex");
+    const sessionHash = randomBytes(32).toString("hex");
     async function check(expected: { page: number; conversion: number }) {
       const [response] = await Promise.all([
         page.waitForResponse((r) => {
@@ -56,7 +58,15 @@ test("T4 • Dashboard em 360 px conta chegadas 200 por ação e ignora destinos
           .press("Enter"),
       ]);
       expect(response.status()).toBe(200);
+      expect(await response.headerValue("cache-control")).toBe("no-store");
       const data = await response.json();
+      const json = JSON.stringify(data);
+      expect(json.includes(sessionHash) || json.includes(lookupHash)).toBe(
+        false,
+      );
+      expect(
+        /"(?:session_?id|session_?hash|lookup_?hash)"\s*:/i.test(json),
+      ).toBe(false);
       expect(data.arrivals).toEqual(expected);
       expect(data.sessionMetrics).toMatchObject({
         eligible: null,
@@ -81,13 +91,7 @@ test("T4 • Dashboard em 360 px conta chegadas 200 por ação e ignora destinos
     await db.query(
       `INSERT INTO active_session_links(project_id,installation_id,origin,lookup_hash,session_hash,expires_at)
        VALUES ($1,$2,$3,$4,$5,now()+interval '24 hours')`,
-      [
-        local.project,
-        local.id,
-        local.urls[1],
-        randomBytes(32).toString("hex"),
-        randomBytes(32).toString("hex"),
-      ],
+      [local.project, local.id, local.urls[1], lookupHash, sessionHash],
     );
     // Uma única sessão, com tentativas independentes e o mesmo 303 antes de cada destino.
     async function record(status: 200 | 503) {

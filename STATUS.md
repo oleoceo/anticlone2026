@@ -367,3 +367,8 @@ O monitoramento inicial e o ensaio explícito mantiveram página e CTA em 0/0. A
 Instalação offline, 18 testes focados, Prettier, ESLint, TypeScript, 368 unitários, build, auditoria npm e 288 integrações aprovados.
 
 `bash scripts/check.sh` integral terminou com código 0. T6 validou reaplicação da 029 com provas, restauração em banco separado, prontidão, pacotes e imagens isoladas. O retorno de versão foi `492fcb7` → `31e1941` → `492fcb7`. SHA-256 do pacote do laboratório combinado `66ac6786652edd341362ea70021e3864531282c68aae04c8d9aaf3db4081fe53`. O teste de aceite rodou no worktree. O pacote contém o produto do HEAD combinado.
+
+## Limites216 • Cobertura de chegadas
+Base 492fcb7. 17 testes focados aprovados no PG17, TypeScript, ESLint e revisão Painel75. O teste cobre o dia bissexto em UTC até o microssegundo, arquivo na consulta global e individual e vencimento do vínculo antes do expurgo, preservando o outro projeto.
+
+Em ed0cace, os limites foram cobertos. Em seguida, tests/arrival-flow.test.ts verificou no Chromium a resposta privada com Cache-Control no-store e sem chaves ou hashes de sessão das fixtures. Build, TypeScript, ESLint e teste PG17 a 360 px aprovados.
