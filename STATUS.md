@@ -236,3 +236,6 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [  ] #153 • Execução em visitas comuns autorizadas.
 
 - [X] #154 • Sessões locais entre páginas e abas por 24 horas de inatividade. scripts/check.sh passou com 319 testes unitários, 214 de integração, PG17, Chromium, migração repetida, lint, tipos, build e auditoria. Limites de sincronização e armazenamento registrados em ARCHITECTURE.md.
+
+- [X] #153 • Aceite local do exemplo em duas abas, regras independentes por tráfego, pausa isolada, sessão única e alerta único. scripts/check.sh passou com 587 testes.
+- [ ] Execução em visitas comuns autorizadas e reorganização do painel conforme PLAN.
