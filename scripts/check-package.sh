@@ -12,6 +12,9 @@ cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 expected=$(git rev-parse HEAD)
+diagnostic_change=$(git rev-list --first-parent -1 HEAD -- apps/public/diagnostic.ts)
+diagnostic_previous=$(git rev-parse --verify "$diagnostic_change^1")
+bash scripts/package-diagnostic.sh "$diagnostic_previous" > "$tmp/older.tar.gz"
 bash scripts/package-diagnostic.sh > "$tmp/diagnostic.tar.gz"
 bash scripts/package-diagnostic.sh > "$tmp/diagnostic-repeat.tar.gz"
 cmp "$tmp/diagnostic.tar.gz" "$tmp/diagnostic-repeat.tar.gz"
@@ -41,6 +44,7 @@ node "$signature" sign "$tmp/private.pem" "$expected" "$tmp/lab.tar.gz" "$tmp/la
 node "$signature" sign "$tmp/private.pem" "$previous" "$tmp/previous.tar.gz" "$tmp/previous.sig"
 node "$signature" keygen "$tmp/diagnostic-private.pem" "$tmp/diagnostic-public.pem"
 node "$signature" sign-diagnostic "$tmp/diagnostic-private.pem" "$expected" "$tmp/diagnostic.tar.gz" "$tmp/diagnostic.sig"
+node "$signature" sign-diagnostic "$tmp/diagnostic-private.pem" "$diagnostic_previous" "$tmp/older.tar.gz" "$tmp/older.sig"
 rm "$tmp/private.pem" "$tmp/diagnostic-private.pem"
 reject_wrong_key() {
   local status=0
@@ -49,12 +53,13 @@ reject_wrong_key() {
 }
 reject_wrong_key verify-diagnostic public.pem diagnostic
 reject_wrong_key verify diagnostic-public.pem lab
-mkdir "$tmp/diagnostic"
-node "$signature" verify-diagnostic "$tmp/diagnostic-public.pem" "$expected" "$tmp/diagnostic.tar.gz" "$tmp/diagnostic.sig" |
-  tar --no-same-owner --no-same-permissions -xzf - -C "$tmp/diagnostic"
-(
-  cd "$tmp/diagnostic"
-  grep -Fxq "revision=$expected" BUILD
+prepare_diagnostic() (
+  local profile=$1 revision=$2
+  mkdir "$tmp/$profile"
+  node "$signature" verify-diagnostic "$tmp/diagnostic-public.pem" "$revision" "$tmp/$profile.tar.gz" "$tmp/$profile.sig" |
+    tar --no-same-owner --no-same-permissions -xzf - -C "$tmp/$profile"
+  cd "$tmp/$profile"
+  grep -Fxq "revision=$revision" BUILD
   grep -Fxq 'profile=diagnostic' BUILD
   sha256sum --strict --quiet -c SHA256SUMS
   [[ $(find . -mindepth 1 -maxdepth 1 -printf '%f\n' | LC_ALL=C sort) == $'BUILD\nSHA256SUMS\ndist\nnode_modules\npackage-lock.json\npackage.json' ]]
@@ -75,6 +80,14 @@ node "$signature" verify-diagnostic "$tmp/diagnostic-public.pem" "$expected" "$t
   cmp SHA256SUMS "$tmp/manifest"
   node --check dist/apps/public/diagnostic.js
 )
+prepare_diagnostic diagnostic "$expected"
+prepare_diagnostic older "$diagnostic_previous"
+if cmp -s "$tmp/diagnostic/dist/apps/public/diagnostic.js" "$tmp/older/dist/apps/public/diagnostic.js"; then
+  echo 'Diagnósticos sem diferença de executável.' >&2
+  exit 1
+else
+  [[ $? == 1 ]]
+fi
 echo 'T6: pacote de diagnóstico reproduzível e assinatura de perfil verificados.'
 
 prepare_runtime() (
@@ -105,7 +118,7 @@ verify_runtime previous previous
 verify_digest
 prepare_runtime resumed "$expected" lab
 verify_runtime resumed resumed
-bash scripts/check-image.sh "$tmp/resumed" "$tmp/diagnostic"
+bash scripts/check-image.sh "$tmp/resumed" "$tmp/diagnostic" "$tmp/older" "${1:?}"
 verify_digest
 echo "Ensaio de retorno $expected -> $previous -> $expected"
 (cd "$tmp" && sha256sum lab.tar.gz previous.tar.gz diagnostic.tar.gz)

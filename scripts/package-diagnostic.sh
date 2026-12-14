@@ -5,6 +5,11 @@ umask 077
 export LC_ALL=C
 cd "$(dirname "$0")/.."
 revision=$(git rev-parse --verify HEAD)
+if (( $# )); then
+  [[ $# == 1 && $1 =~ ^[0-9a-f]{40}$ ]]
+  git merge-base --is-ancestor "$1" "$revision"
+  revision=$1
+fi
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 mkdir "$tmp/src" "$tmp/bundle"

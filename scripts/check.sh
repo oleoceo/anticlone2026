@@ -259,7 +259,7 @@ try {
 }
 JS
 
-DATABASE_URL="${DATABASE_URL%/*}/restore_check" bash scripts/check-package.sh
+DATABASE_URL="${DATABASE_URL%/*}/restore_check" bash scripts/check-package.sh "$id"
 verify_generation restore_check "$current_generation"
 docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 -d restore_check < scripts/verify-removal.sql
 check_structure
