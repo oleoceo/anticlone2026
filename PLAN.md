@@ -178,4 +178,5 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] M5 • Pacote reproduzível de diagnóstico independente do pacote do laboratório, com assinatura local por perfil.
 - [X] M5 • Verificar partida e retorno N → N−1 → N do diagnóstico no banco restaurado sem alterar dados.
 - [X] M5 • Validar privilégios efetivos do papel de diagnóstico na partida e na prontidão.
-- [ ] M5 • Restringir leitura de dados sensíveis pelo papel de diagnóstico e testar revogação.
+- [X] M5 • Restringir leitura de dados sensíveis pelo papel de diagnóstico e testar revogação.
+- [X] M5 • Testar resíduos de UUID e hashes após restauração e preservação da página irmã em PG17 sintético.
