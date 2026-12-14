@@ -2,7 +2,7 @@ import { listPages, setPagePaused } from "../apps/admin/pages.js";
 import { it, expect } from "vitest";
 import { Pool } from "pg";
 import { lab } from "../apps/lab/index.js";
-import { processOne } from "../apps/worker/index.js";
+import { confirmedSession } from "./confirmed-session.js";
 import { readIncidentSession } from "../apps/lab/incident-session.js";
 import { closeResources } from "./close-resources.js";
 
@@ -13,55 +13,8 @@ it("T5 • consulta exige evidência retida da sessão na rota e não renova o v
   try {
     const local = await lab(db);
     cleanup.unshift(() => local.close());
-    const [original, copy] = local.urls;
-    const projectId = local.project,
-      installationId = local.id;
-    const scope = { projectId, installationId, original, copy };
-    const sessionId = crypto.randomUUID();
-    const catalog = await fetch(original + "/vendas?mode=manual");
-    await catalog.text();
-    expect(catalog.status).toBe(200);
-    await expect
-      .poll(
-        async () =>
-          (
-            await db.query(
-              "SELECT id FROM pages WHERE project_id=$1 AND path=$2",
-              [projectId, "/vendas"],
-            )
-          ).rowCount,
-      )
-      .toBe(1);
-    const page = await fetch(copy + "/vendas?mode=manual");
-    await page.text();
-    expect(page.status).toBe(200);
-    const response = await fetch(local.endpoint, {
-      method: "POST",
-      headers: { origin: copy, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        schemaVersion: 1,
-        installationId,
-        sessionId,
-        eventId: crypto.randomUUID(),
-        source: "runtime",
-        artifactVersion: "1.1.0",
-        origin: copy,
-        context: "http",
-        pagePath: "/vendas",
-      }),
-    });
-    expect(response.status).toBe(202);
-    expect(await processOne(db, installationId, copy)).toBe(true);
-    const {
-      rows: [incident],
-    } = await db.query("SELECT id FROM incidents WHERE project_id=$1", [
-      projectId,
-    ]);
-    const request = {
-      incidentId: incident.id,
-      sessionId,
-      path: "/vendas" as const,
-    };
+    const { scope, request, incident } = await confirmedSession(db, local);
+    const { projectId, copy, original } = scope;
     const read = () => readIncidentSession(db, scope, request);
     const first = await read();
     expect(first).not.toBeNull();

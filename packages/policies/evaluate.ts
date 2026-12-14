@@ -1,3 +1,4 @@
+import { ctaPaths } from "./checkout.js";
 import { classifyTraffic } from "../analytics/traffic.js";
 import {
   selectTrafficShare,
@@ -63,6 +64,10 @@ export function evaluateLab(
     if (
       ![snapshot.original + "/", snapshot.original + "/vendas"].includes(
         policy.destination ?? "",
+      ) &&
+      !(
+        action === "conversion" &&
+        ctaPaths.some((path) => policy.destination === snapshot.original + path)
       )
     )
       blockers.push("invalid_destination");

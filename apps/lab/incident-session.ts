@@ -20,17 +20,9 @@ export async function readIncidentSession(
   instance: Instance,
   request: EvidenceRequest,
 ) {
+  if (!validIncidentScope(instance, request)) return null;
   const { projectId, installationId, original, copy } = instance;
   const { incidentId, sessionId, path } = request;
-  if (
-    ![projectId, installationId, incidentId, sessionId].every(validId) ||
-    sessionId[14] !== "4" ||
-    !labOrigin(original) ||
-    !labOrigin(copy) ||
-    copy === original ||
-    (path !== "/" && path !== "/vendas")
-  )
-    return null;
   const lookup = sessionLookupHash(projectId, installationId, copy, sessionId);
   const {
     rows: [row],
@@ -59,4 +51,20 @@ export async function readIncidentSession(
     checkedAtMs: row.checked.getTime(),
     expiresAtMs: row.expires.getTime(),
   };
+}
+
+export function validIncidentScope(
+  instance: Instance,
+  request: EvidenceRequest,
+) {
+  const { projectId, installationId, original, copy } = instance;
+  const { incidentId, sessionId, path } = request;
+  return !(
+    ![projectId, installationId, incidentId, sessionId].every(validId) ||
+    sessionId[14] !== "4" ||
+    !labOrigin(original) ||
+    !labOrigin(copy) ||
+    copy === original ||
+    (path !== "/" && path !== "/vendas")
+  );
 }

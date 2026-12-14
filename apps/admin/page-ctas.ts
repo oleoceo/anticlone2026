@@ -1,11 +1,7 @@
 import type { Pool } from "pg";
 import { validId, labOrigin, withProject } from "./origin-access.js";
-export const ctaPaths = [
-  "/checkout",
-  "/checkout/basico",
-  "/checkout/premium",
-] as const;
-export type CtaPath = (typeof ctaPaths)[number];
+import { ctaPaths, type CtaPath } from "../../packages/policies/checkout.js";
+export { ctaPaths, type CtaPath };
 export type Cta = {
   id: string;
   revision: string;

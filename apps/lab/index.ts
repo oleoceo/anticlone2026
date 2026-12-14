@@ -1,3 +1,4 @@
+import { createPolicyReader } from "./policy-evaluation.js";
 import { liveCheckoutPanel } from "./cta-live.js";
 import { countCheckoutLinks } from "./cta-links.js";
 import { createKitReader, modulePath } from "./kit.js";
@@ -272,6 +273,12 @@ export async function lab(db: Pool, fixed = false) {
     project,
     endpoint,
     alternateEndpoint,
+    evaluate: createPolicyReader(db, {
+      projectId: project,
+      installationId: id,
+      original: urls[0],
+      copy: urls[1],
+    }),
     kit: createKitReader(db, project, id, urls, endpoint, alternateEndpoint),
     messages,
     async testNotification() {
