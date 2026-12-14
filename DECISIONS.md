@@ -228,3 +228,6 @@ O T6 interrompe conexões à referência na conferência final. Restabelecer ess
 
 ## M5 #202 • Repetição de prova
 Na última conferência a geração pode permanecer a mesma. Uma assinatura válida para outro desafio deve bloquear o destino. O ensaio exige desafios distintos e geração constante. A autoridade sintética continua no mesmo cluster e a chave no processo de teste.
+
+## M5 #203 • Instância da referência
+O T6 cria um segundo PG17 descartável com senha própria, sem rede e sem portas publicadas. O processo compara identificadores de sistema e verifica o perfil antes de gravar somente a geração. O coordenador e o host ainda são compartilhados, e a chave de assinatura é efêmera.

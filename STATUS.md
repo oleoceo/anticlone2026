@@ -305,3 +305,4 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] #200 • 1b3df10. Sessão de teste ativa antes da exclusão, encerramento confirmado após bloqueio e conexão posterior recusada. Revisão Ingestao75. T6, 347 unitários e 254 integrações aprovados.
 - [X] #201 • 95ecd61, 41ec042 e 1ff51f5. Perda da referência encerrou a sessão de teste e bloqueou o destino. Banco novo validado e conexão à quarentena recusada. Ingestao75 e Frontend revisaram. T6 local, 347 unitários e 254 integrações passaram.
 - [X] #202 • 45f8368. Prova aceita no desafio original e recusada no novo. Isolamento após retomada confirmado. Frontend revisou. T6 local, 347 unitários e 254 integrações passaram.
+- [X] #203 • ccbb0ab e 668d095. Referência isolada em PG17 sem rede. T6 local, 347 unitários, 254 integrações e três controles de falha do shell aprovados. Revisões Ingestao75 e Frontend.
