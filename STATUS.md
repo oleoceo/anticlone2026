@@ -270,4 +270,5 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 
 ## #153 • Seleção e chegada no laboratório
 - [X] bdfb3b8 • Visita comum com as duas regras habilitadas, duas fontes e uma sessão. No ensaio explícito, perda da resposta 303 seguida de nova tentativa com chegada confirmada pelo Chromium. Um alerta. Taxa de mitigação indisponível. scripts/check.sh passou com 347 testes unitários, 254 de integração e T6 com retorno a e58eaec.
-- [ ] A queda do destino após entrega do 303 e a confirmação de execução por sessão continuam pendentes. A visita comum permanece em monitoramento.
+- [ ] A confirmação de execução por sessão continua pendente. A visita comum permanece em monitoramento.
+- [X] 7ea1164 • Após receber 303, o navegador chegou ao destino com HTTP 503 e nenhuma mitigação foi inferida. A terceira tentativa chegou ao checkout com HTTP 200 e conteúdo esperado. 601 testes locais e T6 aprovados.
