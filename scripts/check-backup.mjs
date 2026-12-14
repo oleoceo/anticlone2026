@@ -289,12 +289,81 @@ function restore([id, target, expected, prior]) {
           );
           if (stopped.toString().trim() !== "t")
             throw Error("Sessão sintética não encerrada");
+          probePid = undefined;
           console.log(
             "T6: sessão sintética ativa encerrada após bloqueio do destino.",
           );
         }
         throw error;
       }
+    }
+    function assertBlocked() {
+      if (
+        admin(
+          "SELECT datallowconn FROM pg_database WHERE datname='restore_offline'",
+        )
+          .toString()
+          .trim() !== "f"
+      )
+        throw Error();
+      if (
+        admin(
+          "SELECT count(*) FROM pg_stat_activity WHERE datname='restore_offline' AND backend_type='client backend'",
+        )
+          .toString()
+          .trim() !== "0"
+      )
+        throw Error();
+      let refused = false;
+      try {
+        sql(offline, "SELECT 1");
+      } catch (error) {
+        if (
+          error.status !== 2 ||
+          error.signal ||
+          error.code ||
+          !error.stderr
+            ?.toString()
+            .includes(
+              'database "restore_offline" is not currently accepting connections',
+            )
+        )
+          throw error;
+        refused = true;
+      }
+      if (!refused) throw Error();
+    }
+    function loseWitness() {
+      let interrupted = false;
+      let rejected = false;
+      try {
+        restoreOffline(archive, signature, () => {
+          openProbe();
+          admin("ALTER DATABASE recovery_witness ALLOW_CONNECTIONS false");
+          interrupted = true;
+        });
+      } catch (error) {
+        if (
+          !interrupted ||
+          error.status !== 2 ||
+          error.signal ||
+          error.code ||
+          !error.stderr
+            ?.toString()
+            .includes(
+              'database "recovery_witness" is not currently accepting connections',
+            )
+        )
+          throw error;
+        rejected = true;
+      } finally {
+        admin("ALTER DATABASE recovery_witness ALLOW_CONNECTIONS true");
+      }
+      if (!rejected || probePid) throw Error();
+      assertBlocked();
+      console.log(
+        "T6: perda da referência na conferência final bloqueou o destino.",
+      );
     }
     function expectBlocked(candidate, proof, expectedError) {
       let rejected = false;
@@ -329,6 +398,8 @@ function restore([id, target, expected, prior]) {
     try {
       admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
       expectBlocked(oldArchive, oldSignature, "Backup local inválido.");
+      loseWitness();
+      admin("ALTER DATABASE restore_offline RENAME TO restore_quarantine");
       restoreOffline(archive, signature);
       // Simulate deletion on a separate synthetic copy at the last release boundary.
       admin("ALTER DATABASE restore_offline RENAME TO deletion_replica");
@@ -368,41 +439,8 @@ function restore([id, target, expected, prior]) {
           throw error;
         blocked = true;
       }
-      if (
-        !blocked ||
-        admin(
-          "SELECT datallowconn FROM pg_database WHERE datname='restore_offline'",
-        )
-          .toString()
-          .trim() !== "f"
-      )
-        throw Error();
-      if (
-        admin(
-          "SELECT count(*) FROM pg_stat_activity WHERE datname='restore_offline' AND backend_type='client backend'",
-        )
-          .toString()
-          .trim() !== "0"
-      )
-        throw Error();
-      let refused = false;
-      try {
-        sql(offline, "SELECT 1");
-      } catch (error) {
-        if (
-          error.status !== 2 ||
-          error.signal ||
-          error.code ||
-          !error.stderr
-            ?.toString()
-            .includes(
-              'database "restore_offline" is not currently accepting connections',
-            )
-        )
-          throw error;
-        refused = true;
-      }
-      if (!refused) throw Error();
+      if (!blocked) throw Error();
+      assertBlocked();
       console.log(
         "T6: exclusão antes da liberação bloqueou o destino desatualizado.",
       );
