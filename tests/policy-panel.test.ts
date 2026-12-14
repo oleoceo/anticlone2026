@@ -1,3 +1,13 @@
+import { listPages } from "../apps/admin/pages.js";
+import { savePageCta } from "../apps/admin/page-ctas.js";
+import {
+  readProjectPolicies,
+  saveProjectPolicies,
+} from "../apps/admin/project-policies.js";
+import {
+  readProjectPercentages,
+  saveProjectPercentages,
+} from "../apps/admin/project-percentages.js";
 import { chromium, type Locator } from "@playwright/test";
 import { Pool } from "pg";
 import { expect, test } from "vitest";
@@ -143,6 +153,70 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
         () => document.documentElement.scrollWidth - innerWidth,
       ),
     ).toBeLessThanOrEqual(0);
+    expect(await panel.getByRole("link").count()).toBe(0);
+    const projectId = local.project;
+    const targetPage = (await listPages(db, projectId))!.find(
+      (item) => item.path === data.path,
+    )!;
+    const rule = { enabled: true, paused: false, destination: "/" };
+    await saveProjectPolicies(db, projectId, {
+      revision: (await readProjectPolicies(db, projectId))!.revision,
+      policies: { page: rule, conversion: rule },
+    });
+    const rates = { paid: 100, organic: 0, referral: 0, unknown: 100 };
+    await saveProjectPercentages(db, projectId, {
+      revision: (await readProjectPercentages(db, projectId))!.revision,
+      percentages: { page: rates, conversion: rates },
+    });
+    await savePageCta(db, projectId, targetPage.id, {
+      revision: null,
+      name: "Plano",
+      source: data.source,
+      destination: "/checkout/premium",
+    });
+
+    await code.fill(sessionId);
+    await enter(submit);
+    const observations = async () =>
+      (
+        await db.query(
+          "SELECT count(*) FROM observations WHERE installation_id=$1",
+          [local.id],
+        )
+      ).rows[0].count;
+    const count = await observations();
+    for (const [label, path] of [
+      ["página", "/?mode=manual"],
+      ["CTA", "/checkout/premium"],
+    ]) {
+      const link = panel.getByRole("link", {
+        name: "Testar destino de " + label + " em nova aba",
+      });
+      await link.waitFor();
+      expect(await link.getAttribute("href")).toBe(local.urls[0] + path);
+      const [popup] = await Promise.all([
+        page.waitForEvent("popup"),
+        link.press("Enter"),
+      ]);
+      await popup.waitForLoadState();
+      expect(popup.url()).toBe(local.urls[0] + path);
+      expect(
+        await popup.evaluate(
+          () => window.opener === null && document.referrer === "",
+        ),
+      ).toBe(true);
+      await popup.close();
+    }
+    expect(await observations()).toBe(count);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+    await panel.getByLabel("Prazo de teste da página").selectOption("late");
+    await enter(submit);
+    await panel.getByRole("link", { name: /Testar destino de CTA/ }).waitFor();
+    expect(await panel.getByRole("link").count()).toBe(1);
     await page.evaluate(() => {
       const other = new BroadcastChannel("anticlone-admin");
       other.postMessage("policy-inputs-changed");
@@ -157,4 +231,4 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
   } finally {
     await closeResources(cleanup);
   }
-});
+}, 20000);

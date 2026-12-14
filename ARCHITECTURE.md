@@ -87,3 +87,7 @@ A instância local fixa projeto, instalação e origens ao iniciar. A função e
 ## #153 • Consulta privada das políticas
 
 POST /lab/policy-evaluation exige sessão administrativa e CSRF. Recebe no corpo projeto, código da sessão sintética, rota, oferta, cenário de tráfego e condição de prazo. O servidor seleciona a ocorrência local ativa e revalida o vínculo na transação de leitura. Não aceita IDs de ocorrência, instalação, origem ou destino do navegador. O resultado contém o horário da consulta e as revisões, sem a chave de sessão. A página da cópia só revela o código local mediante interação.
+
+## #153 • Destinos de teste
+
+A resposta privada de avaliação inclui preview.page e preview.conversion. Cada valor é nulo ou uma URL da origem original local construída com os caminhos fechados da configuração avaliada. Nenhum código de sessão compõe a URL. O painel abre o destino por ação explícita com noopener e noreferrer.

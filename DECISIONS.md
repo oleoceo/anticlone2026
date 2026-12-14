@@ -105,3 +105,7 @@ A função pura preserva a compatibilidade com destinos gerais de conversão em 
 ## #153 • Selecionar uma sessão para o diagnóstico
 
 O operador escolhe a sessão da cópia local por meio do código de teste. Assim o diagnóstico usa a mesma amostra determinística sem armazenar o UUID em claro no banco ou escolher uma visita arbitrária. O painel não grava o código em storage nem o inclui na URL. Tráfego e prazo são cenários informados pelo operador e não medições. A execução permanece sem confirmação.
+
+## #153 • Teste manual de destinos
+
+O painel oferece links apenas para ações elegíveis selecionadas no instante da avaliação. Cada link abre a origem original do laboratório sem referência à aba administrativa. A página usa mode=manual para evitar a injeção automática. Um teste manual não comprova execução na cópia ou mitigação.
