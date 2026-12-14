@@ -234,3 +234,6 @@ O T6 cria um segundo PG17 descartável com senha própria, sem rede e sem portas
 
 ## M5 #204 • Papéis da referência
 Leitor consulta a geração. Publicador pode atualizar apenas generation. Administração prepara a fixture. A conexão local por socket no cluster sem rede testa privilégios SQL. Host, coordenador e chave efêmera continuam compartilhados no laboratório. A autenticação externa e a independência operacional permanecem pendentes.
+
+## M5 #205 • Escrita condicional
+No T6 o publicador só atualiza a referência se a base observada ainda coincidir. Dois clientes disputam a mesma transição. O leitor confirma o estado independente do retorno da escrita. A proteção depende do comando usado pelo publicador e não impede abuso de sua permissão SQL direta.

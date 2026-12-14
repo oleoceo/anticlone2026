@@ -85,3 +85,6 @@ No #203 exigir confirmação de prontidão de cada cluster. Conferir IDs distint
 
 ## T6 #204
 scripts/check.sh executa scripts/check-witness-roles.sql no PG17 descartável. Exigir recusa de escrita pelo leitor, de INSERT mesmo parcial, de alteração de singleton, DELETE e TRUNCATE por ambos. Publicar como witness_publisher, desfazer até o savepoint e conferir a geração como witness_reader e em nova conexão após rollback.
+
+## T6 #205
+Um ShareLock segura duas conexões até pg_locks registrar dois PIDs esperando RowExclusiveLock na tabela da referência. Exigir sucesso dos processos, exatamente um RETURNING, recusa da base vencida e releitura independente. Limites de 10 s no SQL e 15 s no processo. A barreira é exclusiva do teste.

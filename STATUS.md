@@ -307,3 +307,4 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] #202 • 45f8368. Prova aceita no desafio original e recusada no novo. Isolamento após retomada confirmado. Frontend revisou. T6 local, 347 unitários e 254 integrações passaram.
 - [X] #203 • ccbb0ab e 668d095. Referência isolada em PG17 sem rede. T6 local, 347 unitários, 254 integrações e três controles de falha do shell aprovados. Revisões Ingestao75 e Frontend.
 - [X] #204 • ba5d639 e 3ffa7db. Ingestao75 implementou controles SQL e Frontend revisou. Após interrupção local por sinal, nova execução integral aprovada com T6, 347 unitários e 254 integrações. Concessão indevida de INSERT em coluna isolada detectada em PG17 descartável.
+- [X] #205 • 09aa384 e 6938fe2. Ingestao75 revisou a barreira SQL. T6 local com dois publicadores, 347 unitários e 254 integrações aprovados. CI a cargo de CarolCI.
