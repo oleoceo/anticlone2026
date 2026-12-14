@@ -196,3 +196,6 @@ O script compila só a entrada pública de diagnóstico do HEAD e inclui os mód
 
 ## M5 #192 • Retorno do diagnóstico
 N−1 usa o primeiro pai da última alteração da entrada de diagnóstico na linha principal. O T6 exige arquivos JavaScript distintos e autentica cada pacote antes da extração. N exige a geração UUID v4 produzida por gen_random_uuid(). A identidade de recuperação do banco restaurado permanece intacta. O resumo cobre dados e sequências públicas em banco sintético sem escritores concorrentes. A estrutura tem verificação separada.
+
+## M5 #193 • Escrita efetiva
+A partida e a prontidão do diagnóstico exigem transação somente leitura e recusam CREATE no esquema public, INSERT ou UPDATE inclusive por coluna, DELETE ou TRUNCATE em tabelas e USAGE ou UPDATE em sequências públicas. O teste considera privilégios herdados em uso. Esse limite não audita funções privilegiadas, outros esquemas ou permissões alcançáveis apenas por troca de papel.
