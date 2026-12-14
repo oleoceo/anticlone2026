@@ -48,7 +48,8 @@ image=$(cat "$tmp/image")
 diagnostic_limits=(--read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=128)
 limits=("${diagnostic_limits[@]}"
   --tmpfs /app/.local:rw,noexec,nosuid,nodev,size=1m,uid=10001,gid=10001,mode=0700)
-docker run --cidfile "$tmp/probe" --rm -i --network none "${limits[@]}" "$image" --input-type=module <scripts/verify-image.mjs
+docker run --cidfile "$tmp/probe" --rm -i --network none "${limits[@]}" "$image" --input-type=module <scripts/verify-image.mjs >"$tmp/lab-result"
+grep -Fx "Imagem local verificada." "$tmp/lab-result"
 
 # Independent context. Use the verified lock and the cache populated by
 # check-package.sh, without scripts, registry access or executable links.
@@ -84,7 +85,9 @@ docker build --network=none --quiet --iidfile "$tmp/diagnostic" -t "$diagnostic_
 diagnostic_image=$(cat "$tmp/diagnostic")
 rm -f "$tmp/probe"
 cat scripts/diagnostic-tree.mjs scripts/verify-image.mjs |
-  docker run --cidfile "$tmp/probe" --rm -i --network none "${diagnostic_limits[@]}" "$diagnostic_image" --input-type=module - diagnostic "$expected_packages" "$expected_tree"
+  docker run --cidfile "$tmp/probe" --rm -i --network none "${diagnostic_limits[@]}" "$diagnostic_image" --input-type=module - diagnostic "$expected_packages" "$expected_tree" >"$tmp/diagnostic-result"
+grep -Fx "Imagem local verificada." "$tmp/diagnostic-result"
+grep -E "^T6: dependências do diagnóstico conferidas: [1-9][0-9]*$" "$tmp/diagnostic-result"
 
 # Separate loopback namespace with only this test's PostgreSQL and lab.
 export POSTGRES_PASSWORD="$(openssl rand -hex 20)"
