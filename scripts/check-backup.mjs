@@ -1,4 +1,5 @@
 // Synthetic T6 only. Never persist a dump or signing key on the host.
+import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { generateKeyPairSync } from "node:crypto";
 import {
@@ -103,19 +104,89 @@ function restore([id, target, expected]) {
   // Parse the entire signed dump as SQL without executing it or logging it.
   parse(verified);
   if (generation() !== expected) throw Error();
-  pg(["createdb", "-U", "postgres", "-T", "template0", target]);
-  pg(
-    [
-      "pg_restore",
-      "-U",
-      "postgres",
-      "--exit-on-error",
-      "--single-transaction",
-      "-d",
+  const create = (db) =>
+    pg(["createdb", "-U", "postgres", "-T", "template0", db]);
+  const sql = (db, input) =>
+    pg(
+      ["psql", "-XAtq", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-d", db],
+      Buffer.from(input),
+    );
+  function replay(db) {
+    if (generation() !== expected) throw Error();
+    const atomic = db !== "restore_control";
+    pg(
+      [
+        "env",
+        "LC_ALL=C",
+        "pg_restore",
+        "-U",
+        "postgres",
+        "--exit-on-error",
+        ...(atomic ? ["--single-transaction"] : []),
+        "-d",
+        db,
+      ],
+      verified,
+    );
+  }
+
+  if (target === "restore_check") {
+    const assertions = readFileSync(
+      new URL("./verify-rollback.sql", import.meta.url),
+    );
+    for (const db of ["restore_control", target]) {
+      create(db);
+      // Block the post-data index from migration 021 after COPY has run.
+      sql(
+        db,
+        `CREATE TABLE public.endpoint_history_recent(marker integer);
+        INSERT INTO public.endpoint_history_recent VALUES (77);`,
+      );
+      let conflict = false;
+      try {
+        replay(db);
+      } catch (error) {
+        const diagnostic = error.stderr?.toString().replace(/\s+/g, " ") ?? "";
+        if (
+          error.status !== 1 ||
+          error.signal !== null ||
+          error.code ||
+          !diagnostic.includes(
+            'pg_restore: error: could not execute query: ERROR: relation "endpoint_history_recent" already exists',
+          ) ||
+          !diagnostic.includes(
+            "CREATE INDEX endpoint_history_recent ON public.endpoint_history",
+          )
+        )
+          throw error;
+        conflict = true;
+      }
+      if (!conflict) throw Error();
+      sql(db, assertions);
+    }
+    console.log(
+      "T6: conflito após carga confirmado no controle e revertido no destino transacional.",
+    );
+    sql(
       target,
-    ],
-    verified,
-  );
+      `CREATE SCHEMA t6_fixture;
+       ALTER TABLE public.endpoint_history_recent SET SCHEMA t6_fixture;`,
+    );
+  } else create(target);
+  replay(target);
+  if (target === "restore_check") {
+    const result = sql(
+      target,
+      `SELECT array_agg(marker) = ARRAY[77]
+      AND EXISTS (SELECT FROM pg_index WHERE indexrelid='public.endpoint_history_recent'::regclass
+        AND indrelid='public.endpoint_history'::regclass AND indisvalid)
+      FROM t6_fixture.endpoint_history_recent;`,
+    );
+    if (result.toString().trim() !== "t") throw Error();
+    console.log(
+      "T6: nova tentativa no mesmo banco restaurou o índice e preservou a sentinela.",
+    );
+  }
 }
 try {
   restore(process.argv.slice(2));
