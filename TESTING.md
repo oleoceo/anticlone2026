@@ -114,3 +114,6 @@ No T3 de pausa, reconciliar um recibo antes da confirmação SMTP é válido. Ex
 
 ## T5 #213
 Em tests/active-metrics.test.ts, reutilizar deliberadamente um hash em duas origens da mesma instalação, expirar uma e executar duas limpezas. Conferir vínculos restantes e evidências sem vínculo, inclusive outro projeto. Antes da correção a métrica caiu de três sessões para duas.
+
+## T5 #214
+Em tests/session-ingestion.test.ts reduzir a validade da sessão sintética para uma hora e conferir o vencimento exato após dois reenvios. Manter a linha bloqueada até observar duas conexões da fixture aguardando o upsert. Liberar a retransmissão e o evento Legacy inédito e conferir renovação por 24 horas. Duplicatas e conflitos subsequentes preservam esse prazo.

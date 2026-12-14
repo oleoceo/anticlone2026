@@ -6,7 +6,11 @@ import { cleanupExpiredSessionLinks } from "../apps/public/session-links.js";
 
 test("T5 • ingestão vincula fontes por escopo e expira o vínculo sem perder evidências", async () => {
   if (!process.env.DATABASE_URL) throw Error("use bash scripts/check.sh");
-  const db = new Pool({ connectionString: process.env.DATABASE_URL });
+  const label = randomUUID();
+  const db = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    application_name: label,
+  });
   const project = randomUUID();
   const other = randomUUID();
   const installationId = randomUUID();
@@ -88,13 +92,69 @@ test("T5 • ingestão vincula fontes por escopo e expira o vínculo sem perder 
       [...ids, project, other],
     );
     await post({ ...runtime, sessionId });
-    await post({ ...legacy, sessionId: sessionId.toUpperCase() });
+    const [shortened] = (
+      await db.query(
+        `UPDATE active_session_links SET expires_at=statement_timestamp()+interval '1 hour'
+       WHERE installation_id=$1 AND origin=$2 RETURNING expires_at::text AS deadline`,
+        [installationId, origin],
+      )
+    ).rows;
+    async function deadline() {
+      return (
+        await db.query(
+          `SELECT expires_at::text AS deadline, expires_at BETWEEN statement_timestamp()+interval '23 hours 59 minutes' AND statement_timestamp()+interval '24 hours' AS renewed
+        FROM active_session_links WHERE installation_id=$1 AND origin=$2`,
+          [installationId, origin],
+        )
+      ).rows;
+    }
+    await Promise.all([
+      post({ ...runtime, sessionId }),
+      post({ ...runtime, sessionId }),
+    ]);
+    expect(await deadline()).toEqual([{ ...shortened, renewed: false }]);
+    // Hold this fixture only until both the replay and a new source reach the upsert.
+    const gate = await db.connect();
+    try {
+      await gate.query("BEGIN");
+      await gate.query(
+        "SELECT 1 FROM active_session_links WHERE installation_id=$1 AND origin=$2 FOR UPDATE",
+        [installationId, origin],
+      );
+      const requests = Promise.allSettled([
+        post({ ...runtime, sessionId }),
+        post({ ...legacy, sessionId: sessionId.toUpperCase() }),
+      ]);
+      let waiting = 0;
+      try {
+        for (let i = 0; i < 100 && waiting !== 2; i++) {
+          const result = await db.query(
+            `SELECT count(*)::int AS n FROM pg_stat_activity
+            WHERE application_name=$1 AND wait_event_type='Lock'
+              AND query LIKE 'INSERT INTO public.active_session_links%'`,
+            [label],
+          );
+          waiting = result.rows[0].n;
+          if (waiting !== 2) await gate.query("SELECT pg_sleep(0.02)");
+        }
+      } finally {
+        await gate.query("ROLLBACK");
+        for (const request of await requests)
+          if (request.status === "rejected") throw request.reason;
+      }
+      expect(waiting).toBe(2);
+    } finally {
+      gate.release(true);
+    }
+    const refreshed = await deadline();
+    expect(refreshed).toMatchObject([{ renewed: true }]);
     await post({ ...runtime, sessionId });
     await post(
       { ...runtime, sessionId, observedAt: "2026-01-01T00:00:00.000Z" },
       409,
     );
     await post({ ...runtime, sessionId: randomUUID() }, 409);
+    expect(await deadline()).toEqual(refreshed);
     await post(old);
     await post({ ...anotherOrigin, sessionId });
     await post({ ...anotherSession, sessionId: secondId });
