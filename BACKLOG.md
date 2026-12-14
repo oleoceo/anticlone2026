@@ -448,3 +448,7 @@ Maestro em Chegada153 ac/m4c-chegada153 integra o caso ao T5 do PR #181 após ap
 - Maestro em Rollback187 ac/m5-rollback187 integra scripts/check-backup.mjs e T6 com conflito de índice após carga. Comparar restore_control sem transação e restore_check com transação usando os mesmos bytes verificados. Mover apenas a sentinela para outro esquema e repetir no mesmo destino.
 - Ingestao75 em ac/m4-ingestao75 cria scripts/verify-rollback.sql. Frontend em ac/m4-painel-ux revisa em leitura. PG17, recuperação e comparação de dados pelo Maestro.
 - Etapa seguinte do Maestro em Rollback187, scripts/check.sh e scripts/restore-structure.sql. Comparar índices, restrições e gatilhos públicos antes e depois do retorno de versão. Usar restore_control incompleto como controle negativo. Revisão Ingestao75 somente leitura.
+
+## M5 • Contrato de colunas e sequências após restauração
+- Maestro em Colunas188 ac/m5-colunas188 amplia scripts/restore-structure.sql e scripts/check.sh. Comparar ordem lógica, nome, tipo, nulabilidade, padrão e identidade. Segunda etapa confere parâmetros e vínculo das sequências. Testar divergências isoladas e rollback em PG17 descartável antes do T6.
+- Ingestao75 em ac/m4-ingestao75 cria scripts/restore-column-cases.sql. Frontend em ac/m4-painel-ux revisa a integração em leitura. Maestro valida PG17 e compara os dois pontos de restauração.

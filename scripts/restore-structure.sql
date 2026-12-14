@@ -1,6 +1,20 @@
 -- T6 only. Compare definitions by name across databases, never by local OID.
 SET search_path TO pg_catalog;
 WITH definitions(kind, relation, object_name, definition, flags) AS (
+    -- pg_dump compacts gaps left by dropped columns. Compare visible order.
+    SELECT 'column', t.relname, a.attname,
+           jsonb_build_array(
+             row_number() OVER (PARTITION BY t.oid ORDER BY a.attnum),
+             format_type(a.atttypid, a.atttypmod), a.attndims,
+             a.attidentity, a.attgenerated, a.attcollation::regcollation::text,
+             pg_get_expr(d.adbin, d.adrelid, true)
+           )::text, ARRAY[a.attnotnull, a.atthasdef]
+    FROM pg_class t
+    JOIN pg_attribute a ON a.attrelid = t.oid
+    LEFT JOIN pg_attrdef d ON d.adrelid = t.oid AND d.adnum = a.attnum
+    WHERE t.relnamespace = 'public'::regnamespace AND t.relkind IN ('r', 'p')
+      AND a.attnum > 0 AND NOT a.attisdropped
+    UNION ALL
     SELECT 'index', t.relname, i.relname, pg_get_indexdef(i.oid),
            ARRAY[x.indisvalid, x.indisready, x.indislive]
     FROM pg_index x
