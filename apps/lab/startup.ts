@@ -9,6 +9,8 @@ export async function assertLabSchema(db: Pool) {
     SELECT seq,cta_id,revision,changed_at,name,destination FROM public.cta_history LIMIT 0;
     SELECT id,project_id,installation_id,revision,changed_at,previous_bootstrap,previous_legacy,current_bootstrap,current_legacy FROM public.distribution_history LIMIT 0;
     SELECT id,project_id,installation_id,revision,changed_at,previous_mode,previous_runtime,previous_legacy,current_mode,current_runtime,current_legacy FROM public.endpoint_history LIMIT 0;
+    SELECT attempt_id,project_id,installation_id,origin,session_hash,page_id,path,original,action,category,cta,destination,page_revision,cta_revision,policy_revision,percentage_revision,eligible,selected,percentage,evaluated_at,expires_at,recorded_at FROM public.execution_attempts LIMIT 0;
+    SELECT attempt_id,ordinal,kind,occurred_at,status,recorded_at FROM public.execution_events LIMIT 0;
     SELECT project_id,incident_id,installation_id,source,event_id,page_checked_at,page_id,page_served,page_archived FROM public.incident_evidence LIMIT 0;
     SELECT id,project_id,hostname,opened_at,closed_at,alert_suppressed FROM public.incidents LIMIT 0;
     SELECT id,project_id,request_id,name,bootstrap_route,legacy_route,distribution_revision,endpoint_mode,runtime_endpoint,legacy_endpoint,endpoint_revision FROM public.installations LIMIT 0;

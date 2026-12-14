@@ -268,3 +268,9 @@ A decisão de elegibilidade é um snapshot separado do percentual e da seleção
 
 ## M4B #214 • Atividade de sessão
 Somente uma observação inédita conta como nova atividade para o prazo de 24 horas. Na repetição idêntica com sessão, reverter a atualização provisória e devolver 202. Conflitos continuam em 409. O rollback também desfaz a limpeza oportunista daquela transação. A rotina periódica de expurgo permanece ativa e a consulta do painel ignora vínculos vencidos.
+
+## #216B • Identidade e validade da prova
+
+O identificador de tentativa é único e representa uma única decisão imutável. Uma repetição exige igualdade de todos os campos e do evento já gravado. O primeiro terminal confirmado pela transação prevalece. Mudanças nas revisões impedem um novo início. Após o início, a reconciliação usa o destino e as revisões originais enquanto o projeto e a página seguem ativos e o vínculo e o prazo da decisão permanecem válidos. Reenviar um evento não renova o prazo.
+
+A origem do sinal é responsabilidade do laboratório. Em #216C, o servidor deve construir a decisão e emitir a prova no destino controlado. Nunca encaminhar ao repositório uma decisão ou uma resposta declarada pelo navegador. A 029 exige um hash aleatório único por projeto, instalação e origem. Uma colisão prévia nesse mesmo escopo interrompe a migração sem escolher um vínculo arbitrário. Cada tentativa mantém seu próprio vencimento, inclusive quando uma nova observação renova o vínculo. A próxima limpeza remove a tentativa vencida e seus eventos. A remoção do vínculo também apaga todas as tentativas restantes. A validade é verificada mesmo antes da limpeza periódica.

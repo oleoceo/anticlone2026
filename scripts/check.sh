@@ -31,6 +31,8 @@ await_cluster() {
   return 1
 }
 await_cluster "$id"
+port=$(docker port "$id" 5432/tcp | cut -d: -f2)
+export DATABASE_URL="postgresql://postgres:$POSTGRES_PASSWORD@127.0.0.1:$port/postgres"
 for file in db/001.sql db/001.sql db/002.sql db/002.sql db/003.sql db/003.sql db/test.sql; do
   docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < "$file"
 done
@@ -77,6 +79,20 @@ for pass in 1 2; do
   docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/026.sql
   docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/027.sql
   docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/028.sql
+  if [[ $pass == 1 ]]; then
+    node --input-type=module <<'JS'
+import assert from "node:assert/strict";
+import { Pool } from "pg";
+import { assertLabSchema } from "./dist/apps/lab/startup.js";
+const db = new Pool({ connectionString: process.env.DATABASE_URL });
+try {
+  await assert.rejects(assertLabSchema(db), {code: "42P01"});
+} finally {
+  await db.end();
+}
+JS
+  fi
+  docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/029.sql
   current=$(docker exec "$id" psql -U postgres -XAtq -v ON_ERROR_STOP=1 -c 'SELECT generation FROM public.recovery_generation')
   if [[ $pass == 1 ]]; then
     initial_generation=$current
@@ -100,9 +116,31 @@ BEGIN
  END;
 END $$;
 SQL
-port=$(docker port "$id" 5432/tcp | cut -d: -f2)
-export DATABASE_URL="postgresql://postgres:$POSTGRES_PASSWORD@127.0.0.1:$port/postgres"
 npm run integration
+
+fingerprint() {
+  docker exec -i "$id" psql -XAtq -v ON_ERROR_STOP=1 -U postgres -d "$1" <<'SQL'
+SET TIME ZONE 'UTC';
+SELECT format(
+  'SELECT %L, count(*), md5(coalesce(string_agg(h, '''' ORDER BY h), ''''))
+     FROM (SELECT md5(to_jsonb(t)::text) AS h FROM public.%I AS t) s',
+  tablename, tablename)
+FROM pg_tables WHERE schemaname='public' ORDER BY tablename
+\gexec
+SELECT format('SELECT %L, last_value, is_called FROM public.%I', sequencename, sequencename)
+FROM pg_sequences WHERE schemaname='public' ORDER BY sequencename
+\gexec
+SQL
+}
+
+# Repetir 029 também com tentativas e eventos reais da suíte sintética.
+populated=$(fingerprint postgres)
+grep -Eq '^execution_attempts[|][1-9][0-9]*[|]' <<<"$populated"
+grep -Eq '^execution_events[|][1-9][0-9]*[|]' <<<"$populated"
+docker exec -i "$id" psql -Xq -U postgres -v ON_ERROR_STOP=1 < db/029.sql
+repeated=$(fingerprint postgres)
+[[ $populated == "$repeated" ]]
+echo 'T6: 029 repetida com provas sintéticas preservou dados e sequências.'
 
 # Restore only synthetic data in the disposable PG17 container, after writers stop.
 docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < scripts/restore-alerts.sql
@@ -235,21 +273,6 @@ check_structure() {
 }
 check_structure
 
-fingerprint() {
-  docker exec -i "$id" psql -XAtq -v ON_ERROR_STOP=1 -U postgres -d "$1" <<'SQL'
-SET TIME ZONE 'UTC';
-SELECT format(
-  'SELECT %L, count(*), md5(coalesce(string_agg(h, '''' ORDER BY h), ''''))
-     FROM (SELECT md5(to_jsonb(t)::text) AS h FROM public.%I AS t) s',
-  tablename, tablename)
-FROM pg_tables WHERE schemaname='public' ORDER BY tablename
-\gexec
-SELECT format('SELECT %L, last_value, is_called FROM public.%I', sequencename, sequencename)
-FROM pg_sequences WHERE schemaname='public' ORDER BY sequencename
-\gexec
-SQL
-}
-
 verify_generation restore_check "$current_generation"
 verify_generation postgres "$current_generation"
 cat scripts/verify-removal.sql scripts/removal-controls.sql |
@@ -266,10 +289,12 @@ DATABASE_URL="${DATABASE_URL%/*}/restore_check" node --input-type=module <<'JS'
 import assert from "node:assert/strict";
 import { Pool } from "pg";
 import { createApp } from "./dist/apps/public/app.js";
+import { assertLabSchema } from "./dist/apps/lab/startup.js";
 const db = new Pool({ connectionString: process.env.DATABASE_URL });
 try {
   const database = await db.query("SELECT current_database() AS name");
   assert.equal(database.rows[0].name, "restore_check");
+  await assertLabSchema(db);
   const app = await createApp(db);
   try {
     const response = await app.inject({ method: "GET", url: "/ready" });
