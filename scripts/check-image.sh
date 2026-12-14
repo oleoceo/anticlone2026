@@ -60,6 +60,7 @@ sql() {
   docker exec -i "$pg" psql -Xq -U postgres -v ON_ERROR_STOP=1
 }
 for migration in "$runtime"/db/[0-9][0-9][0-9].sql; do
+  [[ ${migration##*/} == 028.sql ]] && break
   sql < "$migration"
 done
 password=$(openssl rand -hex 20)
@@ -71,6 +72,20 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO lab_app;
 SQL
 export DATABASE_URL="postgresql://lab_app:$password@127.0.0.1:5432/postgres"
 unset password
+expect_refusal() {
+  docker run --rm -i --network "$1" "${limits[@]}" -e DATABASE_URL "$image" --input-type=module <scripts/verify-startup-failure.mjs
+  [[ $(docker exec "$pg" psql -XAtq -U postgres -v ON_ERROR_STOP=1 -c 'SELECT count(*) FROM public.projects') == 0 ]]
+}
+expect_refusal none
+expect_refusal "container:$pg"
+sql < "$runtime/db/028.sql"
+sql <<'SQL'
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.recovery_generation TO lab_app;
+ALTER TABLE public.pages RENAME COLUMN cta_checked_at TO missing_column;
+SQL
+expect_refusal "container:$pg"
+echo 'ALTER TABLE public.pages RENAME COLUMN missing_column TO cta_checked_at' | sql
+echo 'T6: recusas sem banco, sem 028 e sem coluna validadas.'
 app=$(docker run -d --network "container:$pg" "${limits[@]}" -e DATABASE_URL "$image")
 unset DATABASE_URL POSTGRES_PASSWORD
 ready=0

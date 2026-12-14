@@ -429,3 +429,7 @@ Maestro em Chegada153 ac/m4c-chegada153 integra o caso ao T5 do PR #181 após ap
 - Ingestao75 em ac/m4-ingestao75 cria scripts/verify-image.mjs para conferir processo e conteúdo isolados. Frontend em ac/m4-painel-ux cria scripts/verify-image-http.mjs para consultar o laboratório iniciado. Painel75 em ac/m4-painel75 revisa em leitura. T6 obrigatório.
 - Segunda entrega M5 no mesmo andar. Maestro restringe a conta SQL da aplicação no PG17 temporário, interrompe e restabelece apenas SELECT em jobs nesse banco sintético e testa /live, /ready, acesso administrativo e recuperação do mesmo processo.
 - Após revisão Frontend, Ingestao75 em ac/m4-ingestao75 cria scripts/image-job.sql para inserir uma observação sintética da origem original no banco recém-criado da imagem enquanto jobs está indisponível. Maestro verifica pending antes da recomposição e done depois, sem incidente ou alerta.
+
+## M5 • Inicialização com banco indisponível ou incompleto
+- Maestro em Inicio184 ac/m5-inicio184 integra apps/lab/start.ts, apps/lab/startup.ts e scripts/check-image.sh. Recusar antes de abrir portas e de popular o exemplo. T6 na imagem descartável sem rede externa, com esquema até 027 e completo.
+- Ingestao75 em ac/m4-ingestao75 cria scripts/verify-startup-failure.mjs. Frontend em ac/m4-painel-ux revisa ciclo de vida e Painel75 em ac/m4-painel75 revisa SQL em leitura. Testar também rejeição de coluna ausente e recuperação completa.
