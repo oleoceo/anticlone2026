@@ -149,7 +149,10 @@ export async function createApp(
           return reply.code(409).send({ error: "event_conflict" });
         }
       }
-      await client.query("COMMIT");
+      // A retransmission acknowledges the stored event without extending its session.
+      await client.query(
+        !insert.rowCount && event.sessionId ? "ROLLBACK" : "COMMIT",
+      );
       return reply.code(202).send({ accepted: true });
     } catch (error) {
       if (client) await client.query("ROLLBACK").catch(() => undefined);
