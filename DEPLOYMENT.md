@@ -75,3 +75,5 @@ GET /live confirma o processo. GET /ready exige a geração e leitura das coluna
 Em Linux x86-64, com Node 24, npm e o cache da instalação por lock, executar `bash scripts/package-diagnostic.sh > "$destino"` com destino privado novo fora do repositório. O arquivo gzip contém o executável de diagnóstico, manifesto mínimo, lock reduzido, módulos de execução, BUILD e SHA256SUMS. Node e PostgreSQL migrado são requisitos externos. O empacotamento individual não assina o arquivo.
 
 Para o ensaio completo usar `bash scripts/check.sh`. Ele confere duas construções da mesma revisão e verifica a assinatura de diagnóstico antes de extrair. No diretório verificado a entrada é `node dist/apps/public/diagnostic.js`. O ensaio monta a imagem sem instalar módulos e testa o processo no loopback isolado. Não exportar chaves, arquivos ou imagens para homologação.
+
+O ensaio local #192 requer histórico Git completo e cache das duas revisões. Em caso de divergência do resumo ou falha de prontidão, interromper a promoção e repetir em restauração descartável nova. Não rotacionar a geração para contornar a recusa. O retorno troca apenas o executável e mantém o esquema restaurado.

@@ -193,3 +193,6 @@ O resumo SHA-256 confirma os caminhos e bytes de /app entre a preparação e a i
 ## M5 • Diagnóstico independente do pacote de laboratório
 
 O script compila só a entrada pública de diagnóstico do HEAD e inclui os módulos de execução resolvidos pelo lock v3. Fixar a mesma plataforma, versões de Node e npm e revisão para comparar os bytes. O T6 separa perfis por domínio da assinatura Ed25519 e gera duas chaves efêmeras. O manifesto do pacote acompanha os arquivos até a preparação do contexto de imagem. A conferência do contexto exclui o lock, usado apenas para verificar as dependências. A confiança das chaves continua restrita ao ensaio.
+
+## M5 #192 • Retorno do diagnóstico
+N−1 usa o primeiro pai da última alteração da entrada de diagnóstico na linha principal. O T6 exige arquivos JavaScript distintos e autentica cada pacote antes da extração. N exige a geração UUID v4 produzida por gen_random_uuid(). A identidade de recuperação do banco restaurado permanece intacta. O resumo cobre dados e sequências públicas em banco sintético sem escritores concorrentes. A estrutura tem verificação separada.
