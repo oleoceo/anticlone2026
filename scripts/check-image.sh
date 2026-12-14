@@ -264,7 +264,6 @@ GRANT SELECT(singleton,generation) ON public.recovery_generation TO diagnostic_r
 GRANT SELECT(installation_id,source,event_id,received_at) ON public.observations TO diagnostic_reader;
 SQL
 diagnostic_url="postgresql://diagnostic_reader:$probe_password@127.0.0.1:5432/postgres"
-unset probe_password
 diagnostic_refusal() {
   rm -f "$tmp/probe"
   DATABASE_URL="$1" docker run --cidfile "$tmp/probe" --rm -i --network "container:$pg" "${diagnostic_limits[@]}" -e DATABASE_URL "$diagnostic_image" --input-type=module <<'JS'
@@ -282,6 +281,7 @@ for query in 'SELECT payload FROM public.observations LIMIT 0' \
     echo 'Papel de diagnóstico acessou coluna sensível sem autorização.' >&2; exit 1
   fi
 done
+unset probe_password
 grant_jobs='GRANT SELECT(installation_id,source,event_id,status) ON public.jobs TO diagnostic_reader'
 echo "$grant_jobs" | sql
 echo "UPDATE public.recovery_generation SET generation='00000000-0000-0000-0000-000000000000' WHERE singleton" | sql
