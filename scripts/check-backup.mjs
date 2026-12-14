@@ -399,8 +399,26 @@ function restore([id, target, expected, prior]) {
       admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
       expectBlocked(oldArchive, oldSignature, "Backup local inválido.");
       loseWitness();
+      const refusedOid = admin(
+        "SELECT oid FROM pg_database WHERE datname='restore_offline' AND NOT datallowconn",
+      )
+        .toString()
+        .trim();
+      if (!/^[1-9][0-9]*$/.test(refusedOid)) throw Error();
       admin("ALTER DATABASE restore_offline RENAME TO restore_quarantine");
       restoreOffline(archive, signature);
+      if (
+        admin(`SELECT count(*) FROM pg_database failed JOIN pg_database fresh ON failed.oid <> fresh.oid
+        WHERE failed.oid=${refusedOid} AND failed.datname='restore_quarantine' AND NOT failed.datallowconn
+        AND fresh.datname='restore_offline' AND fresh.datallowconn
+        AND NOT EXISTS (SELECT FROM pg_stat_activity WHERE datid=failed.oid AND backend_type='client backend')`)
+          .toString()
+          .trim() !== "1"
+      )
+        throw Error();
+      console.log(
+        "T6: nova restauração validada com o destino recusado ainda isolado.",
+      );
       // Simulate deletion on a separate synthetic copy at the last release boundary.
       admin("ALTER DATABASE restore_offline RENAME TO deletion_replica");
       let changed = false;
