@@ -461,3 +461,4 @@ Maestro em Chegada153 ac/m4c-chegada153 integra o caso ao T5 do PR #181 após ap
 ## M5 • Dependências do diagnóstico
 - Maestro em Deps190 ac/m5-deps190 separa contexto de build e manifesto em scripts/check-image.sh. Instalação offline de Fastify e pg a partir do lock verificado. Segunda etapa em scripts/verify-image.mjs e scripts/diagnostic-deps.mjs confere dependências transitivas e recusa pacotes extras, ausentes e links.
 - Ingestao75 em ac/m4-ingestao75 cria scripts/diagnostic-deps.test.mjs. Frontend em ac/m4-painel-ux revisa em leitura. Maestro valida T6, PG17 e CI.
+- Segunda etapa do Maestro em Deps190, scripts/check-image.sh, scripts/verify-image.mjs e scripts/verify-diagnostic.mjs. Remover a montagem gravável do diagnóstico e recusar links internos nas dependências. Ingestao75 revisa isolamento em leitura.

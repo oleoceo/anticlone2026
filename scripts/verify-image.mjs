@@ -40,6 +40,8 @@ function verifyProcess() {
   );
 }
 
+const diagnostic = process.argv[2] === "diagnostic";
+
 function verifyMounts() {
   const mounts = readFileSync("/proc/self/mountinfo", "utf8")
     .trimEnd()
@@ -52,11 +54,13 @@ function verifyMounts() {
   const roots = mounts.filter((m) => m.path === "/");
   check(roots.length === 1 && roots[0].flags.includes("ro"));
   const local = mounts.filter((m) => m.path === "/app/.local");
-  check(
-    local.length === 1 &&
-      local[0].type === "tmpfs" &&
-      local[0].flags.includes("rw"),
-  );
+  if (diagnostic) check(local.length === 0);
+  else
+    check(
+      local.length === 1 &&
+        local[0].type === "tmpfs" &&
+        local[0].flags.includes("rw"),
+    );
   for (const mount of mounts) {
     if (mount.path === "/app" || mount.path.startsWith("/app/")) {
       check(mount === local[0] || mount.flags.includes("ro"));
@@ -104,6 +108,11 @@ function verifyPackages(expected) {
       }
     }
   }
+  for (const entry of readdirSync("node_modules", {
+    recursive: true,
+    withFileTypes: true,
+  }))
+    check(entry.isFile() || entry.isDirectory());
   inspect("node_modules");
   check(remaining.size === 0);
   console.log(
@@ -120,6 +129,7 @@ function verifyFiles() {
     ["BUILD", "file"],
     ["package.json", "file"],
   ]);
+  if (diagnostic) expected.delete(".local");
   const entries = readdirSync(".", { withFileTypes: true });
   check(entries.length === expected.size);
   for (const entry of entries) {
@@ -130,10 +140,10 @@ function verifyFiles() {
         : kind === "file" && entry.isFile(),
     );
   }
-  check(readdirSync(".local").length === 0);
+  if (!diagnostic) check(readdirSync(".local").length === 0);
   check(/^profile=lab$/m.test(readArtifact("BUILD")));
   const manifest = JSON.parse(readArtifact("package.json"));
-  if (process.argv[2] === "diagnostic") {
+  if (diagnostic) {
     check(manifest.private === true && manifest.type === "module");
     check(!manifest.devDependencies && !manifest.scripts);
     check(Object.keys(manifest.dependencies).sort().join(",") === "fastify,pg");
@@ -162,7 +172,7 @@ function verifyFiles() {
     );
     readArtifact("dist/" + file);
   }
-  if (process.argv[2] === "diagnostic") {
+  if (diagnostic) {
     const files = readdirSync("dist", { recursive: true }).sort();
     check(
       JSON.stringify(files) ===

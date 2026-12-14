@@ -109,10 +109,7 @@ try {
   const report = await request("/report");
   assert.equal(report.status, 404);
   await report.body?.cancel();
-  assert.equal(
-    lstatSync("/app/.local/admin.key", { throwIfNoEntry: false }),
-    undefined,
-  );
+  assert.equal(lstatSync("/app/.local", { throwIfNoEntry: false }), undefined);
   checkListeners();
 } catch {
   console.error("Falha na verificação do perfil de diagnóstico.");
