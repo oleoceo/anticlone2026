@@ -126,3 +126,7 @@ A execução de teste exige ação do operador no painel e não altera visitas c
 ## #153 • Limite do ensaio de página
 
 O briefing não define um limite numérico. Adotamos provisoriamente 1000 ms exclusivos no laboratório, separados dos 30 segundos de validade do cenário privado. A simulação de prazo vencido continua disponível. Mesmo se o operador selecionar dentro do prazo, uma chegada tardia ou uma leitura inválida do relógio cancela a ação de página. Um CTA já selecionado continua disponível. Essa medição não demonstra o instante da primeira pintura no navegador.
+
+## #153 • Interpretação de FCP
+
+FCP pertence ao documento carregado e pode incluir tempo de navegação anterior à resposta final. Não deve ser subtraído do relógio do servidor nem usado como prova de que uma página intermediária apareceu ou de que a navegação mitigou o incidente. Ausência de medição aparece como indisponível. O indicador não muda a seleção de políticas.

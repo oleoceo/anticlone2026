@@ -107,3 +107,8 @@ O cenário iniciado pelo administrador passa agora pela rota selecionada da cóp
 ## #153 • Tempo de chegada no ensaio
 
 O servidor do laboratório usa performance.now() na emissão e no consumo do passe da cópia, dentro do mesmo processo. O cabeçalho Server-Timing registra trial-arrival em milissegundos quando existe uma página selecionada e a leitura é válida. A janela mede a passagem do painel para a cópia, sem incluir a avaliação anterior ou o carregamento do destino. A etapa de clique recebe um passe sem ação de página, sujeito à expiração administrativa original.
+
+## #153 • Primeira renderização de conteúdo
+
+As páginas HTML comuns do laboratório em / e /vendas leem first-contentful-paint da API Paint Timing e exibem o tempo arredondado em milissegundos. A leitura usa entradas já disponíveis ou PerformanceObserver com buffered. Termina no primeiro resultado válido, saída da página ou após 15 segundos. O valor não sai da aba. Em um 303, o documento que exibe FCP é o destino final. A oferta sintética de CTA continua sem scripts.
+Se a aba começa oculta ou muda de visibilidade antes da leitura, o painel mantém a medição indisponível para evitar incluir espera em segundo plano.
