@@ -9,7 +9,7 @@ SET LOCAL extra_float_digits = 3;
 
 DO $validate$
 BEGIN
-    IF current_database() <> 'restore_check' THEN
+    IF current_database() NOT IN ('restore_check', 'restore_offline', 'postgres') THEN
         RAISE EXCEPTION 'Banco inválido para o ensaio de diagnóstico';
     END IF;
     IF NOT EXISTS (SELECT FROM public.projects) THEN
