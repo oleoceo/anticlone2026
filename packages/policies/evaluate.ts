@@ -103,9 +103,25 @@ export function evaluateLab(
       execution: "unconfirmed" as const,
     };
   }
+  const page = evaluate("page");
+  const conversion = evaluate("conversion");
+  const enabled = snapshot.page.enabled === true;
+  const cta = snapshot.conversion.enabled === true;
+  const mode: "combined" | "page" | "conversion" | "monitor" = enabled
+    ? cta
+      ? "combined"
+      : "page"
+    : cta
+      ? "conversion"
+      : "monitor";
+  const selected = [page, conversion].filter(
+    (action) => action.eligible && action.selection?.selected === true,
+  ).length;
   return {
+    mode,
+    selected,
     attribution,
-    page: evaluate("page"),
-    conversion: evaluate("conversion"),
+    page,
+    conversion,
   };
 }

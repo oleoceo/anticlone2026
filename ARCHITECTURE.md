@@ -91,3 +91,7 @@ POST /lab/policy-evaluation exige sessão administrativa e CSRF. Recebe no corpo
 ## #153 • Destinos de teste
 
 A resposta privada de avaliação inclui preview.page e preview.conversion. Cada valor é nulo ou uma URL da origem original local construída com os caminhos fechados da configuração avaliada. Nenhum código de sessão compõe a URL. O painel abre o destino por ação explícita com noopener e noreferrer.
+
+## #153 • Modo configurado no diagnóstico
+
+O avaliador privado informa mode (monitor, page, conversion ou combined) a partir das duas regras habilitadas. selected conta as ações elegíveis selecionadas na amostra. Os cartões individuais preservam a atribuição, as razões de bloqueio e a ausência de confirmação de execução.

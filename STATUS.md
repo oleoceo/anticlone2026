@@ -226,6 +226,7 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] #153 • Avaliação interna por ocorrência, sessão, página e oferta. 339 testes unitários e 238 de integração passaram.
 - [X] #153 • Avaliação de página e CTA no painel privado. 339 testes unitários e 239 de integração passaram.
 - [X] #153 • Ensaio manual de destinos no painel privado. 339 testes unitários e 239 de integração passaram.
+- [X] #153 • Diagnóstico do modo combinado e seleção por cenário. 343 testes unitários e 239 de integração passaram.
 - [  ] #153 • Execução local de página, CTA e modo combinado.
 
 - [X] #154 • Sessões locais entre páginas e abas por 24 horas de inatividade. scripts/check.sh passou com 319 testes unitários, 214 de integração, PG17, Chromium, migração repetida, lint, tipos, build e auditoria. Limites de sincronização e armazenamento registrados em ARCHITECTURE.md.

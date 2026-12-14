@@ -330,3 +330,8 @@ GET e POST privados em /projects/:id/policies. Regras independentes de página e
 
 - Maestro em Ensaio153 ac/m4c-ensaio153 integra apps/lab/policy-evaluation.ts, apps/web/policy-outcome.tsx e tests/policy-panel.test.ts. Só oferecer os destinos selecionados da origem local em nova aba, sem transmitir sessão ou iniciar coleta. Validar teclado, bloqueios e URLs com Chromium e PG17.
 - Painel75 em ac/m4-painel75 revisa isolamento e acessibilidade em leitura.
+
+## #153 • Modo combinado no diagnóstico
+
+- Maestro em Combinado153 ac/m4c-combinado153 integra modo configurado e seleção efetiva em packages/policies/evaluate.ts, apps/web/policy-outcome.tsx e respectivos testes. Cobrir quatro combinações, pausa, prazo e percentual zero, sem registrar mitigação.
+- Painel75 em ac/m4-painel75 revisa clareza e acessibilidade em leitura.

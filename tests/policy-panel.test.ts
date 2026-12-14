@@ -153,6 +153,10 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
         () => document.documentElement.scrollWidth - innerWidth,
       ),
     ).toBeLessThanOrEqual(0);
+    await panel.getByText("Monitoramento", { exact: true }).waitFor();
+    await panel
+      .getByText("Nenhuma ação selecionada", { exact: true })
+      .waitFor();
     expect(await panel.getByRole("link").count()).toBe(0);
     const projectId = local.project;
     const targetPage = (await listPages(db, projectId))!.find(
@@ -207,6 +211,10 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
       ).toBe(true);
       await popup.close();
     }
+    await panel.getByText("Proteção combinada", { exact: true }).waitFor();
+    await panel
+      .getByText("Página e CTA selecionados", { exact: true })
+      .waitFor();
     expect(await observations()).toBe(count);
     expect(
       await page.evaluate(
@@ -216,6 +224,8 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
     await panel.getByLabel("Prazo de teste da página").selectOption("late");
     await enter(submit);
     await panel.getByRole("link", { name: /Testar destino de CTA/ }).waitFor();
+    await panel.getByText("Somente CTA selecionado", { exact: true }).waitFor();
+    await panel.getByText("Proteção combinada", { exact: true }).waitFor();
     expect(await panel.getByRole("link").count()).toBe(1);
     await page.evaluate(() => {
       const other = new BroadcastChannel("anticlone-admin");
