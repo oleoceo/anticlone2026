@@ -295,6 +295,5 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] #192 • 937dfd1 e cd618d7. Implementado ensaio de retorno do diagnóstico em PG17 restaurado com comparação de dados e sequências. Revisão Frontend e controles negativos em cluster separado. Integração condicionada ao T6 e à CI.
 - [X] #192 • T6 local aprovado nos três ciclos, inclusive os dois controles negativos.
 - [X] #193 • 235b488. Diagnóstico recusa escrita efetiva no esquema público. Revisões Ingestao75 e Frontend. T6 local aprovado com 347 unitários e 254 integrações. Revogar a escrita herdada restaurou a prontidão sem reinício.
-- [ ] M5 local • verificar leitura excessiva de dados sensíveis pelo papel do diagnóstico.
 
-- [ ] #194 • Restringir leitura do diagnóstico a colunas necessárias e provar recusa de payload e segredo de lease no T6.
+- [ ] #194 • 14f8d1b e d3c8bb2. Leitura mínima nos dois bancos e recuperação após revogação. Revisão Ingestao75. Aguardar T6 e CI.

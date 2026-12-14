@@ -203,3 +203,4 @@ A partida e a prontidão do diagnóstico exigem transação somente leitura e re
 
 ## M5 #194 • Leitura mínima do diagnóstico
 O usuário de diagnóstico recebe SELECT apenas nas colunas usadas pelos checks de prontidão. Payloads de observação e tokens de lease permanecem inacessíveis.
+O diagnóstico exige SELECT por coluna nas três relações previstas e recusa SELECT de tabela, coluna adicional ou sequência no esquema public. Essa verificação cobre privilégios efetivos da sessão e não inspeciona funções privilegiadas ou outros esquemas.
