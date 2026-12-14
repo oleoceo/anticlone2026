@@ -246,3 +246,6 @@ O retorno do UPDATE é provisório até o commit. Encerrar o psql por fim da ent
 
 ## M5 #208 • Perda da permissão de leitura
 Somente no cluster sintético, retirar SELECT(generation) na conferência final e restaurar a concessão em finally. A leitura precisa falhar sem recorrer à conta administrativa. Mesmo após recuperar a permissão, o destino recusado permanece em quarentena.
+
+## M5 #209 • Reinício da referência
+O T6 reinicia somente o contêiner descartável da referência PG17 sem rede, após conferir rótulo, identidade e geração. O ensaio cobre reinício controlado no mesmo armazenamento. Não demonstra recuperação após perda de disco, queda abrupta ou indisponibilidade do host.
