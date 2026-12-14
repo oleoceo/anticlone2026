@@ -977,7 +977,8 @@ function Panel({
                   />
                   {labActive && (
                     <PolicyPanel
-                      key={selected.id + evaluationVersion}
+                      key={"evaluation-" + selected.id}
+                      version={evaluationVersion}
                       projectId={selected.id}
                       csrf={report.csrf}
                       busy={busy}

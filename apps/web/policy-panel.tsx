@@ -1,30 +1,67 @@
 import { trialArrivalLimitMs } from "../../packages/policies/trial-limit.js";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useEffect, useRef, useState } from "react";
 import type { Outcome } from "../admin/policy-diagnostic.js";
 import { ctaPaths } from "../../packages/policies/checkout.js";
 import { PolicyOutcome } from "./policy-outcome.js";
 
 type Evaluation = Outcome & { scenario: string | null };
 type Props = {
+  version: number;
   projectId: string;
   csrf: string;
   busy: boolean;
   run: (action: () => Promise<void>) => Promise<void>;
   request: (path: string, options: RequestInit) => Promise<Evaluation | null>;
 };
-export function PolicyPanel({ projectId, csrf, busy, request, run }: Props) {
-  const [result, setResult] = useState<Evaluation | null>(null);
-  const [message, setMessage] = useState("");
+export function PolicyPanel({
+  version,
+  projectId,
+  csrf,
+  busy,
+  request,
+  run,
+}: Props) {
+  // Only the response expires. The draft stays in this project's form.
+  const [evaluation, setEvaluation] = useState<{
+    version: number;
+    result: Evaluation | null;
+    message: string;
+  } | null>(null);
+  const stale = evaluation !== null && evaluation.version !== version;
+  const result = stale ? null : evaluation?.result;
+  const message = stale
+    ? "Avaliação desatualizada. Seus campos foram preservados. Avalie novamente."
+    : evaluation?.message;
   const status = useRef<HTMLParagraphElement>(null);
   const pending = useRef(false);
+  const resultFocused = useRef(false);
+  const activeVersion = useRef<number | null>(version);
+  useLayoutEffect(() => {
+    activeVersion.current = version;
+    return () => {
+      activeVersion.current = null;
+    };
+  }, [version]);
   useEffect(() => {
-    if (!busy && pending.current) {
+    if (busy) return;
+    if (pending.current || (stale && resultFocused.current)) {
       pending.current = false;
-      status.current?.focus();
+      resultFocused.current = false;
+      if (document.activeElement === document.body || !stale)
+        status.current?.focus();
     }
-  }, [busy, message]);
+  }, [busy, message, stale]);
   return (
-    <section className="activity" aria-label="Avaliação local de políticas">
+    <section
+      className="activity"
+      aria-label="Avaliação local de políticas"
+      onFocusCapture={(event) => {
+        resultFocused.current = event.target instanceof HTMLAnchorElement;
+      }}
+      onBlurCapture={(event) => {
+        if (event.relatedTarget) resultFocused.current = false;
+      }}
+    >
       <h2 id="section-evaluation" tabIndex={-1}>
         Avaliação local de políticas
       </h2>
@@ -39,8 +76,7 @@ export function PolicyPanel({ projectId, csrf, busy, request, run }: Props) {
       </p>
       <form
         onChange={() => {
-          setResult(null);
-          setMessage("");
+          setEvaluation(null);
         }}
         onSubmit={(event) => {
           event.preventDefault();
@@ -56,8 +92,7 @@ export function PolicyPanel({ projectId, csrf, busy, request, run }: Props) {
             withinPageDeadline: data.get("deadline") === "within",
           });
           void run(async () => {
-            setResult(null);
-            setMessage("Consultando…");
+            setEvaluation({ version, result: null, message: "Consultando…" });
             try {
               const outcome = await request("/lab/policy-evaluation", {
                 method: "POST",
@@ -67,16 +102,22 @@ export function PolicyPanel({ projectId, csrf, busy, request, run }: Props) {
                 },
                 body,
               });
-              setResult(outcome);
-              setMessage(
-                outcome
+              if (activeVersion.current !== version) return;
+              setEvaluation({
+                version,
+                result: outcome,
+                message: outcome
                   ? "Avaliação concluída. Reavalie após mudanças nas regras."
                   : "Avaliação indisponível. Confira o código, a rota, as pausas e o incidente ativo.",
-              );
+              });
             } catch (error) {
-              setMessage(
-                "Não foi possível avaliar. Confira o código e tente novamente.",
-              );
+              if (activeVersion.current !== version) return;
+              setEvaluation({
+                version,
+                result: null,
+                message:
+                  "Não foi possível avaliar. Confira o código e tente novamente.",
+              });
               throw error;
             } finally {
               pending.current = true;
@@ -149,8 +190,12 @@ export function PolicyPanel({ projectId, csrf, busy, request, run }: Props) {
           <a
             style={{ color: "var(--accent)" }}
             onClick={() => {
-              setResult({ ...result, scenario: null });
-              setMessage("Cenário solicitado. Reavalie para repetir.");
+              pending.current = true;
+              setEvaluation({
+                version,
+                result: { ...result, scenario: null },
+                message: "Cenário solicitado. Reavalie para repetir.",
+              });
             }}
             href={"/lab/scenario/" + result.scenario}
             target="_blank"

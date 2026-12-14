@@ -22,3 +22,5 @@ Agrupar os seletores por ação e incluir ação e categoria no nome acessível.
 ## Navegação do projeto
 
 Organizar atalhos por tarefa e manter o conteúdo montado ao mudar o foco. Configurar proteção agrupa regras, percentuais e páginas com suas ofertas. Testar reúne guia e avaliação somente no projeto ativo do laboratório. Acompanhar reúne resumo, incidentes e alertas. Administrar reúne cadastro, origens e instalações. Cada atalho leva o foco ao título correspondente.
+
+Ao invalidar a avaliação, manter o foco no campo de edição. Se a ação em andamento perdeu o foco para o corpo da página ou o link focado desapareceu, direcionar ao aviso de atualização. Não guardar o código de teste fora do formulário.

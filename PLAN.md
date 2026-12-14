@@ -139,3 +139,5 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [ ] Preservar rascunhos na troca de grupos e foco pelo teclado. Validar em 360 × 740 e 520 × 296.
 
 - [X] #153 • Primeira etapa de navegação por tarefa. Quatro grupos de atalhos com foco no título. Testar aparece apenas no projeto ativo do laboratório.
+
+- [X] #153 • Rascunho da avaliação preservado ao invalidar resultados no projeto ativo. Desmontar o formulário descarta o código.

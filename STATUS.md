@@ -242,3 +242,5 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 
 - [X] #153 • Atalhos agrupados por objetivo com foco e largura conferidos em 360 px. Exemplo a 100% preserva os três checkouts nas duas rotas originais, sem incidentes ou alertas. scripts/check.sh passou com 343 unitários e 245 de integração.
 - [ ] #153 • Simplificar conteúdo das seções e validar rascunhos e tela horizontal. Execução automática em visitas comuns permanece pendente.
+
+- [X] #153 • O formulário de avaliação mantém os cinco campos em memória no projeto ativo. Resultados e links perdem validade ao mudar a configuração. Chromium confirmou foco, sucesso atrasado e falha atrasada. scripts/check.sh passou com 343 unitários e 245 de integração. Validação horizontal continua pendente.
