@@ -249,3 +249,6 @@ Somente no cluster sintético, retirar SELECT(generation) na conferência final 
 
 ## M5 #209 • Reinício da referência
 O T6 reinicia somente o contêiner descartável da referência PG17 sem rede, após conferir rótulo, identidade e geração. O ensaio cobre reinício controlado no mesmo armazenamento. Não demonstra recuperação após perda de disco, queda abrupta ou indisponibilidade do host.
+
+## M5 #210 • Recuperação após exclusão
+Usar o backup da réplica sintética após exclusão da página. Bloquear conexões à réplica antes de reiniciar o PG17 da referência. Revalidar a geração com desafios novos. Restaurar apenas o arquivo atual em banco separado, conferir dados, sequências e vínculos e bloquear o destino ao terminar. O arquivo anterior existe somente em memória como controle negativo. Chaves, processo coordenador e armazenamento continuam locais.

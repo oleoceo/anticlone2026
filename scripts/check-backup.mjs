@@ -116,8 +116,13 @@ async function restore([id, target, expected, prior, witnessId]) {
       Buffer.from(input),
       container,
     );
-  function replay(db, reference = generation, bytes = verified) {
-    if (reference() !== expected) throw Error();
+  function replay(
+    db,
+    reference = generation,
+    bytes = verified,
+    required = expected,
+  ) {
+    if (reference() !== required) throw Error();
     const atomic = db !== "restore_control";
     pg(
       [
@@ -538,6 +543,68 @@ async function restore([id, target, expected, prior, witnessId]) {
         "T6: perda da referência na conferência final bloqueou o destino.",
       );
     }
+    function recoverDeletion(next) {
+      const snapshot = sql("deletion_replica", state).toString().trim();
+      if (!/^[a-f0-9]{64}$/.test(snapshot)) throw Error();
+      const fresh = pg([
+        "pg_dump",
+        "-U",
+        "postgres",
+        "-Fc",
+        "deletion_replica",
+      ]);
+      const proof = signBackup(privateKey, next, fresh);
+      admin("ALTER DATABASE deletion_replica ALLOW_CONNECTIONS false");
+      assertConnectionRefused("deletion_replica");
+      restartWitness(next);
+      const current = () => {
+        const challenge = randomBytes(32);
+        return verifyReference(
+          authority.publicKey,
+          next,
+          challenge,
+          signReference(authority.privateKey, readWitness(), challenge),
+        );
+      };
+      // Same valid bytes and key, but the previous generation is obsolete.
+      verifyBackup(publicKey, published, archive, signature);
+      expectRejection(archive, current());
+      const bytes = verifyBackup(publicKey, current(), fresh, proof);
+      parse(bytes);
+      const db = "restore_after_delete";
+      admin("CREATE DATABASE restore_after_delete TEMPLATE template0");
+      try {
+        admin("REVOKE CONNECT ON DATABASE restore_after_delete FROM PUBLIC");
+        replay(db, current, bytes, next);
+        const retained = sql(
+          db,
+          `SELECT generation FROM public.recovery_generation
+          WHERE singleton AND NOT EXISTS (SELECT FROM public.pages WHERE id='c1350000-0000-4000-8000-000000000002')
+          AND EXISTS (SELECT FROM public.projects p JOIN public.installations i ON i.project_id=p.id
+            WHERE p.id='c1350000-0000-4000-8000-000000000001' AND i.id='c1350000-0000-4000-8000-000000000003')`,
+        )
+          .toString()
+          .trim();
+        if (
+          sql(db, state).toString().trim() !== snapshot ||
+          retained !== current()
+        )
+          throw Error();
+        for (const isolated of [
+          "replay_quarantine",
+          "reader_quarantine",
+          "restore_quarantine",
+        ])
+          assertConnectionRefused(isolated);
+        assertBlocked();
+      } finally {
+        admin("ALTER DATABASE restore_after_delete ALLOW_CONNECTIONS false");
+      }
+      assertConnectionRefused(db);
+      console.log(
+        "T6: após reinício, backup anterior recusado e novo restaurado sem a página excluída.",
+      );
+    }
     function expectBlocked(candidate, proof, expectedError) {
       let rejected = false;
       try {
@@ -674,7 +741,7 @@ async function restore([id, target, expected, prior, witnessId]) {
       );
       // Simulate deletion on a separate synthetic copy at the last release boundary.
       admin("ALTER DATABASE restore_offline RENAME TO deletion_replica");
-      let changed = false;
+      let changed;
       let blocked = false;
       try {
         restoreOffline(archive, signature, () => {
@@ -744,15 +811,16 @@ async function restore([id, target, expected, prior, witnessId]) {
           console.log(
             "T6: confirmação descartada, repetição sem escrita e publicação atrasada recusada.",
           );
-          changed = true;
+          changed = next;
         });
       } catch (error) {
         if (!changed || error.message !== "Referência de recuperação inválida.")
           throw error;
         blocked = true;
       }
-      if (!blocked) throw Error();
+      if (!blocked || !changed) throw Error();
       assertBlocked();
+      recoverDeletion(changed);
       console.log(
         "T6: exclusão antes da liberação bloqueou o destino desatualizado.",
       );
