@@ -222,3 +222,6 @@ Após verificar o conteúdo, consultar novamente a referência assinada. Qualque
 
 ## M5 #200 • Cliente sintético
 A prova cria uma única sessão descartável e condiciona seu encerramento ao PID, nome aleatório por execução, banco, tipo, usuário e estado de espera. O bloqueio do banco antecede o encerramento. Uma sessão alheia faz falhar a conferência final. O procedimento não autoriza encerrar clientes de outros ambientes.
+
+## M5 #201 • Retomada após perda da referência
+O T6 interrompe conexões à referência na conferência final. Restabelecer esse acesso não libera o destino recusado. A tentativa seguinte usa outro banco no mesmo cluster sintético. O banco recusado permanece bloqueado até o descarte do contêiner. Essa quarentena de teste não constitui política de retenção externa.

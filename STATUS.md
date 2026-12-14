@@ -303,3 +303,4 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] #198 • 70fe605. Ingestao75 revisou a restauração dos bytes verificados. T6 local aprovado, 347 unitários e 254 integrações. Estado anterior autenticado recusado antes de criar destino, seguido de restauração atual.
 - [X] #199 • 04b163d e a81356f. T6 local, 347 unitários e 254 integrações passaram. Exclusão única na réplica, geração alterada, zero sessões e conexão recusada. Revisões Frontend e Ingestao75.
 - [X] #200 • 1b3df10. Sessão de teste ativa antes da exclusão, encerramento confirmado após bloqueio e conexão posterior recusada. Revisão Ingestao75. T6, 347 unitários e 254 integrações aprovados.
+- [X] #201 • 95ecd61, 41ec042 e 1ff51f5. Perda da referência encerrou a sessão de teste e bloqueou o destino. Banco novo validado e conexão à quarentena recusada. Ingestao75 e Frontend revisaram. T6 local, 347 unitários e 254 integrações passaram.

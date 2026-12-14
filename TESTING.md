@@ -76,3 +76,5 @@ No #198, confirmar no T6 a recusa do backup antigo autenticado antes da criaçã
 No #199 uma restauração válida vira a réplica de exclusão. Outra restauração sofre mudança de geração após a conferência dos dados. Exigir uma página excluída, divergência assinada, datallowconn falso, zero sessões de cliente e conexão recusada.
 
 No #200, confirmar no T6 o encerramento da sessão de teste no PG17. A espera sintética dura no máximo 60 segundos. Expiração espontânea, ausência de confirmação em cinco segundos ou cliente remanescente invalidam o teste.
+
+No #201 conferir a recusa específica da conexão à referência, encerramento da sessão sintética e bloqueio. Após a retomada, confirmar OIDs diferentes, ausência de clientes no banco anterior e recusa de conexão ao nome restore_quarantine.
