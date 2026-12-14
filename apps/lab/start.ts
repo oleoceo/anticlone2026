@@ -19,6 +19,7 @@ const admin = await startAdmin(
   local.testNotification,
   local.id,
   local.kit,
+  local,
 );
 const keyPath = ".local/admin.key";
 await rm(keyPath, { force: true });

@@ -1,3 +1,4 @@
+import { PolicyPanel } from "./policy-panel.js";
 import { StaleCta } from "./page-ctas.js";
 import { PolicyEditor, StalePolicies } from "./project-policies.js";
 import { PercentageEditor, StalePercentages } from "./project-percentages.js";
@@ -171,6 +172,8 @@ function Panel({
     if (channel)
       channel.onmessage = (event) => {
         if (event.data === "projects-changed") invalidate();
+        if (event.data === "policy-inputs-changed")
+          invalidateEvaluation((n) => n + 1);
       };
     return () => {
       window.removeEventListener("pageshow", resume);
@@ -253,6 +256,7 @@ function Panel({
     });
   }
 
+  const [evaluationVersion, invalidateEvaluation] = useState(0);
   async function request(path: string, options?: RequestInit) {
     ensureActive();
     const res = await fetch(path, {
@@ -267,6 +271,16 @@ function Panel({
       }
       end(expiredMessage);
       throw new SessionExpired(expiredMessage);
+    }
+    if (path === "/lab/policy-evaluation") {
+      if (res.status === 404) return null;
+      if (!res.ok)
+        throw Error(
+          "Confira o código de sessão e as condições do laboratório.",
+        );
+    } else if (options?.method === "POST" && path.startsWith("/projects/")) {
+      invalidateEvaluation((n) => n + 1);
+      if (res.ok) changes.current?.postMessage("policy-inputs-changed");
     }
     if (path.endsWith("/ctas/discovery") && res.status >= 500) return null;
     if (path.endsWith("/ctas/discovery") && !res.ok)
@@ -955,6 +969,19 @@ function Panel({
                     request={request}
                     run={run}
                   />
+                  {!selected.archived &&
+                    selected.installations.some(
+                      (i) => i.id === report.labInstallation,
+                    ) && (
+                      <PolicyPanel
+                        key={selected.id + evaluationVersion}
+                        projectId={selected.id}
+                        csrf={report.csrf}
+                        busy={busy}
+                        request={request}
+                        run={run}
+                      />
+                    )}
                   <Origins
                     key={"origins-" + selected.id + selected.archived}
                     project={selected}

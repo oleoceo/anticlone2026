@@ -320,3 +320,8 @@ GET e POST privados em /projects/:id/policies. Regras independentes de página e
 
 - Maestro em Avaliar153 ac/m4c-avaliar153 integra apps/lab/policy-evaluation.ts, packages/policies/evaluate.ts e tests/policy-evaluation.test.ts. Usar um snapshot PG17 da página servida, sessão, ocorrência, configuração e CTA. Conferir pausa, vínculo, destino, prazo e percentuais sem executar ações.
 - Painel75 em ac/m4-painel75 revisa a integração em leitura, com atenção a isolamento e ausência de identificadores na saída.
+
+## #153 • Avaliação no painel privado
+
+- Maestro em Diagnostico153 ac/m4c-diagnostico153 integra POST privado /lab/policy-evaluation, formulário no projeto do laboratório e código de sessão sintética disponível sob demanda na cópia. Apenas leitura. Validar sessão, CSRF, projeto e campos fechados.
+- Painel75 em ac/m4-painel75 entrega apps/web/policy-outcome.tsx para apresentar o resultado sem identificadores de sessão. Frontend em ac/m4-painel-ux revisa acessibilidade em leitura. Maestro cobre o fluxo em tests/policy-panel.test.ts com PG17, Chromium e teclado a 360 px.

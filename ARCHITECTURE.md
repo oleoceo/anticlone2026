@@ -83,3 +83,7 @@ O original do laboratório inclui um MutationObserver em / e /vendas. A leitura 
 ## #153 • Avaliação interna do laboratório
 
 A instância local fixa projeto, instalação e origens ao iniciar. A função evaluate consulta página servida, oferta, regras, percentuais e vínculo de incidente em uma transação REPEATABLE READ READ ONLY. A validação de sessão ocorre na última consulta sem renovar o prazo. Uma leitura inelegível por escopo, sessão ou pausa de página retorna null. Quando há resultado, ele informa revisões e horário da avaliação sem identificadores de sessão, URLs ou hash. A avaliação é pontual e não serve como permissão de execução futura.
+
+## #153 • Consulta privada das políticas
+
+POST /lab/policy-evaluation exige sessão administrativa e CSRF. Recebe no corpo projeto, código da sessão sintética, rota, oferta, cenário de tráfego e condição de prazo. O servidor seleciona a ocorrência local ativa e revalida o vínculo na transação de leitura. Não aceita IDs de ocorrência, instalação, origem ou destino do navegador. O resultado contém o horário da consulta e as revisões, sem a chave de sessão. A página da cópia só revela o código local mediante interação.
