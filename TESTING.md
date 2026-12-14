@@ -30,3 +30,7 @@ A suíte PG17 cria um projeto arquivado e uma página arquivada de outro projeto
 
 ## #153 • Visita comum com regras habilitadas
 Em tests/ordinary-active.test.ts, o Chromium visita a cópia sem injetar sessão. As duas fontes devem compartilhar uma sessão. O motor seleciona as duas ações com o cenário sintético sem sinais, sem confirmar execução. No primeiro teste explícito de CTA, o Playwright recebe o 303 real do servidor sem seguir o destino e interrompe a resposta antes da entrega ao navegador. A segunda tentativa recebe o 303 e chega ao endereço correto com HTTP 503 gerado uma única vez no servidor de teste. A terceira exige 200, URL e conteúdo do checkout esperado. O Dashboard permanece sem taxa e a caixa local mantém só um alerta.
+
+## M5 • Verificação de pacotes do laboratório
+
+Execute `node --test scripts/lab-signature.test.mjs` para conferir a saída binária, mudança de revisão, bit alterado, chave alheia, PEM concatenado, chave privada apresentada ao verificador e assinatura modificada ou truncada. As recusas não podem liberar bytes em stdout. O T6 em `bash scripts/check.sh` usa chaves novas, dois arquivos assinados e três instalações independentes. A retomada de N deve reler o mesmo pacote após N−1, preservar as exclusões e não disparar SMTP.

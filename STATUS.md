@@ -272,3 +272,7 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] bdfb3b8 • Visita comum com as duas regras habilitadas, duas fontes e uma sessão. No ensaio explícito, perda da resposta 303 seguida de nova tentativa com chegada confirmada pelo Chromium. Um alerta. Taxa de mitigação indisponível. scripts/check.sh passou com 347 testes unitários, 254 de integração e T6 com retorno a e58eaec.
 - [ ] A confirmação de execução por sessão continua pendente. A visita comum permanece em monitoramento.
 - [X] 7ea1164 • Após receber 303, o navegador chegou ao destino com HTTP 503 e nenhuma mitigação foi inferida. A terceira tentativa chegou ao checkout com HTTP 200 e conteúdo esperado. 601 testes locais e T6 aprovados.
+
+## M5 • Assinatura e reinstalação locais
+- [X] b06a886 • 347 unitários, 254 de integração e 7 verificações do executor node:test aprovadas. No T6, b06a886 → e58eaec → b06a886 em três instalações independentes. O pacote retomado manteve o mesmo digest e assinatura. Backup anterior à exclusão recusado, três alertas preservados e nenhuma conexão SMTP. Teste adicional com consumidor interrompido retornou falha controlada.
+- [ ] Próxima entrega local prevista para M5, isolar a imagem de execução do perfil de laboratório. Sem homologação. A assinatura efêmera não estabelece confiança externa nem resolve expurgo de backups e WAL.
