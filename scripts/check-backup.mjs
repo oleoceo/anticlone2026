@@ -314,9 +314,12 @@ function restore([id, target, expected, prior]) {
           .trim() !== "0"
       )
         throw Error();
+      assertConnectionRefused(offline);
+    }
+    function assertConnectionRefused(db) {
       let refused = false;
       try {
-        sql(offline, "SELECT 1");
+        sql(db, "SELECT 1");
       } catch (error) {
         if (
           error.status !== 2 ||
@@ -324,9 +327,7 @@ function restore([id, target, expected, prior]) {
           error.code ||
           !error.stderr
             ?.toString()
-            .includes(
-              'database "restore_offline" is not currently accepting connections',
-            )
+            .includes(`database "${db}" is not currently accepting connections`)
         )
           throw error;
         refused = true;
@@ -419,6 +420,7 @@ function restore([id, target, expected, prior]) {
       console.log(
         "T6: nova restauração validada com o destino recusado ainda isolado.",
       );
+      assertConnectionRefused("restore_quarantine");
       // Simulate deletion on a separate synthetic copy at the last release boundary.
       admin("ALTER DATABASE restore_offline RENAME TO deletion_replica");
       let changed = false;
