@@ -537,3 +537,12 @@ Achado T3 na validação #212 • Maestro corrige tests/pause.test.ts para compr
 
 ## M4B #213 • Expurgo por origem
 Maestro em Expurgo213 ac/m4b-expurgo213 altera apps/public/session-links.ts e tests/active-metrics.test.ts. Ingestao75 revisa. T5 em PG17 com hash sintético igual em duas origens, apenas uma expirada, limpeza repetida, métricas e isolamento. CI com CarolCI.
+
+## M4B #214 • Repetição de observação sem renovar a sessão
+Reenvio idempotente de uma observação já aceita não estende `expires_at` nem `last_activity_at` da sessão sintética. Preservar a chave instalação/origem/sessão, atualização atômica e sem reenvio SMTP. `apps/public/app.ts` e `tests/session-ingestion.test.ts`; T5 cobre recebimento duplicado, prazo original, concorrência e rollback. Revisão independente e validação local concluídas; PR segue na fila da CarolCI após #213.
+
+## M4B #215 • Painel após expiração e expurgo
+Em `tests/active-metrics-flow.test.ts`, exercitar a UI e API reais com dados sintéticos: cobertura completa, evidência retida sem vínculo, cobertura parcial, expiração e `cleanupExpiredSessionLinks` efetivo, então cobertura indisponível. Comprovar por fonte que as duas observações permanecem, o hash da origem expirada é limpo e o hash não relacionado permanece; sem inferir mitigação ou alterar contagens de incidentes. `scripts/check.sh`, PG17, Chromium a 360 px, revisão independente e T6 locais aprovados em `facaa27` sobre #213. PR aguarda fila após #214.
+
+## Próxima tarefa M4C #216 • Visita comum com políticas salvas no laboratório
+Tarefa local, somente páginas e destinos sintéticos da instância autorizada. Separar monitoramento de visita comum, decisão elegível e execução confirmada; manter o ensaio explícito atual e a cópia comum sem redirecionamento até que as provas de sessão, sinais, regras, percentuais e destino estejam vinculadas à mesma instalação/origem/rota e dentro dos prazos. Não inferir confirmação pelo 303: exigir chegada observável no destino local e CTA realmente acionado. Testar controles negativos (política pausada, 0%, atribuição indisponível, sessão expirada, destino 503, revisão alterada, original intacto), sem ciclos, e cobertura/privacidade no PG17 e Chromium. Não habilitar origens externas nem dependências de checkout real.

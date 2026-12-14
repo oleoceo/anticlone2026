@@ -282,6 +282,10 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] a1f863b • Tarefa do original pendente durante falha de leitura e concluída após recuperação no mesmo processo. Nenhum incidente ou alerta registrado. 347 testes unitários, 254 de integração, 7 verificações de assinatura, restauração, retorno de versão e imagem passaram no laboratório.
 - [ ] Próxima entrega local M5 • verificar inicialização diante de esquema incompleto e falha do banco, com limpeza de recursos. Imagem segregada para homologação, segredos externos e expurgo de backups continuam pendentes.
 
+## M4B #215 • Painel após expiração e expurgo
+- [X] `facaa27` sobre #213. O T5 em `tests/active-metrics-flow.test.ts` começa com duas fontes vinculadas, preserva uma evidência sintética sem vínculo, expira a sessão, executa `cleanupExpiredSessionLinks` no PostgreSQL de teste e consulta novamente o painel. Confere cobertura indisponível, taxa não calculada, duas observações preservadas, hash Runtime limpo e hash Legacy não relacionado preservado.
+- [X] Revisão independente sem bloqueios; sugestão de inspeção por fonte incorporada. `bash scripts/check.sh` passou após a rebase: 347 testes unitários, 254 de integração, T6 e verificações da imagem local. PR ainda aguarda a fila sequencial da CarolCI após #212–#214.
+
 ## M5 • Inicialização do laboratório
 - [X] 3758603 e 28f4631 • Recusa antes da carga de exemplo com banco fora do ar, sem 028, coluna ou gatilho esperado. Partida após correções, 347 testes unitários, 254 de integração e T6 local aprovados.
 - [X] 6055ae9 • Sem DATABASE_URL, o processo compilado retirou a chave sintética e saiu com código 1 e diagnóstico fixo.

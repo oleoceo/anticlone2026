@@ -106,6 +106,7 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] #151 • Seleção determinística e estável por escopo sintético, categoria e ação. Sem avaliar política nem executar ações.
 
 - [X] #154 • Validar sessão de 24 horas entre páginas e abas no laboratório.
+- [X] #215 • Confirmar que o painel passa de cobertura parcial a indisponível após expiração e expurgo real, preservando observações e hashes sem vínculo.
 - [X] #153 • Avaliação das políticas de página e CTA no laboratório.
 
 - [X] #153 • Avaliador puro e testes de elegibilidade.

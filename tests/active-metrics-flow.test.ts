@@ -128,6 +128,18 @@ test("T5 • Dashboard em 360 px conta uma sessão ativa entre duas fontes sem i
       [local.id],
     );
     expect(retained.rows[0]).toEqual({ observations: 2, linked_hashes: 1 });
+    const hashes = await db.query<{
+      source: string;
+      session_hash: string | null;
+    }>(
+      `SELECT source,session_hash FROM observations
+       WHERE installation_id=$1 ORDER BY source`,
+      [local.id],
+    );
+    expect(hashes.rows).toEqual([
+      { source: "legacy", session_hash: "0".repeat(64) },
+      { source: "runtime", session_hash: null },
+    ]);
     await check("unavailable", 2);
   } finally {
     await closeResources(cleanup);
