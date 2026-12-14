@@ -3,6 +3,7 @@ import { Pool } from "pg";
 import { expect, test } from "vitest";
 import { startAdmin } from "../apps/admin/server.js";
 import { lab } from "../apps/lab/index.js";
+import { cleanupExpiredSessionLinks } from "../apps/public/session-links.js";
 import { closeResources } from "./close-resources.js";
 
 test("T5 • Dashboard em 360 px conta uma sessão ativa entre duas fontes sem inferir mitigação", async () => {
@@ -118,6 +119,15 @@ test("T5 • Dashboard em 360 px conta uma sessão ativa entre duas fontes sem i
       [local.project, local.id, copy],
     );
     expect(expired.rowCount).toBe(1);
+    await check("unavailable", 2);
+    await cleanupExpiredSessionLinks(db);
+    const retained = await db.query(
+      `SELECT count(*)::int AS observations,
+              count(*) FILTER (WHERE session_hash IS NOT NULL)::int AS linked_hashes
+         FROM observations WHERE installation_id=$1`,
+      [local.id],
+    );
+    expect(retained.rows[0]).toEqual({ observations: 2, linked_hashes: 1 });
     await check("unavailable", 2);
   } finally {
     await closeResources(cleanup);
