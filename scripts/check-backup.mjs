@@ -230,8 +230,8 @@ async function restore([id, target, expected, prior, witnessId]) {
         .trim();
     const publication = (base, value) =>
       `UPDATE public.trusted SET generation='${value}' WHERE singleton AND generation='${base}' RETURNING generation`;
-    function publish(base, value) {
-      const stored = sql(
+    function attemptPublication(base, value) {
+      return sql(
         witness,
         publication(base, value),
         witnessId,
@@ -239,7 +239,6 @@ async function restore([id, target, expected, prior, witnessId]) {
       )
         .toString()
         .trim();
-      if (stored !== value || readWitness() !== value) throw Error();
     }
     witnessSql(
       readFileSync(new URL("./check-witness-roles.sql", import.meta.url)),
@@ -552,13 +551,8 @@ async function restore([id, target, expected, prior, witnessId]) {
       readWitness() !== published
     )
       throw Error();
-    const stale = sql(
-      witness,
-      publication(prior, prior),
-      witnessId,
-      "witness_publisher",
-    );
-    if (stale.toString().trim() || readWitness() !== published) throw Error();
+    const stale = attemptPublication(prior, prior);
+    if (stale || readWitness() !== published) throw Error();
     console.log(
       "T6: publicação concorrente única e escrita obsoleta recusada.",
     );
@@ -616,7 +610,19 @@ async function restore([id, target, expected, prior, witnessId]) {
             .trim();
           if (next === expected || next === prior) throw Error();
           signReference(authority.privateKey, next, randomBytes(32));
-          publish(published, next);
+          // Simulate losing the application acknowledgement after SQL commit.
+          attemptPublication(published, next);
+          const retry = attemptPublication(published, next);
+          if (retry !== "" || readWitness() !== next) throw Error();
+          // An older publication arriving late must not revive a deleted page.
+          if (
+            attemptPublication(prior, published) !== "" ||
+            readWitness() !== next
+          )
+            throw Error();
+          console.log(
+            "T6: confirmação descartada, repetição sem escrita e publicação atrasada recusada.",
+          );
           changed = true;
         });
       } catch (error) {
