@@ -533,3 +533,4 @@ Maestro em Queda211 ac/m5-queda211 altera scripts/check-backup.mjs. Ingestao75 r
 
 ## M5 #212 • Durabilidade da exclusão após queda
 Maestro no andar Durabilidade212 ac/m5-durabilidade212 altera scripts/check-backup.mjs. Frontend revisa. Comprovar no PG17 descartável a sobrevivência da transação que publicou a exclusão, mesmo após interrupção de uma escrita seguinte. Validar restauração posterior e ausência da página. T6 e CI.
+Achado T3 na validação #212 • Maestro corrige tests/pause.test.ts para comprovar o recibo persistido e a entrega única mesmo quando a reconciliação global vence a corrida. Ingestao75 revisa.
