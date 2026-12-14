@@ -135,3 +135,7 @@ FCP pertence ao documento carregado e pode incluir tempo de navegação anterior
 
 O teste explícito é exclusivo da cópia do laboratório. Quem usa a sessão sintética vinculada pode observar o destino selecionado para a ação solicitada sem receber acesso administrativo. A categoria é declarada pelo operador. O limite de página neste fluxo mede o processamento do pedido pelo servidor. A seleção de CTA é independente. Não há alteração de links de terceiros ou execução automática em visitas comuns.
 A cópia limita o formulário a 12 consultas em uma janela móvel de 60 segundos por instância. O limite não afeta a ingestão nem os ensaios privados.
+
+## #153 • Exemplo pronto no preview
+
+O projeto sintético criado por start.ts começa com ambas as regras habilitadas em 100% para os quatro grupos e ofertas nas duas rotas. O destino de página é /vendas e a oferta principal usa o checkout Premium. Isso vale apenas para o preview descartável. O cadastro normal preserva o monitoramento inicial. Cada reinício do preview recria o exemplo.

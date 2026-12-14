@@ -309,10 +309,12 @@ export function PolicyEditor({
 
   return (
     <section className="activity" aria-label="Políticas de proteção">
-      <h2>Políticas de proteção</h2>
+      <h2 id="section-policies" tabIndex={-1}>
+        Políticas de proteção
+      </h2>
       <p>
-        Configuração salva sem execução. Destinos restritos à origem original do
-        laboratório (/ ou /vendas).
+        Ative a ação e salve. O destino de página pode ser / ou /vendas. Para
+        testar uma oferta, configure também o checkout em Páginas.
       </p>
       <button type="button" disabled={busy} onClick={() => update(false)}>
         {current ? "Recarregar políticas" : "Ver políticas"}

@@ -13,7 +13,7 @@ export function visitPanel(origin: string, id: string, path: string) {
     return "";
   return `<section id="visit-test" hidden aria-label="Visita de teste">
 <h2>Visita de teste</h2>
-<p>Escolha um tráfego sintético e teste uma ação em nova aba. A consulta exige uma sessão com incidente ativo nesta rota. As ações são independentes. Não há compra real.</p>
+<p>Escolha o tráfego e teste uma ação em nova aba. “Testar página” abre o destino da página. “Testar CTA” abre o checkout da oferta escolhida. Não há compra real.</p>
 <form method="post" action="/visit-test" target="_blank" rel="noopener">
 <label>Tráfego sintético <select name="traffic"><option value="unknown">Sem sinais suficientes</option><option value="paid">Pago</option><option value="organic">Orgânico</option><option value="referral">Referência</option></select></label>
 <label>Oferta sintética <select name="source">${ctaPaths.map((p) => "<option>" + p + "</option>").join("")}</select></label>
@@ -95,22 +95,47 @@ export function registerVisit(
         .send("Limite de testes atingido. Aguarde um minuto.");
     recent.push(started);
     const lab = getLab();
-    const result = await diagnosePolicy(db, lab, {
-      projectId: lab.project,
-      path,
-      source,
-      traffic,
-      sessionId,
-      withinPageDeadline: true,
-    });
+    const evaluate = () =>
+      diagnosePolicy(db, lab, {
+        projectId: lab.project,
+        path,
+        source,
+        traffic,
+        sessionId,
+        withinPageDeadline: true,
+      });
+    let result = await evaluate();
+    // A new visit can arrive before the local worker commits its first incident.
+    if (result === null && performance.now() - started < 150) {
+      await new Promise((resolve) => setTimeout(resolve, 650));
+      result = await evaluate();
+    }
     if (result === undefined) return reply.code(400).send();
     const destination = localPreview(result?.preview[action] ?? null, action);
-    if (!destination || new URL(destination).origin !== urls[0])
+    if (!destination || new URL(destination).origin !== urls[0]) {
+      const outcome = result?.[action];
+      const blockers = outcome?.blockers ?? [];
+      const reason = !outcome
+        ? "A sessão ainda não tem uma ocorrência válida nesta página. Aguarde alguns segundos e repita. Se persistir, confira se a página original está cadastrada, ativa e sem pausa."
+        : blockers.includes("inactive")
+          ? "A política está desativada. No projeto, abra Políticas → Ver políticas, ative a ação e salve."
+          : blockers.includes("paused")
+            ? "A política está pausada. Retome a ação em Políticas e salve."
+            : blockers.includes("invalid_destination")
+              ? action === "conversion"
+                ? "Oferta sem checkout. Abra Páginas → Ver páginas → Ver CTAs na rota testada e salve um destino para a oferta."
+                : "Defina o destino da página em Políticas."
+              : blockers.includes("disabled")
+                ? "O percentual deste tráfego é 0%. Abra Percentuais → Ver percentuais e ajuste a ação ou escolha outro tráfego."
+                : outcome.selection?.reason === "excluded"
+                  ? "Esta sessão ficou fora da amostra. Repetir com a mesma sessão mantém o resultado. Confira Percentuais."
+                  : "Confira os bloqueios em Avaliar no projeto do laboratório.";
       return reply
-        .type("text/plain; charset=utf-8")
+        .type("text/html; charset=utf-8")
         .send(
-          "Ação indisponível. Confira o incidente, a oferta e as políticas no painel.",
+          `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Resultado do teste</title><main><h1>${action === "page" ? "Página" : "CTA"} sem redirecionamento</h1><p>${reason}</p><p>Volte à aba da cópia para tentar novamente.</p></main></html>`,
         );
+    }
     if (action === "page" && performance.now() - started >= trialArrivalLimitMs)
       return reply
         .type("text/plain; charset=utf-8")

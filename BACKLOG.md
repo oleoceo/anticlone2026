@@ -360,3 +360,9 @@ GET e POST privados em /projects/:id/policies. Regras independentes de página e
 
 - Maestro em Visita153 ac/m4c-visita153 integra apps/lab/visit.ts e index.ts com tests/visit.test.ts. Testar navegação por ação explícita sem painel, isolamento loopback, ausência de sessão, gravações e política inativa.
 - Painel75 em ac/m4-painel75 revisa em leitura o isolamento e o formulário.
+
+## #153 • Feedback do proprietário sobre painel confuso e testes bloqueados
+
+- Impacto alto. A cópia mostrava a mesma resposta para falta de sessão, regras inativas, CTA ausente e percentual zero. O preview efêmero reiniciava sem regras ou ofertas. Depende de cadastro, sessão e política.
+- Maestro em Ajuda153 ac/m4c-ajuda153 ajusta apps/lab, apps/web e testes de visita e painel. Preparar exemplo apenas na criação do preview sintético e dar atalhos e orientações. Validar ambos os botões e bloqueios no Chromium.
+- Painel75 em ac/m4-painel75 revisa clareza em leitura.

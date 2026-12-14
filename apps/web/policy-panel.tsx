@@ -25,7 +25,9 @@ export function PolicyPanel({ projectId, csrf, busy, request, run }: Props) {
   }, [busy, message]);
   return (
     <section className="activity" aria-label="Avaliação local de políticas">
-      <h2>Avaliação local de políticas</h2>
+      <h2 id="section-evaluation" tabIndex={-1}>
+        Avaliação local de políticas
+      </h2>
       <p>
         Abra a página original e depois a cópia controlada. Na cópia, escolha
         “Mostrar código da sessão”. Cole o código aqui para consultar o
