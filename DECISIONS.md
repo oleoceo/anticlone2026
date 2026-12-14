@@ -231,3 +231,6 @@ Na última conferência a geração pode permanecer a mesma. Uma assinatura vál
 
 ## M5 #203 • Instância da referência
 O T6 cria um segundo PG17 descartável com senha própria, sem rede e sem portas publicadas. O processo compara identificadores de sistema e verifica o perfil antes de gravar somente a geração. O coordenador e o host ainda são compartilhados, e a chave de assinatura é efêmera.
+
+## M5 #204 • Papéis da referência
+Leitor consulta a geração. Publicador pode atualizar apenas generation. Administração prepara a fixture. A conexão local por socket no cluster sem rede testa privilégios SQL. Host, coordenador e chave efêmera continuam compartilhados no laboratório. A autenticação externa e a independência operacional permanecem pendentes.

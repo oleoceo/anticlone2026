@@ -82,3 +82,6 @@ No #201 conferir a recusa específica da conexão à referência, encerramento d
 No #202 autenticar a prova original antes de injetá-la na conferência seguinte. Exigir recusa específica, bloqueio de conexões e nova tentativa de acesso à quarentena após recuperação.
 
 No #203 exigir confirmação de prontidão de cada cluster. Conferir IDs distintos, rótulo de teste e rede desabilitada da referência. Perda de acesso e retomada usam o segundo cluster. O encerramento tenta limpar ambos e conserva a falha original.
+
+## T6 #204
+scripts/check.sh executa scripts/check-witness-roles.sql no PG17 descartável. Exigir recusa de escrita pelo leitor, de INSERT mesmo parcial, de alteração de singleton, DELETE e TRUNCATE por ambos. Publicar como witness_publisher, desfazer até o savepoint e conferir a geração como witness_reader e em nova conexão após rollback.
