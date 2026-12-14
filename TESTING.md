@@ -13,3 +13,7 @@ Em tests/preview-example.test.ts o Chromium abre as duas rotas locais, espera a 
 ## T6 • Primeira etapa local
 
 Após a suíte de integração encerrar, scripts/check.sh envia pg_dump diretamente ao pg_restore dentro do PostgreSQL 17 temporário. Compara cada tabela pública por contagem e resumo ordenado do conteúdo, incluindo duplicatas, e cada sequência por valor e estado de uso. O MD5 serve apenas para comparar dados sintéticos. Em seguida inicializa a API compilada e consulta /ready no banco restaurado. A comparação pressupõe ausência de escritas. O ensaio não verifica permissões de produção, recuperação entre servidores, exclusões posteriores ao backup, reenvio pelo worker nem rollback de versão.
+
+## #153 • Cobertura de sessões
+
+Validar vínculo ativo com as duas fontes, agrupamento entre páginas, expiração antes da limpeza, evidências sem vínculo e filtros no banco. Confirmar no painel que a taxa permanece indisponível na ausência de resultados de ações.

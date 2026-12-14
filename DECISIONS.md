@@ -139,3 +139,7 @@ A cópia limita o formulário a 12 consultas em uma janela móvel de 60 segundos
 ## #153 • Exemplo pronto no preview
 
 O projeto sintético criado por start.ts começa com ambas as regras habilitadas em 100% para os quatro grupos e ofertas nas duas rotas. O destino de página é /vendas e a oferta principal usa o checkout Premium. Isso vale apenas para o preview descartável. O cadastro normal preserva o monitoramento inicial. Cada reinício do preview recria o exemplo.
+
+## #153 • Vínculo ativo em evidências retidas
+
+O período filtra o recebimento das evidências, inclusive de incidentes abertos anteriormente. O Dashboard deduplica por projeto, instalação, origem e hash da sessão. A expiração é verificada no início da consulta, sem depender do próximo ciclo de limpeza. Após expirar, a evidência ainda retida conta como sem vínculo. A cobertura é completa quando todas as evidências têm vínculo ativo, parcial quando há mistura e indisponível quando não há sessões vinculadas. Sessões em janelas diferentes não são somáveis. A contagem não comprova visitante único, elegibilidade, execução nem mitigação. Identificadores e hashes não saem na resposta.

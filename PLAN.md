@@ -148,3 +148,5 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [ ] M4B • Integrar atribuição autorizada, deduplicação por sessão e confirmação de ação. Validar cobertura parcial, expiração e expurgo.
 - [ ] M4C • Visitas comuns com políticas ativas em sites próprios de teste. Verificar página, CTA, prioridade, pausas, 0%, falhas e ausência de ciclos.
 - [ ] M5 • Pacote independente do laboratório, configuração segura, restauração com exclusões, rollback e entrega restrita ao Hermes. Ver DEPLOYMENT.md.
+
+- [X] #153 • Contar vínculos ativos nas evidências retidas por projeto, origem e instalação, com janela UTC e expiração. Coberturas completa, parcial e indisponível validadas.

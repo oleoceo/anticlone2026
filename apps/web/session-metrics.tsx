@@ -11,7 +11,17 @@ const labels = {
   unavailable: "Indisponível",
 };
 
+function hasSessionsWithoutActions(metrics: SessionMetrics) {
+  return (
+    metrics.sessions !== null &&
+    metrics.eligible === null &&
+    metrics.mitigated === null
+  );
+}
+
 function rateLabel(metrics: SessionMetrics) {
+  if (hasSessionsWithoutActions(metrics))
+    return "Taxa de mitigação indisponível";
   if (metrics.coverage === "partial")
     return "Oculta enquanto a cobertura for parcial";
   if (metrics.coverage === "complete" && metrics.eligible === 0)
@@ -19,6 +29,7 @@ function rateLabel(metrics: SessionMetrics) {
   const rate = metrics.mitigationRate;
   return metrics.coverage === "complete" &&
     rate !== null &&
+    Number.isFinite(rate) &&
     rate >= 0 &&
     rate <= 1
     ? RATE_FORMAT.format(rate)
@@ -29,6 +40,7 @@ export function SessionMetricsPanel({ metrics }: { metrics: SessionMetrics }) {
   const badge = labels[metrics.coverage];
   const unavailable = metrics.coverage === "unavailable";
   const partial = metrics.coverage === "partial";
+  const withoutActions = hasSessionsWithoutActions(metrics);
   function count(value: number | null) {
     if (unavailable || value === null) return "Indisponível";
     return partial ? value + " (parcial)" : value;
@@ -72,9 +84,11 @@ export function SessionMetricsPanel({ metrics }: { metrics: SessionMetrics }) {
             </div>
           </dl>
           <p>
-            {partial
-              ? "As contagens incluem apenas as sessões vinculadas."
-              : "A taxa indica a proporção de sessões elegíveis com mitigação observada."}
+            {withoutActions
+              ? "Contamos apenas sessões com vínculo ativo. O vínculo expira após 24 horas de inatividade. Ainda não medimos quais sessões eram elegíveis nem quais tiveram uma ação confirmada."
+              : partial
+                ? "As contagens incluem apenas as sessões vinculadas."
+                : "A taxa indica a proporção de sessões elegíveis com mitigação observada."}
           </p>
         </>
       )}

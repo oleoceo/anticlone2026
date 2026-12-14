@@ -47,3 +47,18 @@ export function sessionMetrics(
     mitigationRate: partial || eligible === 0 ? null : mitigated / eligible,
   };
 }
+
+// A session link measures neither eligibility nor confirmed actions.
+export function linkedSessionMetrics(
+  unlinkedEvidence: number,
+  sessions: number,
+): SessionMetrics {
+  count(sessions);
+  const metrics = sessionMetrics(unlinkedEvidence, null);
+  if (!sessions) return metrics;
+  return {
+    ...metrics,
+    coverage: unlinkedEvidence ? "partial" : "complete",
+    sessions,
+  };
+}
