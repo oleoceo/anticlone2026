@@ -99,3 +99,7 @@ O avaliador privado informa mode (monitor, page, conversion ou combined) a parti
 ## #153 • Cenário privado
 
 O POST autenticado de avaliação associa à sessão administrativa um único ensaio com os destinos locais selecionados. GET /lab/scenario/:ticket exige a mesma sessão, descarta o ensaio antes da resposta e usa no-store e no-referrer. A página recebe HTTP 303 para a origem original em modo manual. Quando apenas a conversão foi selecionada, a aba apresenta uma oferta sintética com o link cadastrado. O fluxo fica restrito ao servidor administrativo.
+
+## #153 • Passagem pela cópia controlada
+
+O cenário iniciado pelo administrador passa agora pela rota selecionada da cópia em loopback. O servidor privado consome o ticket e envia o navegador para a cópia com um identificador aleatório de uso único. A cópia verifica Host, método, caminho, validade do ensaio e consulta exata antes de servir a resposta. Com página selecionada, responde 303 para a página original local em modo manual. Com apenas conversão selecionada, serve uma oferta sintética sem scripts. O clique visita o caminho da oferta na cópia com outro identificador de uso único antes do 303 para o checkout original. Nenhuma etapa renova o prazo administrativo. A URL de ensaio é temporária e não deve ser compartilhada.

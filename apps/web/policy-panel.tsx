@@ -136,8 +136,8 @@ export function PolicyPanel({ projectId, csrf, busy, request, run }: Props) {
           <h3>Cenário privado</h3>
           <p>
             {result.preview.page
-              ? "A aba será redirecionada para a página original selecionada. A página tem prioridade sobre o CTA."
-              : "A aba mostrará uma oferta de teste com o checkout selecionado."}
+              ? "A cópia de teste redirecionará a aba para a página original selecionada. A página tem prioridade sobre o CTA."
+              : "A cópia mostrará a oferta de teste. Clique no CTA dentro do prazo para abrir o checkout selecionado."}
           </p>
           <p>
             Usa as regras desta avaliação uma única vez em até 30 segundos.

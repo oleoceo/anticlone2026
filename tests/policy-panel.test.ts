@@ -228,6 +228,11 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
     } finally {
       await stranger.close();
     }
+    const copyResponses: number[] = [];
+    page.context().on("response", (r) => {
+      if (r.url().startsWith(local.urls[1] + "/vendas?trial="))
+        copyResponses.push(r.status());
+    });
     const [landing] = await Promise.all([
       page.waitForEvent("popup"),
       launch.press("Enter"),
@@ -239,6 +244,7 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
         () => window.opener === null && document.referrer === "",
       ),
     ).toBe(true);
+    expect(copyResponses).toContain(303);
     await landing.close();
     expect((await page.request.get(firstUrl)).status()).toBe(410);
     expect(await observations()).toBe(count);
@@ -257,11 +263,20 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
       page.waitForEvent("popup"),
       launch.press("Enter"),
     ]);
+    expect(offer.url().startsWith(local.urls[1] + "/vendas?trial=")).toBe(true);
+    expect(offer.url()).not.toContain(sessionId);
+    expect((await page.request.get(offer.url())).status()).toBe(410);
+    const clickUrl = new URL(
+      (await offer.getByRole("link").getAttribute("href"))!,
+      offer.url(),
+    );
+    expect(clickUrl.pathname).toBe("/checkout");
     await offer
       .getByRole("link", { name: "Abrir checkout de teste" })
       .press("Enter");
     await offer.waitForURL(local.urls[0] + "/checkout/premium");
     expect(await offer.evaluate(() => document.referrer)).toBe("");
+    expect((await page.request.get(clickUrl.href)).status()).toBe(410);
     await offer.close();
     expect(await observations()).toBe(count);
     const response = await post(data);

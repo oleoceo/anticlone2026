@@ -340,3 +340,8 @@ GET e POST privados em /projects/:id/policies. Regras independentes de página e
 
 - Maestro em Cenario153 ac/m4c-cenario153 implementa em apps/admin/server.ts e apps/web/policy-panel.tsx uma navegação privada de teste com prioridade da página e CTA explícito quando selecionado sozinho. Cobrir uso único, sessão, prazo, ausência de referenciador e destinos reais em tests/policy-panel.test.ts.
 - Painel75 em ac/m4-painel75 revisa isolamento e acessibilidade em leitura.
+
+## #153 • Rodada explícita na cópia de laboratório
+
+- Maestro em Copia153 ac/m4c-copia153 integra apps/lab/index.ts e apps/lab/copy-trial.ts com passagem privada em apps/admin, painel em apps/web/policy-panel.tsx, teste de isolamento em tests/copy-trial.test.ts e Chromium em tests/policy-panel.test.ts. Somente na cópia local, iniciar teste visível, usar sessão existente, ocorrência, políticas e destinos fixos. Verificar 303, CTA, pausa, origem e ausência de transmissão externa.
+- Painel75 em ac/m4-painel75 revisa o diff em leitura.
