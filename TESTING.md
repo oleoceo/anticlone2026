@@ -78,3 +78,5 @@ No #199 uma restauração válida vira a réplica de exclusão. Outra restauraç
 No #200, confirmar no T6 o encerramento da sessão de teste no PG17. A espera sintética dura no máximo 60 segundos. Expiração espontânea, ausência de confirmação em cinco segundos ou cliente remanescente invalidam o teste.
 
 No #201 conferir a recusa específica da conexão à referência, encerramento da sessão sintética e bloqueio. Após a retomada, confirmar OIDs diferentes, ausência de clientes no banco anterior e recusa de conexão ao nome restore_quarantine.
+
+No #202 autenticar a prova original antes de injetá-la na conferência seguinte. Exigir recusa específica, bloqueio de conexões e nova tentativa de acesso à quarentena após recuperação.

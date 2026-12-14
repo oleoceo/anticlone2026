@@ -500,3 +500,6 @@ Maestro em Sessao200 ac/m5-sessao200 modifica scripts/check-backup.mjs. Confirma
 
 ## M5 #201 • Referência indisponível e retomada
 Maestro em Perda201 ac/m5-perda201 altera scripts/check-backup.mjs. Interromper a referência na conferência final e exigir bloqueio, encerramento da sessão de teste e conexão recusada. Em seguida testar nova restauração mantendo o destino anterior bloqueado. Ingestao75 e Frontend revisam em leitura. PG17 sintético, T6 e CI.
+
+## M5 #202 • Resposta repetida na conferência final
+Maestro no andar Desafio202 ac/m5-desafio202 integra scripts/check-backup.mjs. Reusar prova válida da mesma geração diante de desafio novo, exigir bloqueio, recusa real e retomada com prova fresca. Frontend revisa em leitura. T6 e CI.
