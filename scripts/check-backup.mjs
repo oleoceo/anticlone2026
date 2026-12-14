@@ -208,7 +208,7 @@ async function restore([id, target, expected, prior, witnessId]) {
     )
       throw Error();
     witnessAdmin("CREATE DATABASE recovery_witness TEMPLATE template0");
-    function restartWitness(saved) {
+    function restartWitness(saved, abrupt = false) {
       const started = () =>
         witnessAdmin("SELECT extract(epoch FROM pg_postmaster_start_time())")
           .toString()
@@ -220,10 +220,18 @@ async function restore([id, target, expected, prior, witnessId]) {
         readWitness() !== saved
       )
         throw Error();
-      execFileSync("docker", ["restart", "--time", "10", witnessId], {
-        timeout: 30000,
-        stdio: "pipe",
-      });
+      execFileSync(
+        "docker",
+        [
+          "restart",
+          ...(abrupt ? ["--signal", "SIGKILL"] : ["--time", "10"]),
+          witnessId,
+        ],
+        {
+          timeout: 30000,
+          stdio: "pipe",
+        },
+      );
       if (profile().trim() !== "witness none") throw Error();
       pg(
         [
@@ -654,6 +662,52 @@ async function restore([id, target, expected, prior, witnessId]) {
       );
       return stdout.trim();
     };
+    async function crashDuringWrite() {
+      // Only this transaction can enter PgSleep after updating the singleton.
+      const writer = runWitness(
+        "witness_publisher",
+        `DO $crash$
+        BEGIN
+          UPDATE public.trusted SET generation=gen_random_uuid()
+            WHERE singleton AND generation='${published}';
+          IF NOT FOUND THEN RAISE EXCEPTION 'Base ausente'; END IF;
+          PERFORM pg_sleep(60);
+          RAISE EXCEPTION 'Interrupção ausente';
+        END $crash$;`,
+      );
+      const closed = Promise.allSettled([writer]);
+      let xid;
+      try {
+        for (let i = 0; i < 30; i++) {
+          xid = await runWitness(
+            "postgres",
+            `SELECT backend_xid FROM pg_stat_activity
+            WHERE datname=current_database() AND usename='witness_publisher'
+              AND state='active' AND wait_event='PgSleep' AND query LIKE 'DO $crash$%'`,
+          );
+          if (xid) break;
+        }
+        if (!/^[1-9][0-9]*$/.test(xid)) throw Error();
+        restartWitness(published, true);
+      } finally {
+        await closed;
+      }
+      const [result] = await closed;
+      if (
+        result.status !== "rejected" ||
+        result.reason.killed ||
+        result.reason.signal ||
+        ![2, 137].includes(result.reason.code) ||
+        (await runWitness(
+          "postgres",
+          `SELECT pg_xact_status('${xid}'::xid8)`,
+        )) !== "aborted"
+      )
+        throw Error();
+      console.log(
+        "T6: queda durante escrita, transação abortada e geração preservada.",
+      );
+    }
     const locks = `FROM pg_locks WHERE locktype='relation'
       AND database=(SELECT oid FROM pg_database WHERE datname=current_database())
       AND relation='public.trusted'::regclass`;
@@ -709,6 +763,7 @@ async function restore([id, target, expected, prior, witnessId]) {
     try {
       admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
       restartWitness(published);
+      await crashDuringWrite();
       expectBlocked(oldArchive, oldSignature, "Backup local inválido.");
       rejectRepeatedProof();
       revokeReader();
