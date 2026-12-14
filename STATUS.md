@@ -262,3 +262,8 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 ## M5 • Retorno de versão no laboratório
 - [X] T6 com 0e4f2d0 → 483fa26 → 0e4f2d0 sobre banco restaurado. Escrita e leitura cruzadas de projeto, revisão, resumo, /ready, assets e bloqueio privado validados. Três alertas restaurados inalterados nas três etapas e zero conexões SMTP. scripts/check.sh passou com 598 testes.
 - [ ] Voltar a artefato original assinado em homologação, validar esquema sob mudança e assegurar expurgo de backups e WAL com Hermes. O ensaio recompila revisões. Sem implantação externa.
+
+## #135 • Ensaio de restauração depois de exclusões
+- [X] eabbbaf • 347 testes unitários e 253 de integração. O backup sintético anterior à exclusão foi recusado antes da inicialização. O backup novo não continha as marcas de teste dos alvos. A página irmã permaneceu ativa. A troca de pacotes eabbbaf → f7b226a → eabbbaf preservou essas garantias e os três alertas sem reenvio.
+- [ ] O ensaio depende da referência atual em uma origem íntegra. Validação externa, expurgo físico, WAL e perda da origem pendentes com Hermes em M5. #135 permanece aberta.
+- [ ] Próxima prioridade do motor #153. Separar configuração, seleção e confirmação na visita comum do laboratório. Preservar o fluxo explícito. Não inferir mitigação de um clique ou do retorno HTTP.
