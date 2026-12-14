@@ -83,3 +83,7 @@ O projeto inicia em monitoramento com as duas regras desabilitadas, sem pausa e 
 ## #153 • Pausa por página
 
 A pausa individual bloqueia ambas as ações somente no caminho correspondente do projeto. O estado persiste ao arquivar e restaurar. Retomar remove apenas o bloqueio individual, sem alterar as regras do projeto, os percentuais, a autorização, as evidências ou os alertas. A pausa não prorroga o vínculo de sessão.
+
+## #153 • CTAs individuais do laboratório
+
+Nesta etapa, o cadastro manual usa os links de checkout publicados pelo laboratório em / e /vendas. Os três caminhos de teste são /checkout, /checkout/basico e /checkout/premium. Destinos oficiais são caminhos na origem original. Um mesmo link numa mesma página identifica uma oferta. Links iguais em páginas diferentes são independentes. O cadastro não comprova alteração de checkout, execução ou conversão. Reconhecimento automático e outros tipos de CTA continuam no backlog.

@@ -119,6 +119,14 @@ export async function lab(db: Pool, fixed = false) {
         }
       });
     }
+    site.get(
+      "/checkout/basico",
+      async () => "Checkout de teste · Plano Básico",
+    );
+    site.get(
+      "/checkout/premium",
+      async () => "Checkout de teste · Plano Premium",
+    );
     site.get("/checkout", async () => "Checkout de teste");
     for (const path of ["/", "/vendas"])
       site.get(path, async (req, reply) => {
@@ -159,6 +167,7 @@ export async function lab(db: Pool, fixed = false) {
    <small>ANTICLONE / LABORATÓRIO LOCAL</small><h1>${i ? "Cópia controlada" : "Página original"}</h1>
    <p>Dados sintéticos. O envio de e-mail fica restrito à caixa local.</p>
    <section><small>TOTAIS DAS DUAS PÁGINAS</small><p id="stats">Consultando o banco…</p><a href="/checkout">Checkout de teste →</a></section>
+   <nav aria-label="Planos de teste"><a href="/checkout/basico">Plano Básico</a><a href="/checkout/premium">Plano Premium</a></nav>
    <p>Rota sintética · ${path}</p><nav><a href="/vendas">Página de vendas</a><a href="${urls[1 - i]}">Abrir ${i ? "original" : "cópia"}</a><a href="/?mode=legacy">Só Legacy</a><a href="/?mode=runtime">Só Runtime</a></nav>
    ${diagnosticPanel}
    <script>async function refresh(){try{const s=await (await fetch('/stats')).json();document.querySelector('#stats').textContent='Runtime '+s.runtime+' · Legacy '+s.legacy+' · Incidentes '+s.incidents+' · E-mails locais '+s.emails}catch{document.querySelector('#stats').textContent='Dados indisponíveis'}}refresh();setInterval(refresh,2000)</script>

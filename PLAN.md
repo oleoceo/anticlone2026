@@ -115,4 +115,5 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 
 - [X] #153 • Configuração privada e histórico das duas políticas do projeto.
 - [X] #153 • Pausa e retomada por página individual.
-- [ ] #153 • Cadastro por CTA e avaliação integrada no laboratório.
+- [X] #153 • Cadastro manual de CTAs locais com revisões individuais.
+- [ ] #153 • Reconhecimento automático, avaliação integrada e execução no laboratório.

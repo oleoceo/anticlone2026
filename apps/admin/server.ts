@@ -1,3 +1,4 @@
+import { listPageCtas, savePageCta, CtaConflictError } from "./page-ctas.js";
 import {
   readProjectPolicies,
   saveProjectPolicies,
@@ -254,6 +255,38 @@ export async function startAdmin(
           if (!page) return reply.code(404).send();
           return page;
         } catch (error) {
+          if (error instanceof TypeError) return reply.code(400).send();
+          throw error;
+        }
+      },
+    );
+    type CtaTarget = { Params: { id: string; pageId: string } };
+    const ctaRoute = "/projects/:id/pages/:pageId/ctas";
+    privateApi.get<CtaTarget>(ctaRoute, async (req, reply) => {
+      if (Object.keys(req.query as object).length)
+        return reply.code(400).send();
+      return (
+        (await listPageCtas(db, req.params.id, req.params.pageId)) ??
+        reply.code(404).send()
+      );
+    });
+    privateApi.post<CtaTarget>(
+      ctaRoute,
+      { bodyLimit: 2048 },
+      async (req, reply) => {
+        if (Object.keys(req.query as object).length)
+          return reply.code(400).send();
+        try {
+          return (
+            (await savePageCta(
+              db,
+              req.params.id,
+              req.params.pageId,
+              req.body,
+            )) ?? reply.code(404).send()
+          );
+        } catch (error) {
+          if (error instanceof CtaConflictError) return reply.code(409).send();
           if (error instanceof TypeError) return reply.code(400).send();
           throw error;
         }

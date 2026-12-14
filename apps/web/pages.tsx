@@ -1,3 +1,4 @@
+import { PageCtas } from "./page-ctas.js";
 import { useState, useEffect, useRef } from "react";
 import type { Page } from "../admin/pages.js";
 import type { ProjectDetails } from "../admin/details.js";
@@ -346,6 +347,14 @@ export function Pages({
                     {item.paused ? "Retomar proteção" : "Pausar proteção"}
                   </button>
                 )}
+              <PageCtas
+                path={endpoint + "/" + item.id + "/ctas"}
+                archived={project.archived || item.archived}
+                csrf={csrf}
+                request={request}
+                run={run}
+                busy={busy || !!draft || !!confirm || !!deleting}
+              />
               {item.archived && <p>Página arquivada</p>}
               {linked && item.archived && (
                 <p>
