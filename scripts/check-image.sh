@@ -292,8 +292,13 @@ CREATE SEQUENCE public.diagnostic_probe;
 CREATE ROLE probe_group NOLOGIN;
 GRANT probe_group TO diagnostic_reader;
 SQL
+# Revoke the group grant without touching the reader's column grants.
+echo 'GRANT SELECT ON public.recovery_generation TO probe_group' | sql
+diagnostic_refusal "$diagnostic_url"
+echo 'REVOKE SELECT ON public.recovery_generation FROM probe_group' | sql
+reader_checks diagnostic_reader | sql
 for permission in 'SELECT(payload) ON public.observations' 'SELECT(lease_token) ON public.jobs' \
-  'SELECT ON public.recovery_generation' 'SELECT ON SEQUENCE public.diagnostic_probe' \
+  'SELECT ON SEQUENCE public.diagnostic_probe' \
   'INSERT ON public.jobs' 'UPDATE ON public.jobs' 'DELETE ON public.jobs' \
   'TRUNCATE ON public.jobs' 'INSERT(status) ON public.jobs' 'UPDATE(status) ON public.jobs' 'CREATE ON SCHEMA public' \
   'USAGE ON SEQUENCE public.diagnostic_probe' 'UPDATE ON SEQUENCE public.diagnostic_probe'; do
