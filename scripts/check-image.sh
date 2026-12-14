@@ -274,16 +274,18 @@ if(result.error || result.status!==1 || result.signal || result.stdout.length ||
 JS
 }
 diagnostic_refusal "$diagnostic_url"
-# The least-privilege role must not read payload or worker lease secrets.
-for query in 'SELECT payload FROM public.observations LIMIT 0' \
-  'SELECT lease_token FROM public.jobs LIMIT 0'; do
-  if docker exec -e PGPASSWORD="$probe_password" "$pg" psql -Xq -h 127.0.0.1 -U diagnostic_reader -d postgres -c "$query" >/dev/null 2>&1; then
-    echo 'Papel de diagnóstico acessou coluna sensível sem autorização.' >&2; exit 1
-  fi
-done
-unset probe_password
 grant_jobs='GRANT SELECT(installation_id,source,event_id,status) ON public.jobs TO diagnostic_reader'
 echo "$grant_jobs" | sql
+# Execute as the diagnostic role and accept only PostgreSQL insufficient_privilege (42501).
+for query in 'SELECT payload FROM public.observations LIMIT 0' \
+  'SELECT lease_token FROM public.jobs LIMIT 0'; do
+  result=$(printf 'SET ROLE diagnostic_reader; %s;\n' "$query" | docker exec -i "$pg" psql -Xv VERBOSITY=verbose -U postgres -d postgres 2>&1 || true)
+  [[ $result == *'42501'* ]] || { echo 'A negação de coluna sensível não retornou SQLSTATE 42501.' >&2; exit 1; }
+done
+# Positive control: all explicitly approved columns remain readable.
+printf 'SET ROLE diagnostic_reader; SELECT installation_id,source,event_id,received_at FROM public.observations LIMIT 0; SELECT installation_id,source,event_id,status FROM public.jobs LIMIT 0;\n' | docker exec -i "$pg" psql -Xq -U postgres -d postgres
+unset probe_password
+echo "UPDATE public.recovery_generation SET generation='00000000-0000-0000-0000-000000000000' WHERE singleton" | sql
 echo "UPDATE public.recovery_generation SET generation='00000000-0000-0000-0000-000000000000' WHERE singleton" | sql
 diagnostic_refusal "$diagnostic_url"
 echo "UPDATE public.recovery_generation SET generation=gen_random_uuid() WHERE singleton" | sql
