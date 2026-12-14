@@ -170,4 +170,5 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] M5 • Recusar esquema incompleto ou banco indisponível antes de disponibilizar o painel.
 - [X] M5 • Limpar a chave anterior mesmo sem configuração do banco.
 - [X] M5 • Recusar geração ausente, referência inválida de restauração e falta de leitura da fila no T6.
-- [ ] M5 • Conferir a integridade do arquivo de backup antes de restaurar no laboratório.
+- [X] M5 • Verificar assinatura, geração e leitura do backup antes de restaurar no laboratório.
+- [ ] M5 • Comprovar rollback integral em falha durante pg_restore no banco descartável.
