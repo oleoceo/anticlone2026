@@ -1,4 +1,9 @@
 import {
+  readProjectPolicies,
+  saveProjectPolicies,
+  PolicyConflictError,
+} from "./project-policies.js";
+import {
   readProjectPercentages,
   saveProjectPercentages,
   PercentageConflictError,
@@ -572,6 +577,31 @@ export async function startAdmin(
         } catch (err) {
           if (err instanceof PercentageConflictError)
             return reply.code(409).send();
+          if (err instanceof TypeError) return reply.code(400).send();
+          throw err;
+        }
+      },
+    );
+    privateApi.get<{ Params: { id: string } }>(
+      "/projects/:id/policies",
+      async (req, reply) => {
+        if (Object.keys(req.query as object).length)
+          return reply.code(400).send();
+        const result = await readProjectPolicies(db, req.params.id);
+        return result ?? reply.code(404).send();
+      },
+    );
+    privateApi.post<{ Params: { id: string } }>(
+      "/projects/:id/policies",
+      { bodyLimit: 1024 },
+      async (req, reply) => {
+        if (Object.keys(req.query as object).length)
+          return reply.code(400).send();
+        try {
+          const result = await saveProjectPolicies(db, req.params.id, req.body);
+          return result ?? reply.code(404).send();
+        } catch (err) {
+          if (err instanceof PolicyConflictError) return reply.code(409).send();
           if (err instanceof TypeError) return reply.code(400).send();
           throw err;
         }

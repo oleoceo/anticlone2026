@@ -112,3 +112,6 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [ ] #153 • Integrar configuração versionada, leitura de vínculo ativo, avaliação e confirmação no laboratório.
 
 - [X] #153 • Consulta interna de sessão por ocorrência, instalação e rota. A integração com as políticas permanece pendente.
+
+- [X] #153 • Configuração privada e histórico das duas políticas do projeto.
+- [ ] #153 • Pausa por página individual, cadastro por CTA e avaliação integrada no laboratório.
