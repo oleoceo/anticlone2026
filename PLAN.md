@@ -195,3 +195,4 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] M5 • #208 Recusar liberação do destino quando a referência perde permissão de leitura.
 - [X] M5 • #209 Recuperar referência após reinício controlado do PG17 isolado.
 - [X] M5 • #210 Restaurar backup pós-exclusão após reinício da referência sem consultar a réplica de origem.
+- [X] M5 • #211 Recuperar referência após queda durante uma publicação no cluster T6.

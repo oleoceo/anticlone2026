@@ -527,3 +527,6 @@ Maestro no andar Reinicio209 ac/m5-reinicio209 altera scripts/check-backup.mjs. 
 
 ## M5 #210 • Restauração após exclusão e reinício
 Maestro no andar Exclusao210 ac/m5-exclusao210 altera scripts/check-backup.mjs e scripts/diagnostic-state.sql para comparar dados e sequências. Frontend revisa. Após exclusão, reiniciar a referência, recusar backup anterior e restaurar o novo com a réplica indisponível. Conferir geração, ausência da página e presença de projeto e instalação. Preservar quarentena. T6 e CI.
+
+## M5 #211 • Queda durante publicação
+Maestro em Queda211 ac/m5-queda211 altera scripts/check-backup.mjs. Ingestao75 revisa. Interromper exclusivamente a referência T6 descartável sem rede, após UPDATE com transação aberta. Confirmar aborto, geração preservada e continuação das restaurações. T6 e CI.
