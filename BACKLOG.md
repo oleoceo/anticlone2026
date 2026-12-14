@@ -512,3 +512,6 @@ Maestro em Papeis204 ac/m5-papeis204 integra scripts/check-backup.mjs. Ingestao7
 
 ## M5 #205 • Publicação concorrente
 Maestro em Corrida205 ac/m5-corrida205 altera scripts/check-backup.mjs. Ingestao75 revisa. Duas conexões publicam a geração válida sobre a mesma base. Exigir um único retorno, recusar nova tentativa obsoleta com valor diferente e conferir pelo leitor. T6 e CI com CarolCI.
+
+## M5 #206 • Confirmação perdida após exclusão sintética
+Maestro em Retomada206 ac/m5-retomada206 altera scripts/check-backup.mjs. Ingestao75 revisa. Descartar resposta da publicação após exclusão, repetir condicionalmente e confirmar por leitura separada. Recusar publicação anterior atrasada e comprovar quarentena do destino antigo. T6 e CI.
