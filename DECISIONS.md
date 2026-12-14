@@ -219,3 +219,6 @@ O T6 reexporta em memória a base sintética anterior às exclusões antes de co
 
 ## M5 #199 • Última conferência da geração
 Após verificar o conteúdo, consultar novamente a referência assinada. Qualquer erro durante a validação do destino criado bloqueia novas conexões. O T6 exige ausência de sessões de cliente. A exclusão ocorre na réplica descartável após o replay. A consulta final não é atômica com uma futura liberação operacional.
+
+## M5 #200 • Cliente sintético
+A prova cria uma única sessão descartável e condiciona seu encerramento ao PID, nome aleatório por execução, banco, tipo, usuário e estado de espera. O bloqueio do banco antecede o encerramento. Uma sessão alheia faz falhar a conferência final. O procedimento não autoriza encerrar clientes de outros ambientes.

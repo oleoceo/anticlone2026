@@ -223,6 +223,45 @@ function restore([id, target, expected, prior]) {
     const oldArchive = pg(["pg_dump", "-U", "postgres", "-Fc", oldDb]);
     const oldSignature = signBackup(privateKey, prior, oldArchive);
     parse(verifyBackup(publicKey, prior, oldArchive, oldSignature));
+    // Only this T6 client in the disposable destination can be terminated.
+    const labelProbe = "t6_" + randomBytes(16).toString("hex");
+    const probeFilter = `datname='restore_offline' AND application_name='${labelProbe}'
+      AND backend_type='client backend' AND usename='postgres' AND wait_event='PgSleep'`;
+    let probePid;
+    function openProbe() {
+      execFileSync(
+        "docker",
+        [
+          "exec",
+          "-d",
+          "-e",
+          "PGAPPNAME=" + labelProbe,
+          id,
+          "psql",
+          "-Xq",
+          "-U",
+          "postgres",
+          "-d",
+          offline,
+          "-c",
+          "SELECT pg_sleep(60)",
+        ],
+        { timeout: 10000, stdio: "pipe" },
+      );
+      for (let i = 0; i < 30; i++) {
+        const pid = admin(
+          `SELECT pid FROM pg_stat_activity WHERE ${probeFilter}`,
+        )
+          .toString()
+          .trim();
+        if (/^[1-9][0-9]*$/.test(pid)) {
+          probePid = pid;
+          return;
+        }
+        admin("SELECT pg_sleep(0.1)");
+      }
+      throw Error("Sessão sintética ausente");
+    }
     function restoreOffline(candidate, proof, beforeRelease) {
       const bytes = verifyBackup(publicKey, reference(), candidate, proof);
       admin("CREATE DATABASE restore_offline TEMPLATE template0");
@@ -244,6 +283,16 @@ function restore([id, target, expected, prior]) {
         reference();
       } catch (error) {
         admin("ALTER DATABASE restore_offline ALLOW_CONNECTIONS false");
+        if (probePid) {
+          const stopped = admin(
+            `SELECT pg_terminate_backend(pid,5000) FROM pg_stat_activity WHERE pid=${probePid} AND ${probeFilter}`,
+          );
+          if (stopped.toString().trim() !== "t")
+            throw Error("Sessão sintética não encerrada");
+          console.log(
+            "T6: sessão sintética ativa encerrada após bloqueio do destino.",
+          );
+        }
         throw error;
       }
     }
@@ -287,6 +336,7 @@ function restore([id, target, expected, prior]) {
       let blocked = false;
       try {
         restoreOffline(archive, signature, () => {
+          openProbe();
           const next = sql(
             "deletion_replica",
             `

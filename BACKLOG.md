@@ -494,3 +494,6 @@ Maestro em Backup198 ac/m5-backup198 ajusta scripts/check.sh e scripts/check-bac
 
 ## M5 #199 • Mudança de geração durante a recuperação
 Maestro em Geracao199 ac/m5-geracao199 integra scripts/check-backup.mjs. Após replay e antes de liberar, excluir página sintética em réplica descartável, publicar a geração nova e exigir recusa e bloqueio de conexões ao destino. Ingestao75 revisa em leitura. Frontend verifica as garantias e limites. T6 e CI.
+
+## M5 #200 • Sessão sintética preexistente
+Maestro em Sessao200 ac/m5-sessao200 modifica scripts/check-backup.mjs. Confirmar sessão de teste ativa no destino antes da exclusão. Bloquear conexões novas e encerrar apenas a sessão criada pelo ensaio. Exigir confirmação do encerramento e ausência de sessões. Revisão Ingestao75, T6 PG17 e CI.
