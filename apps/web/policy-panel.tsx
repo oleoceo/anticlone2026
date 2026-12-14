@@ -1,3 +1,4 @@
+import { trialArrivalLimitMs } from "../../packages/policies/trial-limit.js";
 import { useEffect, useRef, useState } from "react";
 import type { Outcome } from "../admin/policy-diagnostic.js";
 import { ctaPaths } from "../../packages/policies/checkout.js";
@@ -136,7 +137,7 @@ export function PolicyPanel({ projectId, csrf, busy, request, run }: Props) {
           <h3>Cenário privado</h3>
           <p>
             {result.preview.page
-              ? "A cópia de teste redirecionará a aba para a página original selecionada. A página tem prioridade sobre o CTA."
+              ? `A página tem prioridade se a cópia receber o pedido em menos de ${trialArrivalLimitMs} ms após a emissão do passe. Depois desse limite, somente um CTA selecionado poderá abrir o checkout.`
               : "A cópia mostrará a oferta de teste. Clique no CTA dentro do prazo para abrir o checkout selecionado."}
           </p>
           <p>

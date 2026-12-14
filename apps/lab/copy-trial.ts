@@ -1,3 +1,4 @@
+import { trialArrivalLimitMs } from "../../packages/policies/trial-limit.js";
 import { randomBytes } from "node:crypto";
 import type { FastifyRequest, FastifyReply } from "fastify";
 import { ctaPaths, localPreview } from "../../packages/policies/checkout.js";
@@ -10,11 +11,11 @@ type Trial = {
   conversion: string | null;
   active: () => boolean;
 };
-export function copyTrials(urls: string[]) {
-  const pending = new Map<string, Trial>();
+export function copyTrials(urls: string[], clock = () => performance.now()) {
+  const pending = new Map<string, Trial & { issuedAt: number }>();
   function issue(trial: Trial) {
     const token = randomBytes(24).toString("hex");
-    pending.set(token, trial);
+    pending.set(token, { ...trial, issuedAt: clock() });
     setTimeout(() => pending.delete(token), 30000).unref();
     return token;
   }
@@ -68,15 +69,36 @@ export function copyTrials(urls: string[]) {
         .code(410)
         .type("text/plain; charset=utf-8")
         .send("Teste expirado. Avalie novamente no painel.");
-    if (trial.page) return reply.redirect(trial.page, 303);
+    let notice = "";
+    if (trial.page) {
+      const elapsed = clock() - trial.issuedAt;
+      if (Number.isFinite(elapsed) && elapsed >= 0) {
+        reply.header(
+          "Server-Timing",
+          "trial-arrival;dur=" + (Math.floor(elapsed * 1000) / 1000).toFixed(3),
+        );
+        if (elapsed < trialArrivalLimitMs)
+          return reply.redirect(trial.page, 303);
+        notice =
+          "Prazo de página vencido. Chegada em " + Math.ceil(elapsed) + " ms.";
+      } else notice = "Tempo de chegada indisponível.";
+      if (!trial.conversion)
+        return reply
+          .type("text/html; charset=utf-8")
+          .send(
+            `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ensaio local</title><main><h1>Cópia controlada</h1><p>${notice} A página não foi redirecionada.</p><p>Volte ao painel para repetir o ensaio.</p></main></html>`,
+          );
+    }
     if (!trial.conversion) return reply.code(410).send();
     if (path === trial.source) return reply.redirect(trial.conversion, 303);
     const link =
-      trial.source + "?trial=" + issue({ ...trial, path: trial.source });
+      trial.source +
+      "?trial=" +
+      issue({ ...trial, page: null, path: trial.source });
     return reply
       .type("text/html; charset=utf-8")
       .send(
-        `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cópia controlada</title><main><h1>Cópia controlada</h1><p>Ensaio local em ${path} · Oferta ${trial.source}</p><p>O clique abre o destino de teste no original. Nenhuma compra será realizada.</p><a rel="noreferrer" href="${link}">Abrir checkout de teste</a></main></html>`,
+        `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cópia controlada</title><main><h1>Cópia controlada</h1>${notice ? "<p>" + notice + " A página não foi redirecionada.</p>" : ""}<p>Ensaio local em ${path} · Oferta ${trial.source}</p><p>O clique abre o destino de teste no original. Nenhuma compra será realizada.</p><a rel="noreferrer" href="${link}">Abrir checkout de teste</a></main></html>`,
       );
   }
   return { start, serve };

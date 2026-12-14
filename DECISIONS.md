@@ -122,3 +122,7 @@ Uma escrita bem-sucedida nas rotas privadas de projetos invalida todos os ensaio
 ## #153 • Escopo do ensaio na cópia
 
 A execução de teste exige ação do operador no painel e não altera visitas comuns à cópia. A cópia usa os destinos locais da avaliação, sem aceitar URLs de entrada. O código de sessão, os sinais e os cookies privados não seguem para a cópia. Os identificadores temporários autorizam somente o passo emitido e continuam sujeitos à sessão administrativa vigente e ao prazo original de 30 segundos. Encerrar a sessão, reavaliar ou salvar o projeto invalida o passo seguinte. O prazo da política de página permanece um cenário informado, sem medição automática.
+
+## #153 • Limite do ensaio de página
+
+O briefing não define um limite numérico. Adotamos provisoriamente 1000 ms exclusivos no laboratório, separados dos 30 segundos de validade do cenário privado. A simulação de prazo vencido continua disponível. Mesmo se o operador selecionar dentro do prazo, uma chegada tardia ou uma leitura inválida do relógio cancela a ação de página. Um CTA já selecionado continua disponível. Essa medição não demonstra o instante da primeira pintura no navegador.

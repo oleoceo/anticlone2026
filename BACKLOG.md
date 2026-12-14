@@ -345,3 +345,8 @@ GET e POST privados em /projects/:id/policies. Regras independentes de página e
 
 - Maestro em Copia153 ac/m4c-copia153 integra apps/lab/index.ts e apps/lab/copy-trial.ts com passagem privada em apps/admin, painel em apps/web/policy-panel.tsx, teste de isolamento em tests/copy-trial.test.ts e Chromium em tests/policy-panel.test.ts. Somente na cópia local, iniciar teste visível, usar sessão existente, ocorrência, políticas e destinos fixos. Verificar 303, CTA, pausa, origem e ausência de transmissão externa.
 - Painel75 em ac/m4-painel75 revisa o diff em leitura.
+
+## #153 • Prazo de chegada à cópia local
+
+- Maestro em Prazo153 ac/m4c-prazo153 integra medição monotônica em apps/lab/copy-trial.ts e explicação em apps/web/policy-panel.tsx. Validar limite, repetição, CTA independente e ausência de navegação tardia em tests/copy-trial.test.ts.
+- Painel75 em ac/m4-painel75 revisa em leitura os limites e o comportamento do CTA.

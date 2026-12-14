@@ -124,4 +124,5 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] #153 • Diagnóstico do modo combinado e seleção por cenário. 343 testes unitários e 239 de integração passaram.
 - [X] #153 • Cenário privado com HTTP 303 e oferta de teste. 343 testes unitários e 239 de integração passaram.
 - [X] #153 • Ensaio iniciado pelo painel na cópia local com página, CTA e prioridade da página. 343 testes unitários e 240 de integração passaram.
-- [  ] #153 • Execução automática em visitas comuns autorizadas e medição do prazo real.
+- [X] #153 • Limite de chegada da página no ensaio local. 343 testes unitários e 241 de integração passaram.
+- [  ] #153 • Execução em visitas comuns autorizadas e verificação do tempo de renderização.
