@@ -222,7 +222,7 @@ async function restore([id, target, expected, prior, witnessId]) {
     const readWitness = () =>
       sql(
         witness,
-        "SELECT generation FROM public.trusted WHERE singleton",
+        "\\set VERBOSITY sqlstate\nSELECT generation FROM public.trusted WHERE singleton",
         witnessId,
         "witness_reader",
       )
@@ -421,6 +421,48 @@ async function restore([id, target, expected, prior, witnessId]) {
       assertBlocked();
       admin("ALTER DATABASE restore_offline RENAME TO replay_quarantine");
     }
+    function revokeReader() {
+      let revoked = false;
+      let denied = false;
+      try {
+        restoreOffline(archive, signature, () => {
+          openProbe();
+          witnessSql(
+            "REVOKE SELECT(generation) ON public.trusted FROM witness_reader",
+          );
+          revoked = true;
+          if (
+            witnessSql(
+              "SELECT has_column_privilege('witness_reader','public.trusted','generation','SELECT')",
+            )
+              .toString()
+              .trim() !== "f"
+          )
+            throw Error();
+        });
+      } catch (error) {
+        if (
+          !revoked ||
+          error.status !== 3 ||
+          error.signal ||
+          error.code ||
+          !/:\s+42501\s*$/.test(error.stderr?.toString() ?? "")
+        )
+          throw error;
+        denied = true;
+      } finally {
+        if (revoked)
+          witnessSql(
+            "GRANT SELECT(generation) ON public.trusted TO witness_reader",
+          );
+      }
+      if (!denied || probePid || readWitness() !== expected) throw Error();
+      assertBlocked();
+      admin("ALTER DATABASE restore_offline RENAME TO reader_quarantine");
+      console.log(
+        "T6: acesso do leitor revogado, restauração bloqueada e sessão encerrada.",
+      );
+    }
     function loseWitness() {
       let interrupted = false;
       let rejected = false;
@@ -560,6 +602,7 @@ async function restore([id, target, expected, prior, witnessId]) {
       admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
       expectBlocked(oldArchive, oldSignature, "Backup local inválido.");
       rejectRepeatedProof();
+      revokeReader();
       loseWitness();
       const refusedOid = admin(
         "SELECT oid FROM pg_database WHERE datname='restore_offline' AND NOT datallowconn",
@@ -583,6 +626,7 @@ async function restore([id, target, expected, prior, witnessId]) {
       );
       assertConnectionRefused("restore_quarantine");
       assertConnectionRefused("replay_quarantine");
+      assertConnectionRefused("reader_quarantine");
       console.log(
         "T6: prova da mesma geração recusada sob novo desafio e isolamento preservado.",
       );
