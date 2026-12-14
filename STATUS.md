@@ -385,3 +385,6 @@ Reproduzida aceitação indevida de observation_insert com função de recupera�
 
 ### FuncoesM5 sobre c6ad8ef
 Painel75 aprovou ContratoM5. Reproduzida falha na comparação estrutural T6 ao trocar somente a auxiliar pública. Corrigida em restore-structure.sql. No PG17 descartável passaram a matriz estrutural, as mudanças de função direta, auxiliar e sobrecarga, a recriação idêntica e a comparação após pg_dump e restauração de 001–029. Bash e diff limpos. Pendente revisão e integral. O ensaio não altera as condições de liberação em check-backup.mjs.
+
+### OfflineM5 sobre 6f2768a
+ContratoM5 c6ad8ef passou 657/657 e T6 completo. FuncoesM5 6f2768a aprovado na revisão estrutural por Ingestao75. OfflineM5 adiciona comparação nas restaurações sintéticas e teste de divergência antes da liberação. Ingestao75 aprovou a revisão estática. Acrescentada também a reconferência da quarentena logo após a nova tentativa. Build, ESLint, Prettier e diff passaram. Ensaio parcial interrompido por SIGTERM (143), sem conclusão. Integral pendente após FuncoesM5.

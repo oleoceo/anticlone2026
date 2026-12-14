@@ -116,6 +116,20 @@ async function restore([id, target, expected, prior, witnessId]) {
       Buffer.from(input),
       container,
     );
+  const structureSql = readFileSync(
+    new URL("./restore-structure.sql", import.meta.url),
+  );
+  const structure = (db) => {
+    const hash = sql(db, structureSql).toString().trim();
+    if (!/^[a-f0-9]{64}$/.test(hash)) throw Error();
+    return hash;
+  };
+  // In-memory reference from the quiescent synthetic source before isolation.
+  const expectedStructure = structure("postgres");
+  class StructureMismatch extends Error {}
+  function checkStructure(db) {
+    if (structure(db) !== expectedStructure) throw new StructureMismatch();
+  }
   function replay(
     db,
     reference = generation,
@@ -387,6 +401,7 @@ async function restore([id, target, expected, prior, witnessId]) {
       try {
         admin("REVOKE CONNECT ON DATABASE restore_offline FROM PUBLIC");
         replay(offline, reference, bytes);
+        checkStructure(offline);
         if (
           sql(
             offline,
@@ -399,6 +414,7 @@ async function restore([id, target, expected, prior, witnessId]) {
         sql(offline, inspect);
         if (sql(offline, state).toString().trim() !== digest) throw Error();
         const previous = beforeRelease?.();
+        checkStructure(offline);
         reference(previous);
       } catch (error) {
         admin("ALTER DATABASE restore_offline ALLOW_CONNECTIONS false");
@@ -452,6 +468,26 @@ async function restore([id, target, expected, prior, witnessId]) {
         refused = true;
       }
       if (!refused) throw Error();
+    }
+    function rejectStructureDrift() {
+      let changed = false;
+      let rejected = false;
+      try {
+        restoreOffline(archive, signature, () => {
+          sql(
+            offline,
+            "CREATE FUNCTION public.t6_unexpected() RETURNS integer LANGUAGE sql AS 'SELECT 1'",
+          );
+          changed = true;
+        });
+      } catch (error) {
+        if (!changed || !(error instanceof StructureMismatch)) throw error;
+        rejected = true;
+      }
+      if (!rejected) throw Error();
+      assertBlocked();
+      admin("ALTER DATABASE restore_offline RENAME TO structure_quarantine");
+      console.log("T6: divergência estrutural na liberação isolou o destino.");
     }
     function rejectRepeatedProof() {
       let supplied = false;
@@ -557,6 +593,7 @@ async function restore([id, target, expected, prior, witnessId]) {
       );
     }
     function recoverDeletion(next) {
+      checkStructure("deletion_replica");
       const snapshot = sql("deletion_replica", state).toString().trim();
       if (!/^[a-f0-9]{64}$/.test(snapshot)) throw Error();
       const fresh = pg([
@@ -589,6 +626,7 @@ async function restore([id, target, expected, prior, witnessId]) {
       try {
         admin("REVOKE CONNECT ON DATABASE restore_after_delete FROM PUBLIC");
         replay(db, current, bytes, next);
+        checkStructure(db);
         const retained = sql(
           db,
           `SELECT generation FROM public.recovery_generation
@@ -606,6 +644,7 @@ async function restore([id, target, expected, prior, witnessId]) {
         )
           throw Error();
         for (const isolated of [
+          "structure_quarantine",
           "replay_quarantine",
           "reader_quarantine",
           "restore_quarantine",
@@ -773,6 +812,7 @@ async function restore([id, target, expected, prior, witnessId]) {
       restartWitness(published);
       await crashDuringWrite(published);
       expectBlocked(oldArchive, oldSignature, "Backup local inválido.");
+      rejectStructureDrift();
       rejectRepeatedProof();
       revokeReader();
       loseWitness();
@@ -796,6 +836,7 @@ async function restore([id, target, expected, prior, witnessId]) {
       console.log(
         "T6: nova restauração validada com o destino recusado ainda isolado.",
       );
+      assertConnectionRefused("structure_quarantine");
       assertConnectionRefused("restore_quarantine");
       assertConnectionRefused("replay_quarantine");
       assertConnectionRefused("reader_quarantine");
@@ -956,6 +997,7 @@ async function restore([id, target, expected, prior, witnessId]) {
     );
   } else create(target);
   replay(target);
+  checkStructure(target);
   if (target === "restore_check") {
     const result = sql(
       target,
