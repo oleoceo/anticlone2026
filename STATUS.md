@@ -250,3 +250,6 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] Monitoramento sem políticas e contagem correta de evidências sem vínculo. 343 testes unitários, 247 de integração, restauração sintética e readiness no banco separado passaram localmente.
 - [X] Atalhos em 520 × 296 e 360 × 740 conferidos no preview da PR #175.
 - [ ] Validação de métricas e execução em visitas comuns com políticas ativas. M5 ainda depende de empacotamento, privacidade, segurança, restauração com exclusões e rollback. Nenhum acesso à VPS.
+
+- [X] #153 • Dashboard deduplica sessões vinculadas e reconhece vencimento antes da limpeza. 347 testes unitários e 249 de integração passaram, incluindo PG17, Chromium 360 px e restauração com readiness.
+- [ ] Atribuição autorizada e confirmação de execução por sessão. Elegibilidade e taxa de mitigação seguem indisponíveis sem medição.

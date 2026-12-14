@@ -1,5 +1,5 @@
 import {
-  sessionMetrics,
+  linkedSessionMetrics,
   type SessionMetrics,
 } from "../../packages/analytics/session-metrics.js";
 import { parseOverviewPeriod } from "./overview-period.js";
@@ -50,7 +50,10 @@ export async function overview(
   )
     return null;
 
-  type Row = Omit<Overview, "sessionMetrics"> & { unlinked: number };
+  type Row = Omit<Overview, "sessionMetrics"> & {
+    unlinked: number;
+    linked: number;
+  };
   const result = await db.query<Row>(
     `WITH selected AS (
        SELECT id, name FROM public.projects
@@ -66,6 +69,21 @@ export async function overview(
        SELECT i.id, i.project_id, p.name, i.hostname, i.opened_at, i.closed_at
        FROM public.incidents i JOIN selected p ON p.id=i.project_id
        WHERE $5::text IS NULL OR lower(rtrim(i.hostname, '.') COLLATE "C")=$5
+     ), evidence AS (
+       SELECT e.project_id, o.installation_id, o.payload->>'origin' AS origin, o.session_hash,
+              o.session_hash IS NOT NULL AND EXISTS (
+                SELECT 1 FROM public.active_session_links s
+                WHERE s.project_id=e.project_id AND s.installation_id=o.installation_id
+                  AND s.origin=o.payload->>'origin' AND s.session_hash=o.session_hash
+                  AND s.expires_at > statement_timestamp()
+              ) AS linked
+       FROM scoped i
+       JOIN public.incident_evidence e ON (e.project_id,e.incident_id)=(i.project_id,i.id)
+       JOIN public.observations o ON (o.installation_id,o.source,o.event_id)=(e.installation_id,e.source,e.event_id)
+       WHERE CASE WHEN $2::int IS NOT NULL THEN
+         o.received_at BETWEEN now() - $2::int * interval '24 hours' AND now()
+       ELSE o.received_at >= ($3::date::timestamp AT TIME ZONE 'UTC')
+         AND o.received_at < (($4::date + 1)::timestamp AT TIME ZONE 'UTC') END
      ), openings AS (
        SELECT i.* FROM scoped i WHERE CASE WHEN $2::int IS NOT NULL THEN
        i.opened_at BETWEEN now() - $2::int * interval '24 hours' AND now()
@@ -92,14 +110,9 @@ export async function overview(
               ORDER BY bucket
             ) AS trend,
             (SELECT count(*)::float8 FROM scoped WHERE closed_at IS NULL AND opened_at <= now()) AS active,
-            (SELECT count(*)::float8
-             FROM scoped i
-             JOIN public.incident_evidence e ON (e.project_id,e.incident_id)=(i.project_id,i.id)
-             JOIN public.observations o ON (o.installation_id,o.source,o.event_id)=(e.installation_id,e.source,e.event_id)
-             WHERE o.session_hash IS NULL AND CASE WHEN $2::int IS NOT NULL THEN
-               o.received_at BETWEEN now() - $2::int * interval '24 hours' AND now()
-             ELSE o.received_at >= ($3::date::timestamp AT TIME ZONE 'UTC')
-               AND o.received_at < (($4::date + 1)::timestamp AT TIME ZONE 'UTC') END) AS unlinked,
+            (SELECT count(*)::float8 FROM evidence WHERE NOT linked) AS unlinked,
+            (SELECT count(DISTINCT (project_id, installation_id, origin, session_hash))::float8
+             FROM evidence WHERE linked) AS linked,
             (SELECT count(*)::float8 FROM openings) AS opened,
             (SELECT json_build_object(
                'complete', count(*) FILTER (WHERE num_nonnulls(runtime_at, legacy_at) = 2),
@@ -124,7 +137,9 @@ export async function overview(
       : [projectId, null, period.from, period.to, domain ?? null],
   );
   if (!result.rows.length) return null;
-  const { unlinked, ...overview } = result.rows[0];
-  // O protocolo v1 não fornece identificador autorizado de sessão.
-  return { ...overview, sessionMetrics: sessionMetrics(unlinked, null) };
+  const { unlinked, linked, ...overview } = result.rows[0];
+  return {
+    ...overview,
+    sessionMetrics: linkedSessionMetrics(unlinked, linked),
+  };
 }

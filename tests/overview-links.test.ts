@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { overview } from "../apps/admin/overview.js";
 import { parseObservation } from "../packages/contracts/index.js";
 
-test("T5 • resumo conta somente evidências retidas sem hash, sem inferir sessões ou mitigação", async () => {
+test("T5 • resumo conta evidências retidas sem vínculo ativo, sem inferir sessões ou mitigação", async () => {
   if (!process.env.DATABASE_URL) throw Error("use scripts/check.sh");
   const db = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
   try {
@@ -33,6 +33,12 @@ test("T5 • resumo conta somente evidências retidas sem hash, sem inferir sess
         receivedAt: string,
         hash: string | null,
       ) => {
+        if (hash)
+          await db.query(
+            `INSERT INTO active_session_links(project_id,installation_id,origin,lookup_hash,session_hash,expires_at)
+           VALUES ($1,$2,$3,$4,$4,now()+interval '1 hour') ON CONFLICT DO NOTHING`,
+            [projectId, installationId, "https://" + hostname, hash],
+          );
         const eventId = randomUUID();
         const payload = parseObservation({
           schemaVersion: 1,
@@ -89,9 +95,9 @@ test("T5 • resumo conta somente evidências retidas sem hash, sem inferir sess
     ) {
       const result = await overview(db, id, period, host);
       expect(result?.sessionMetrics).toStrictEqual({
-        coverage: "unavailable",
+        coverage: count ? "partial" : "complete",
         unlinkedEvidence: count,
-        sessions: null,
+        sessions: 1,
         eligible: null,
         mitigated: null,
         mitigationRate: null,

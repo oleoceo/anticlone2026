@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sessionMetrics } from "./session-metrics.js";
+import { linkedSessionMetrics, sessionMetrics } from "./session-metrics.js";
 
 const zero = { sessions: 0, eligible: 0, mitigated: 0 };
 const measured = { sessions: 7, eligible: 3, mitigated: 1 };
@@ -72,3 +72,22 @@ describe("T5 • cobertura das métricas de sessões", () => {
     expect(() => sessionMetrics(1, counts)).toThrow(TypeError);
   });
 });
+
+it.each([
+  [0, 0, "unavailable"],
+  [3, 0, "unavailable"],
+  [0, 2, "complete"],
+  [1, 2, "partial"],
+] as const)(
+  "vínculos ativos com %i evidências sem vínculo e %i sessões não comprovam ações",
+  (unlinkedEvidence, sessions, coverage) => {
+    expect(linkedSessionMetrics(unlinkedEvidence, sessions)).toStrictEqual({
+      unlinkedEvidence,
+      coverage,
+      sessions: sessions || null,
+      eligible: null,
+      mitigated: null,
+      mitigationRate: null,
+    });
+  },
+);

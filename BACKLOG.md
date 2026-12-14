@@ -386,3 +386,10 @@ Impacto alto. Base 547cf55. Maestro em Prontidao153 ac/m4c-prontidao153 confere 
 Frontend em ac/m4-painel-ux acrescenta tests/ordinary-monitor.test.ts. Validar Chromium na cópia local em monitoramento sem políticas, sem botões, cliques comuns e deduplicação após recarga. Maestro executa PG17.
 Ingestao75 ac/m4-ingestao75 cobre mistura de evidências com e sem session_hash em tests/overview-links.test.ts. Maestro corrige apps/admin/overview.ts, preserva taxa indisponível sem prova.
 Ingestao75 revisa em leitura o ensaio de restauração e readiness em scripts/check.sh.
+
+## #153 • Sessões vinculadas no Dashboard
+Impacto alto. Maestro em Sessoes153 ac/m4b-sessoes153 implementa overview.ts, session-metrics.ts e overview-links.test.ts. Base main 483fa26. BACKLOG Sessoes153. Somente vínculos ativos com projeto, instalação, origem e hash iguais. Sem vínculo ativo conta como evidência sem vínculo. Cobertura unavailable se zero sessões, partial se mista, complete se só vinculadas. eligible, mitigated, mitigationRate sempre null. Sem alterar coleta, serviços ou commits. Preserve demais entregas. Informe ao Maestro.
+Frontend Crie apenas tests/active-metrics-flow.test.ts Chromium 360 px no seu andar ac/m4-painel-ux, lab com visita real e duas fontes, Dashboard Sessões vinculadas 1, taxa indisponível.
+Ingestao75 Crie apenas tests/active-metrics.test.ts PG17 no seu andar ac/m4-ingestao75 para overview. Deduplicação, expiração antes da limpeza, isolamento, origem e limites.
+Painel75 Atualize apenas apps/web/session-metrics.tsx no seu andar ac/m4-painel75 baseado em main. Mensagem clara sobre vínculos temporários de 24h e ausência de medição de ações quando sessions numérico mas eligible e mitigated null. Manter Sessões vinculadas e Taxa de mitigação indisponível, inclusive partial sem medição de ações.
+Revisão cruzada de overview.ts por Ingestao75 e da mensagem de cobertura pelo Frontend.
