@@ -126,3 +126,5 @@ try {
   await db.end();
 }
 JS
+
+DATABASE_URL="${DATABASE_URL%/*}/restore_check" bash scripts/check-package.sh

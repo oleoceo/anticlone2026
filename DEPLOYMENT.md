@@ -18,3 +18,20 @@ O alvo é um par de sites de teste próprios, isolados, com autorização explí
 - [ ] Definir dois hosts HTTPS isolados, banco e volume exclusivos, segredos de homologação e caixa de teste. Expor somente os recursos públicos previstos. Administração privada com túnel e MFA.
 - [ ] Confirmar acesso limitado à aplicação. Executar instalação limpa, readiness, visita sintética em cada host, rastreio de incidente e alerta na caixa de teste, restauração e retorno de versão com Hermes. Registrar resultados e limitações.
 - [ ] Registrar aceite do proprietário separadamente da autorização de produção.
+
+## Pacote local para teste de recuperação
+
+Em Linux com Git, Node 24, npm, GNU tar, gzip e coreutils, executar na raiz do repositório com acesso ao registro de dependências. A saída inclui somente o perfil de laboratório. O empacotador usa o commit HEAD e ignora alterações ainda sem commit.
+
+```bash
+set -euo pipefail
+umask 077
+mkdir -p .local
+file=".local/anticlone-lab-$(git rev-parse HEAD).tar.gz"
+bash scripts/package.sh > "$file"
+sha256sum "$file"
+```
+
+A compilação usa uma árvore temporária, dependências fixadas pelo lockfile e metadados normalizados no arquivo tar. BUILD identifica revisão, perfil e versões de Node e npm. SHA256SUMS verifica a integridade dos arquivos internos. Comparar o digest do pacote com uma referência confiável antes de extrair. O manifesto interno por si só não autentica a procedência.
+
+O check.sh cria um pacote temporário a partir de HEAD, extrai em diretório separado e instala apenas dependências de execução. O ensaio confere a API, os arquivos administrativos e a recusa da consulta privada sem sessão no banco sintético restaurado. Não inicia entregas de e-mail. O pacote requer instalação de dependências, inclui a aplicação de laboratório e não está liberado para a VPS. Ainda faltam a imagem de homologação, assinatura, segregação dos serviços e o ensaio de rollback entre versões.
