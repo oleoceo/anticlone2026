@@ -27,3 +27,6 @@ scripts/check.sh também compara dois pacotes produzidos independentemente a par
 ## T6 • Exclusão definitiva no laboratório
 
 A suíte PG17 cria um projeto arquivado e uma página arquivada de outro projeto, com registros dependentes sintéticos. A aplicação exclui esses alvos pelo contrato real, usando UUID e revisão das fixtures. O teste rejeita a geração anterior e exige correspondência do snapshot posterior antes de ligar serviços. Procura os prefixos UUID de teste em todas as tabelas públicas e verifica a irmã e sua instalação. A verificação roda na origem, no banco restaurado e após o retorno de versão. O banco antigo de controle nunca recebe aplicações ou workers e é descartado com o contêiner.
+
+## #153 • Visita comum com regras habilitadas
+Em tests/ordinary-active.test.ts, o Chromium visita a cópia sem injetar sessão. As duas fontes devem compartilhar uma sessão. O motor seleciona as duas ações com o cenário sintético sem sinais, sem confirmar execução. No primeiro teste explícito de CTA, o Playwright recebe o 303 real do servidor sem seguir o destino e interrompe a resposta antes da entrega ao navegador. A segunda tentativa exige URL e conteúdo do checkout esperado. O Dashboard permanece sem taxa e a caixa local mantém só um alerta.
