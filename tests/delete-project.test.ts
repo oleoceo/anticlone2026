@@ -43,6 +43,14 @@ async function seed(db: Pool) {
      VALUES ($1,'Homônimo T4','http://127.0.0.1:5100',$2,true)`,
     [id, revision],
   );
+  await db.query(
+    `WITH configured AS (
+       UPDATE projects SET policies_saved=true WHERE id=$1 RETURNING id,policy_revision
+     )
+     INSERT INTO policy_history(project_id,revision,page_enabled,page_paused,page_destination,conversion_enabled,conversion_paused)
+     SELECT id,policy_revision,true,false,'/vendas',false,false FROM configured`,
+    [id],
+  );
   await db.query("INSERT INTO installations(id,project_id) VALUES ($1,$2)", [
     installation,
     id,
@@ -114,6 +122,7 @@ async function snapshot(db: Pool, p: Awaited<ReturnType<typeof seed>>) {
       "incident_evidence",
       "distribution_history",
       "endpoint_history",
+      "policy_history",
     ].map((table) => [table, "project_id", [p.id]] as const),
     ["observations", "installation_id", [p.installation]],
     ["jobs", "installation_id", [p.installation]],

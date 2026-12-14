@@ -75,3 +75,7 @@ O proprietário escolheu compartilhamento entre páginas e prazo de 24 horas. Ad
 ## #153 • Avaliação das políticas locais
 
 0% desativa a ação para a categoria e exclui a sessão dos elegíveis dessa ação. A expiração é inclusiva no instante do vencimento. O prazo da página não afeta o CTA. Nesta primeira etapa os únicos destinos aceitos são / e /vendas da origem original da instância. O cadastro de outros destinos, as revisões e a aplicação no navegador seguem no escopo da #153.
+
+## #153 • Configuração por projeto
+
+O projeto inicia em monitoramento com as duas regras desabilitadas, sem pausa e sem destino. Na configuração local, cada destino é um caminho da origem original e precisa estar definido ao habilitar. A pausa de uma regra é independente da pausa de alertas. Alterar os percentuais preserva a revisão das regras. O histórico nesta etapa cobre apenas as regras de página e de conversão do projeto. A pausa por página individual e o cadastro de CTAs individuais continuam pendentes.

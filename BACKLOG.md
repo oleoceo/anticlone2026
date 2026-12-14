@@ -286,3 +286,10 @@ Contrato #118 • GET privado /projects/:id/installations/:installation/kit sem 
 - Frontend revisa somente leitura. T5 cobre original, escopo, autorização, pausas, prazo, destino, sessão e percentuais independentes. A execução no navegador e a persistência das políticas seguem pendentes.
 
 - Continuação #153 no andar Politicas153, branch ac/m4c-vinculo153. Maestro integra apps/lab/incident-session.ts e compartilha o cálculo do hash de apps/public/session-links.ts. Frontend revisa a leitura. T5 em tests/incident-session.test.ts com ingestão HTTP, worker e PostgreSQL.
+
+## #153 • Configuração das políticas por projeto
+
+GET e POST privados em /projects/:id/policies. Regras independentes de página e CTA com habilitação, pausa e caminho original. Gravação com revisão e histórico das 25 mudanças mais recentes.
+
+- Maestro em ac/m4c-config153 integra db/024.sql, API, scripts, painel e T5.
+- Frontend em ac/m4-painel-ux escreve tests/project-policies-flow.test.ts para login, gravação, histórico e largura. Ingestao75 em ac/m4-ingestao75 escreve tests/project-policies.test.ts para concorrência e isolamento. Painel75 em ac/m4-painel75 escreve apps/web/project-policies.tsx com conflito, histórico e leitura em arquivo.
