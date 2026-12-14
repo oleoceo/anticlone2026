@@ -433,3 +433,7 @@ Maestro em Chegada153 ac/m4c-chegada153 integra o caso ao T5 do PR #181 após ap
 ## M5 • Inicialização com banco indisponível ou incompleto
 - Maestro em Inicio184 ac/m5-inicio184 integra apps/lab/start.ts, apps/lab/startup.ts e scripts/check-image.sh. Recusar antes de abrir portas e de popular o exemplo. T6 na imagem descartável sem rede externa, com esquema até 027 e completo.
 - Ingestao75 em ac/m4-ingestao75 cria scripts/verify-startup-failure.mjs. Frontend em ac/m4-painel-ux revisa ciclo de vida e Painel75 em ac/m4-painel75 revisa SQL em leitura. Testar também rejeição de coluna ausente e recuperação completa.
+
+## M5 • T6 geração ausente e leitura negada
+- Maestro em Geracao185, ac/m5-geracao185, scripts/check-image.sh e scripts/verify-startup-failure.mjs. Validar recusa com tabela vazia, reparo por 028 e recusa sem SELECT de jobs, sem criar projetos. Revalidar partida normal após devolver acesso.
+- Ingestao75 em ac/m4-ingestao75 revisa o isolamento e os controles de recuperação sem editar arquivos.
