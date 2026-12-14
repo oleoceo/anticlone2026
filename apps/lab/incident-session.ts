@@ -44,7 +44,7 @@ export async function readIncidentSession(
  AND i.hostname='127.0.0.1' AND s.expires_at>statement_timestamp()
  AND NOT EXISTS (SELECT FROM public.authorized_origins WHERE project_id=p.id AND origin=$4)
  AND NOT EXISTS (SELECT FROM public.authorized_paths WHERE project_id=p.id AND origin=$4 AND path=$7)
- AND NOT EXISTS (SELECT FROM public.pages WHERE project_id=p.id AND path=$7 AND archived)
+ AND NOT EXISTS (SELECT FROM public.pages WHERE project_id=p.id AND path=$7 AND (archived OR paused))
  AND EXISTS (
  SELECT FROM public.incident_evidence e
  JOIN public.observations o USING(installation_id,source,event_id)

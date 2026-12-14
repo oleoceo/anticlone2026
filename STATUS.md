@@ -219,6 +219,7 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] #153 • Avaliador puro revisado. scripts/check.sh passou com 339 testes unitários e 214 de integração, PG17, Chromium, lint, tipos, build e auditoria.
 - [X] #153 • Leitura do vínculo por incidente e rota, sem renovar a sessão. Revisão Frontend e proteção contra renovação após expiração sob lock. Disputa real entre duas conexões coberta em tests/session-lock.test.ts. 339 testes unitários e 216 de integração passaram em scripts/check.sh com PostgreSQL 17 e Chromium.
 - [X] #153 • Migração 024 repetível, API privada, painel e histórico de políticas por projeto. 339 testes unitários e 222 de integração aprovados com PostgreSQL 17, Chromium, lint, tipos, build e auditoria.
-- [  ] #153 • Pausas por página, CTAs individuais, avaliação e execução no laboratório.
+- [X] #153 • Pausa individual e histórico de mudanças. Migração 025 reaplicada. scripts/check.sh aprovado com 339 testes unitários e 227 de integração em PostgreSQL 17 e Chromium, lint, tipos, build e auditoria.
+- [  ] #153 • CTAs individuais, avaliação e execução no laboratório.
 
 - [X] #154 • Sessões locais entre páginas e abas por 24 horas de inatividade. scripts/check.sh passou com 319 testes unitários, 214 de integração, PG17, Chromium, migração repetida, lint, tipos, build e auditoria. Limites de sincronização e armazenamento registrados em ARCHITECTURE.md.

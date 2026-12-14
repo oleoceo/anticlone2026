@@ -79,3 +79,7 @@ O proprietário escolheu compartilhamento entre páginas e prazo de 24 horas. Ad
 ## #153 • Configuração por projeto
 
 O projeto inicia em monitoramento com as duas regras desabilitadas, sem pausa e sem destino. Na configuração local, cada destino é um caminho da origem original e precisa estar definido ao habilitar. A pausa de uma regra é independente da pausa de alertas. Alterar os percentuais preserva a revisão das regras. O histórico nesta etapa cobre apenas as regras de página e de conversão do projeto. A pausa por página individual e o cadastro de CTAs individuais continuam pendentes.
+
+## #153 • Pausa por página
+
+A pausa individual bloqueia ambas as ações somente no caminho correspondente do projeto. O estado persiste ao arquivar e restaurar. Retomar remove apenas o bloqueio individual, sem alterar as regras do projeto, os percentuais, a autorização, as evidências ou os alertas. A pausa não prorroga o vínculo de sessão.

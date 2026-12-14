@@ -303,13 +303,17 @@ function Panel({
     }
     if (
       path.includes("/pages/") &&
-      path.endsWith("/archive") &&
+      (path.endsWith("/archive") || path.endsWith("/pause")) &&
       [404, 409].includes(res.status)
     )
       throw new PageConflict(
         "A página mudou. Confira os dados antes de confirmar novamente.",
       );
-    if (path.includes("/pages/") && path.endsWith("/archive") && !res.ok)
+    if (
+      path.includes("/pages/") &&
+      (path.endsWith("/archive") || path.endsWith("/pause")) &&
+      !res.ok
+    )
       throw Error(
         "Não foi possível alterar a página. Atualize a lista antes de tentar novamente.",
       );

@@ -58,6 +58,11 @@ async function seed(db: Pool, shared: boolean) {
      VALUES ($1,$3,'/',$4),($2,$3,'/vendas',gen_random_uuid())`,
     [root, sibling, project, revision],
   );
+  await db.query(
+    `INSERT INTO page_pause_history(project_id,page_id,revision,paused)
+     SELECT project_id,id,revision,false FROM pages WHERE project_id=$1`,
+    [project],
+  );
   // A raiz é prefixo da irmã. Uma observação da raiz não gerou evidência.
   for (const [source, eventId, pagePath] of [
     ["runtime", event, "/"],
@@ -128,6 +133,10 @@ async function snapshot(db: Pool, fixture: Awaited<ReturnType<typeof seed>>) {
     ).rows.map((row) => row.data);
   }
   return {
+    pauses: await rows<{ page_id: string }>(
+      "page_pause_history t WHERE project_id=$1",
+      project,
+    ),
     projects: await rows("projects t WHERE id=$1", project),
     installations: await rows("installations t WHERE project_id=$1", project),
     pages: await rows<{ id: string }>("pages t WHERE project_id=$1", project),
@@ -217,6 +226,7 @@ test.each([false, true])(
       expect(await read()).toStrictEqual([
         {
           ...original,
+          pauses: original.pauses.filter((p) => p.page_id !== a.root),
           pages: original.pages.filter((p) => p.id !== a.root),
           observations: original.observations.filter(keepEvent),
           jobs: original.jobs.filter(keepEvent),

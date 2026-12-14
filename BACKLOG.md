@@ -293,3 +293,8 @@ GET e POST privados em /projects/:id/policies. Regras independentes de página e
 
 - Maestro em ac/m4c-config153 integra db/024.sql, API, scripts, painel e T5.
 - Frontend em ac/m4-painel-ux escreve tests/project-policies-flow.test.ts para login, gravação, histórico e largura. Ingestao75 em ac/m4-ingestao75 escreve tests/project-policies.test.ts para concorrência e isolamento. Painel75 em ac/m4-painel75 escreve apps/web/project-policies.tsx com conflito, histórico e leitura em arquivo.
+
+## #153 • Pausa das duas políticas numa página
+
+- Maestro em Pausa153, ac/m4c-pausa153. Migração 025, apps/admin/pages.ts e server.ts, painel Pages, verificação local e scripts. POST /projects/:id/pages/:pageId/pause com revision e paused boolean. Histórico por página sem retenção após exclusão.
+- Frontend em ac/m4-painel-ux cria tests/page-pause-flow.test.ts para teclado, recarga e isolamento em 360 px. Ingestao75 em ac/m4-ingestao75 cria tests/page-pause.test.ts para concorrência e isolamento PG17. Painel75 revisa somente leitura.

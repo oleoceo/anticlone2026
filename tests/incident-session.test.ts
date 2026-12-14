@@ -1,3 +1,4 @@
+import { listPages, setPagePaused } from "../apps/admin/pages.js";
 import { it, expect } from "vitest";
 import { Pool } from "pg";
 import { lab } from "../apps/lab/index.js";
@@ -64,6 +65,19 @@ it("T5 • consulta exige evidência retida da sessão na rota e não renova o v
     const read = () => readIncidentSession(db, scope, request);
     const first = await read();
     expect(first).not.toBeNull();
+    const target = (await listPages(db, projectId))!.find(
+      (p) => p.path === "/vendas",
+    )!;
+    const stopped = await setPagePaused(db, projectId, target.id, {
+      revision: target.revision,
+      paused: true,
+    });
+    expect(await read()).toBeNull();
+    await setPagePaused(db, projectId, target.id, {
+      revision: stopped!.revision,
+      paused: false,
+    });
+    expect((await read())?.expiresAtMs).toBe(first!.expiresAtMs);
     expect(Object.keys(first!).sort()).toEqual(["checkedAtMs", "expiresAtMs"]);
     expect(first!.expiresAtMs).toBeGreaterThan(first!.checkedAtMs);
     for (const patch of [
