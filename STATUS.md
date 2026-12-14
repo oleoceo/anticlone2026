@@ -310,3 +310,4 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] #205 • 09aa384 e 6938fe2. Ingestao75 revisou a barreira SQL. T6 local com dois publicadores, 347 unitários e 254 integrações aprovados. CI a cargo de CarolCI.
 - [X] #206 • c09c7fd. Confirmação descartada depois do commit, repetição e publicação atrasada sem escrita, geração preservada e destino antigo bloqueado. Ingestao75 revisou. T6 local, 347 unitários e 254 integrações aprovados.
 - [X] #207 • c707147 e a78af43. Encerramento sem commit, XID abortado, base intacta e retomada comprovados. Ingestao75 revisou. T6, 347 unitários e 254 integrações locais aprovados.
+- [X] #208 • 1500c6f. Leitura revogada na conferência final, SQLSTATE 42501, sessão encerrada e destino isolado após recuperação. Frontend revisou. T6, 347 unitários e 254 integrações locais aprovados.

@@ -243,3 +243,6 @@ No cenário de exclusão sintética o cliente descarta a resposta após o commit
 
 ## M5 #207 • Encerramento antes do commit
 O retorno do UPDATE é provisório até o commit. Encerrar o psql por fim da entrada com a transação aberta, verificar o XID abortado e confirmar a base anterior por outra conexão. O caso complementa #206 e não cobre uma queda durante o próprio commit.
+
+## M5 #208 • Perda da permissão de leitura
+Somente no cluster sintético, retirar SELECT(generation) na conferência final e restaurar a concessão em finally. A leitura precisa falhar sem recorrer à conta administrativa. Mesmo após recuperar a permissão, o destino recusado permanece em quarentena.

@@ -94,3 +94,6 @@ A resposta da primeira escrita é ignorada. A repetição e a publicação atras
 
 ## T6 #207
 Na publicação da exclusão exigir XID numérico, geração provisória exata e estado aborted. Esperar até 40 ciclos de 25 ms somente durante in progress. Recusar estado ausente ou committed. Validar leitura independente antes de retomar a publicação.
+
+## T6 #208
+Exigir has_column_privilege falso, psql com saída 3 e SQLSTATE 42501. Conferir encerramento da sessão de prova, recusa de nova conexão, recuperação da leitura e isolamento do banco reader_quarantine após nova restauração.
