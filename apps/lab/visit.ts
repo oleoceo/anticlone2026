@@ -1,0 +1,120 @@
+import { labOrigin, validId } from "../admin/origin-access.js";
+import type { FastifyInstance } from "fastify";
+import type { Pool } from "pg";
+import {
+  diagnosePolicy,
+  type LabEvaluator,
+} from "../admin/policy-diagnostic.js";
+import { ctaPaths, localPreview } from "../../packages/policies/checkout.js";
+import { trialArrivalLimitMs } from "../../packages/policies/trial-limit.js";
+
+export function visitPanel(origin: string, id: string, path: string) {
+  if (!labOrigin(origin) || !validId(id) || !["/", "/vendas"].includes(path))
+    return "";
+  return `<section id="visit-test" hidden aria-label="Visita de teste">
+<h2>Visita de teste</h2>
+<p>Escolha um tráfego sintético e teste uma ação em nova aba. A consulta exige uma sessão com incidente ativo nesta rota. As ações são independentes. Não há compra real.</p>
+<form method="post" action="/visit-test" target="_blank" rel="noopener">
+<label>Tráfego sintético <select name="traffic"><option value="unknown">Sem sinais suficientes</option><option value="paid">Pago</option><option value="organic">Orgânico</option><option value="referral">Referência</option></select></label>
+<label>Oferta sintética <select name="source">${ctaPaths.map((p) => "<option>" + p + "</option>").join("")}</select></label>
+<button name="action" value="page">Testar página</button>
+<button name="action" value="conversion">Testar CTA</button>
+<p role="status"></p></form></section>
+<style>#visit-test :is(button,select){display:block;font:inherit;max-width:100%;min-height:46px;margin:8px 0 16px}#visit-test :focus-visible{outline:3px solid #ffca75;outline-offset:3px}</style>
+<script>(() => {
+if(location.origin!==${JSON.stringify(origin)})return;
+const panel=document.getElementById("visit-test"),form=panel.querySelector("form");
+panel.hidden=false;
+let session;
+form.onsubmit=e=>{
+  panel.querySelector('[role=status]').textContent="";
+  session=null;
+  try{
+    const data=JSON.parse(localStorage.getItem(${JSON.stringify("anticlone.session.v1." + id)}));
+    const age=Date.now()-data.lastActivity;
+    if(typeof data.id==="string" && /^[a-f0-9-]{36}$/i.test(data.id) && Number.isSafeInteger(data.lastActivity) && age>=0 && age<86400000)session=data.id;
+  }catch{}
+  if(!session){e.preventDefault();panel.querySelector('[role=status]').textContent="Sessão indisponível. Recarregue a cópia.";}
+};
+form.onformdata=e=>{if(!session)return;e.formData.set("path",${JSON.stringify(path)});e.formData.set("sessionId",session);session=null};
+})();</script>`;
+}
+
+export function registerVisit(
+  site: FastifyInstance,
+  db: Pool,
+  urls: string[],
+  getLab: () => LabEvaluator,
+) {
+  const recent: number[] = [];
+  site.addContentTypeParser(
+    "application/x-www-form-urlencoded",
+    { parseAs: "string" },
+    (_req, body, done) => done(null, body),
+  );
+  site.post("/visit-test", { bodyLimit: 512 }, async (req, reply) => {
+    const started = performance.now();
+    reply
+      .header("Cache-Control", "no-store")
+      .header("Referrer-Policy", "no-referrer")
+      .header(
+        "Content-Security-Policy",
+        "default-src 'none'; frame-ancestors 'none'",
+      );
+    if (
+      !labOrigin(urls[0]) ||
+      !labOrigin(urls[1]) ||
+      urls[0] === urls[1] ||
+      req.headers.origin !== urls[1] ||
+      "http://" + req.headers.host !== urls[1]
+    )
+      return reply.code(403).send();
+    if (req.url !== "/visit-test" || typeof req.body !== "string")
+      return reply.code(400).send();
+    const params = new URLSearchParams(req.body);
+    const { action, path, sessionId, source, traffic } =
+      Object.fromEntries(params);
+    if (
+      params.size !== 5 ||
+      (action !== "page" && action !== "conversion") ||
+      !sessionId ||
+      !path ||
+      !source ||
+      !traffic
+    )
+      return reply.code(400).send();
+    while (recent.length && recent[0] <= started - 60000) recent.shift();
+    if (recent.length >= 12)
+      return reply
+        .header(
+          "Retry-After",
+          String(Math.ceil((recent[0] + 60000 - started) / 1000)),
+        )
+        .code(429)
+        .type("text/plain; charset=utf-8")
+        .send("Limite de testes atingido. Aguarde um minuto.");
+    recent.push(started);
+    const lab = getLab();
+    const result = await diagnosePolicy(db, lab, {
+      projectId: lab.project,
+      path,
+      source,
+      traffic,
+      sessionId,
+      withinPageDeadline: true,
+    });
+    if (result === undefined) return reply.code(400).send();
+    const destination = localPreview(result?.preview[action] ?? null, action);
+    if (!destination || new URL(destination).origin !== urls[0])
+      return reply
+        .type("text/plain; charset=utf-8")
+        .send(
+          "Ação indisponível. Confira o incidente, a oferta e as políticas no painel.",
+        );
+    if (action === "page" && performance.now() - started >= trialArrivalLimitMs)
+      return reply
+        .type("text/plain; charset=utf-8")
+        .send("Prazo da página vencido.");
+    return reply.redirect(destination, 303);
+  });
+}

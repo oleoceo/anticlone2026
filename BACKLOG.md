@@ -355,3 +355,8 @@ GET e POST privados em /projects/:id/policies. Regras independentes de página e
 
 - Maestro em Pintura153 ac/m4c-pintura153 implementa apps/lab/paint.ts e index.ts, tests/paint.test.ts e tests/policy-panel.test.ts. Conferir FCP em Chromium, destino do 303, fallback, 360 px e nenhuma transmissão da métrica.
 - Painel75 em ac/m4-painel75 revisa em leitura o ciclo da medição e acessibilidade.
+
+## #153 • Visita de teste iniciada na cópia local
+
+- Maestro em Visita153 ac/m4c-visita153 integra apps/lab/visit.ts e index.ts com tests/visit.test.ts. Testar navegação por ação explícita sem painel, isolamento loopback, ausência de sessão, gravações e política inativa.
+- Painel75 em ac/m4-painel75 revisa em leitura o isolamento e o formulário.

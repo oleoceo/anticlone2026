@@ -1,3 +1,4 @@
+import { registerVisit, visitPanel } from "./visit.js";
 import { paintPanel } from "./paint.js";
 import { copyTrials } from "./copy-trial.js";
 import { sessionCode } from "./session-code.js";
@@ -58,6 +59,17 @@ export async function lab(db: Pool, fixed = false) {
   });
   const urls: string[] = [];
   const trials = copyTrials(urls);
+  registerVisit(copySite, db, urls, () => ({
+    project,
+    id,
+    startTrial: trials.start,
+    evaluate: createPolicyReader(db, {
+      projectId: project,
+      installationId: id,
+      original: urls[0],
+      copy: urls[1],
+    }),
+  }));
   copySite.addHook("onRequest", async (req, reply) => {
     if (Object.hasOwn(req.query as object, "trial"))
       return trials.serve(req, reply, req.url.split("?")[0]);
@@ -207,6 +219,7 @@ export async function lab(db: Pool, fixed = false) {
    <nav aria-label="Planos de teste"><a href="/checkout/basico">Plano Básico</a><a href="/checkout/premium">Plano Premium</a></nav>
    <p>Rota sintética · ${path}</p><nav><a href="/vendas">Página de vendas</a><a href="${urls[1 - i]}">Abrir ${i ? "original" : "cópia"}</a><a href="/?mode=legacy">Só Legacy</a><a href="/?mode=runtime">Só Runtime</a></nav>
    ${i === 0 ? liveCheckoutPanel(urls[0]) : sessionCode(urls[1], id)}
+   ${i === 1 ? visitPanel(urls[1], id, path) : ""}
    ${paintPanel}
    ${diagnosticPanel}
    <script>async function refresh(){try{const s=await (await fetch('/stats')).json();document.querySelector('#stats').textContent='Runtime '+s.runtime+' · Legacy '+s.legacy+' · Incidentes '+s.incidents+' · E-mails locais '+s.emails}catch{document.querySelector('#stats').textContent='Dados indisponíveis'}}refresh();setInterval(refresh,2000)</script>
