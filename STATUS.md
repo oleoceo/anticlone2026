@@ -293,4 +293,6 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] #190 • f6a0cce a 3c163d5. Imagem de diagnóstico com 61 dependências, sem área gravável em /app, conteúdo conferido por SHA-256. Revisões Frontend e Ingestao75. Passaram 347 testes unitários, 254 integrações, 14 verificações de assinatura e 10 testes de dependências e conteúdo. Preview preservado.
 - [X] #191 • 54658e7 a b8306c1. Pacote de diagnóstico independente, dois builds idênticos, assinatura por perfil e imagem sem reinstalação. Revisões Frontend e Ingestao75. Passaram 347 unitários, 254 integrações, 21 verificações de assinatura e 10 de dependências e conteúdo. Preview preservado.
 - [X] #192 • 937dfd1 e cd618d7. Implementado ensaio de retorno do diagnóstico em PG17 restaurado com comparação de dados e sequências. Revisão Frontend e controles negativos em cluster separado. Integração condicionada ao T6 e à CI.
-- [ ] Próximo caso local M5 • recusar papel de diagnóstico com privilégios de escrita no banco sintético.
+- [X] #192 • T6 local aprovado nos três ciclos, inclusive os dois controles negativos.
+- [X] #193 • 235b488. Diagnóstico recusa escrita efetiva no esquema público. Revisões Ingestao75 e Frontend. T6 local aprovado com 347 unitários e 254 integrações. Revogar a escrita herdada restaurou a prontidão sem reinício.
+- [ ] M5 local • verificar leitura excessiva de dados sensíveis pelo papel do diagnóstico.

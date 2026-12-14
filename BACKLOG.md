@@ -472,3 +472,6 @@ Maestro em Chegada153 ac/m4c-chegada153 integra o caso ao T5 do PR #181 após ap
 ## M5 • Retorno do diagnóstico em restore_check
 - Maestro em Retorno192 ac/m5-retorno192 integra apps/public/diagnostic.ts e scripts de pacote, imagem e check. Recusar geração inválida. Testar executáveis distintos N, N−1 e N com arquivo autenticado, PostgreSQL sintético e papel dedicado. Conferir estado após cada parada.
 - Ingestao75 em ac/m4-ingestao75 cria scripts/diagnostic-state.sql. Frontend em ac/m4-painel-ux revisa retorno, chaves e isolamento em leitura. T6 e CI pelo Maestro.
+
+## M5 #193 • Permissões efetivas
+Maestro em Leitura193, ac/m5-leitura193. Em apps/public/diagnostic.ts e scripts/check-image.sh testar recusa de escrita efetiva em tabelas, colunas e sequências públicas, inclusive herdada, na partida e após concessão. Ingestao75 revisa matriz PG17 e Frontend revisa delta em leitura. T6 local e CI.

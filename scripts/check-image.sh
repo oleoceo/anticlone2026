@@ -281,12 +281,29 @@ echo "UPDATE public.recovery_generation SET generation='00000000-0000-0000-0000-
 diagnostic_refusal "$diagnostic_url"
 echo "UPDATE public.recovery_generation SET generation=gen_random_uuid() WHERE singleton" | sql
 diagnostic_refusal "$diagnostic_url?options=invalid"
+sql <<'SQL'
+CREATE SEQUENCE public.diagnostic_probe;
+CREATE ROLE probe_group NOLOGIN;
+GRANT probe_group TO diagnostic_reader;
+SQL
+for permission in 'INSERT ON public.jobs' 'UPDATE ON public.jobs' 'DELETE ON public.jobs' \
+  'TRUNCATE ON public.jobs' 'INSERT(status) ON public.jobs' 'UPDATE(status) ON public.jobs' 'CREATE ON SCHEMA public' \
+  'USAGE ON SEQUENCE public.diagnostic_probe' 'UPDATE ON SEQUENCE public.diagnostic_probe'; do
+  echo "GRANT $permission TO diagnostic_reader" | sql
+  diagnostic_refusal "$diagnostic_url"
+  echo "REVOKE $permission FROM diagnostic_reader" | sql
+done
 app=$(DATABASE_URL="$diagnostic_url" docker run -d --network "container:$pg" "${diagnostic_limits[@]}" -e DATABASE_URL "$diagnostic_image")
 unset diagnostic_url
 probe_http() {
   docker exec -i "$app" /bin/node --input-type=module - "$1" <scripts/verify-diagnostic.mjs
 }
 probe_http ready
+echo 'GRANT UPDATE(status) ON public.jobs TO probe_group' | sql
+probe_http unavailable
+echo 'REVOKE UPDATE(status) ON public.jobs FROM probe_group' | sql
+probe_http ready
+echo 'T6: recusa de escrita efetiva e recuperação após revogação verificadas.'
 echo 'REVOKE SELECT(installation_id,source,event_id,status) ON public.jobs FROM diagnostic_reader' | sql
 probe_http unavailable
 echo "$grant_jobs" | sql

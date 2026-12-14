@@ -30,6 +30,18 @@ async function check(db: Pool) {
     SELECT generation FROM public.recovery_generation
     WHERE singleton AND generation::text ~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
       AND current_setting('transaction_read_only') = 'on'
+      AND NOT has_schema_privilege('public', 'CREATE')
+      AND NOT EXISTS (
+        SELECT FROM pg_class c
+        WHERE c.relnamespace = 'public'::regnamespace
+          AND CASE
+            WHEN c.relkind = 'S' THEN has_sequence_privilege(c.oid, 'USAGE,UPDATE')
+            WHEN c.relkind IN ('r','p','v','m','f') THEN
+              has_table_privilege(c.oid, 'INSERT,UPDATE,DELETE,TRUNCATE')
+              OR has_any_column_privilege(c.oid, 'INSERT,UPDATE')
+            ELSE false
+          END
+      )
       AND NOT EXISTS (SELECT installation_id, source, event_id, received_at FROM public.observations LIMIT 0)
       AND NOT EXISTS (SELECT installation_id, source, event_id, status FROM public.jobs LIMIT 0)
   `);
