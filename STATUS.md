@@ -360,3 +360,5 @@ Chegadas216E sobre 45c7fbc. Dashboard, API e 20 testes focados aprovados com Pos
 
 ## Limites216 • Cobertura de chegadas
 Base 492fcb7. 17 testes focados aprovados no PG17, TypeScript, ESLint e revisão Painel75. O teste cobre o dia bissexto em UTC até o microssegundo, arquivo na consulta global e individual e vencimento do vínculo antes do expurgo, preservando o outro projeto.
+
+Em ed0cace, os limites foram cobertos. Em seguida, tests/arrival-flow.test.ts verificou no Chromium a resposta privada com Cache-Control no-store e sem chaves ou hashes de sessão das fixtures. Build, TypeScript, ESLint e teste PG17 a 360 px aprovados.
