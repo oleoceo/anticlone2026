@@ -5,6 +5,13 @@ umask 077
 export LC_ALL=C
 cd "$(dirname "$0")/.."
 revision=$(git rev-parse --verify HEAD)
+if (( $# )); then
+  if [[ $# != 1 || ! $1 =~ ^[0-9a-f]{40}$ ]] || ! git merge-base --is-ancestor "$1" "$revision"; then
+    echo 'Revisão inválida ou fora do histórico local.' >&2
+    exit 1
+  fi
+  revision=$1
+fi
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 mkdir "$tmp/src" "$tmp/bundle"
