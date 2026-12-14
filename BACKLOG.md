@@ -506,3 +506,6 @@ Maestro no andar Desafio202 ac/m5-desafio202 integra scripts/check-backup.mjs. R
 
 ## M5 #203 • Instância separada da referência
 Maestro no andar Testemunha203 ac/m5-testemunha203 integra scripts/check.sh e scripts/check-backup.mjs. Ingestao75 e Frontend revisam isolamento e limpeza. PG17 sem rede, identidade física distinta, nenhuma cópia de dados da aplicação na referência. T6 e CI.
+
+## M5 #204 • Papéis da referência
+Maestro em Papeis204 ac/m5-papeis204 integra scripts/check-backup.mjs. Ingestao75 em ac/m4-ingestao75 cria scripts/check-witness-roles.sql. Frontend revisa. Testar leitor sem escrita e publicador restrito à atualização da geração no PG17 descartável, executar T6 e CI.

@@ -109,9 +109,9 @@ function restore([id, target, expected, prior, witnessId]) {
     if (generation() !== expected) throw Error();
     pg(["createdb", "-U", "postgres", "-T", "template0", db]);
   }
-  const sql = (db, input, container = id) =>
+  const sql = (db, input, container = id, role = "postgres") =>
     pg(
-      ["psql", "-XAtq", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-d", db],
+      ["psql", "-XAtq", "-U", role, "-v", "ON_ERROR_STOP=1", "-d", db],
       Buffer.from(input),
       container,
     );
@@ -211,14 +211,43 @@ function restore([id, target, expected, prior, witnessId]) {
     )
       throw Error();
     witnessSql(`CREATE TABLE trusted(singleton boolean PRIMARY KEY CHECK(singleton), generation uuid NOT NULL);
-        INSERT INTO trusted VALUES(true,'${prior}');`);
-    function reference(previous) {
-      const challenge = randomBytes(32);
-      const current = witnessSql(
-        "SELECT generation FROM trusted WHERE singleton",
+        INSERT INTO trusted VALUES(true,'${prior}');
+        CREATE ROLE witness_reader LOGIN;
+        CREATE ROLE witness_publisher LOGIN;
+        GRANT USAGE ON SCHEMA public TO witness_reader,witness_publisher;
+        GRANT SELECT(singleton,generation) ON public.trusted TO witness_reader,witness_publisher;
+        GRANT UPDATE(generation) ON public.trusted TO witness_publisher;`);
+    // Local Unix socket in the network-isolated synthetic cluster.
+    const readWitness = () =>
+      sql(
+        witness,
+        "SELECT generation FROM public.trusted WHERE singleton",
+        witnessId,
+        "witness_reader",
       )
         .toString()
         .trim();
+    function publish(value) {
+      const stored = sql(
+        witness,
+        `UPDATE public.trusted SET generation='${value}' WHERE singleton RETURNING generation`,
+        witnessId,
+        "witness_publisher",
+      )
+        .toString()
+        .trim();
+      if (stored !== value || readWitness() !== value) throw Error();
+    }
+    witnessSql(
+      readFileSync(new URL("./check-witness-roles.sql", import.meta.url)),
+    );
+    if (readWitness() !== prior) throw Error();
+    console.log(
+      "T6: leitor e publicador da referência validados com rollback.",
+    );
+    function reference(previous) {
+      const challenge = randomBytes(32);
+      const current = readWitness();
       if (
         previous &&
         (current !== expected || challenge.equals(previous.challenge))
@@ -450,7 +479,7 @@ function restore([id, target, expected, prior, witnessId]) {
     }
     const published = generation();
     if (published !== expected) throw Error();
-    witnessSql(`UPDATE trusted SET generation='${published}' WHERE singleton`);
+    publish(published);
     try {
       admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
       expectBlocked(oldArchive, oldSignature, "Backup local inválido.");
@@ -505,12 +534,7 @@ function restore([id, target, expected, prior, witnessId]) {
             .trim();
           if (next === expected || next === prior) throw Error();
           signReference(authority.privateKey, next, randomBytes(32));
-          const stored = witnessSql(
-            `UPDATE trusted SET generation='${next}' WHERE singleton RETURNING generation`,
-          )
-            .toString()
-            .trim();
-          if (stored !== next) throw Error();
+          publish(next);
           changed = true;
         });
       } catch (error) {
