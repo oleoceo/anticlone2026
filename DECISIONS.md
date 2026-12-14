@@ -183,3 +183,9 @@ O resumo do catálogo em PG17 usa a posição entre colunas visíveis, pois uma 
 ## M5 • Diagnóstico local de leitura
 
 Um ponto de entrada separado evita os efeitos de inicialização da API de ingestão, incluindo o expurgo de vínculos expirados. O diagnóstico não herda origens permitidas. Recusa escrita antes da análise do corpo e verifica o modo de leitura no PostgreSQL. O perfil mantém o acesso restrito ao loopback. A prontidão medida aqui não certifica processamento da fila, autorização de sites ou aptidão para homologação.
+
+## M5 • Dependências do diagnóstico
+
+O lock v3 do pacote verificado é a referência única. O contexto de diagnóstico recebe manifesto mínimo e instalação npm offline sem scripts, dependências de desenvolvimento ou links executáveis. O T6 confronta os caminhos, nomes e versões instalados com as dependências transitivas de Fastify e pg. Mudanças de plataforma, aliases e opcionais presentes no lock mas indisponíveis na instalação podem exigir revisão. O build usa somente o contexto separado, sem montagem gravável em /app.
+
+O resumo SHA-256 confirma os caminhos e bytes de /app entre a preparação e a imagem. Permissões, proprietário, Node, bibliotecas do sistema e procedência externa ficam fora desse resumo. O teste continua local e não assina a imagem.

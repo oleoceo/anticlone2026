@@ -40,6 +40,8 @@ function verifyProcess() {
   );
 }
 
+const diagnostic = process.argv[2] === "diagnostic";
+
 function verifyMounts() {
   const mounts = readFileSync("/proc/self/mountinfo", "utf8")
     .trimEnd()
@@ -52,11 +54,13 @@ function verifyMounts() {
   const roots = mounts.filter((m) => m.path === "/");
   check(roots.length === 1 && roots[0].flags.includes("ro"));
   const local = mounts.filter((m) => m.path === "/app/.local");
-  check(
-    local.length === 1 &&
-      local[0].type === "tmpfs" &&
-      local[0].flags.includes("rw"),
-  );
+  if (diagnostic) check(local.length === 0);
+  else
+    check(
+      local.length === 1 &&
+        local[0].type === "tmpfs" &&
+        local[0].flags.includes("rw"),
+    );
   for (const mount of mounts) {
     if (mount.path === "/app" || mount.path.startsWith("/app/")) {
       check(mount === local[0] || mount.flags.includes("ro"));
@@ -74,6 +78,45 @@ function readArtifact(path) {
   return text;
 }
 
+function verifyPackages(expected) {
+  const remaining = new Map(Object.entries(expected));
+  check(
+    remaining.has("node_modules/fastify") && remaining.has("node_modules/pg"),
+  );
+  function inspect(dir, scoped = false) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      check(entry.isDirectory());
+      const path = dir + "/" + entry.name;
+      if (!scoped && entry.name.startsWith("@")) {
+        inspect(path, true);
+        continue;
+      }
+      check(remaining.has(path));
+      const file = path + "/package.json";
+      check(lstatSync(file).isFile());
+      const pkg = JSON.parse(readFileSync(file, "utf8"));
+      check(
+        pkg.name === path.split("node_modules/").at(-1) &&
+          pkg.version === remaining.get(path),
+      );
+      remaining.delete(path);
+      const child = path + "/node_modules";
+      const nested = lstatSync(child, { throwIfNoEntry: false });
+      if (nested) {
+        check(nested.isDirectory());
+        inspect(child);
+      }
+    }
+  }
+  check(treeDigest("/app") === process.argv[4]);
+  inspect("node_modules");
+  check(remaining.size === 0);
+  console.log(
+    "T6: dependências do diagnóstico conferidas:",
+    Object.keys(expected).length,
+  );
+}
+
 function verifyFiles() {
   const expected = new Map([
     ["dist", "directory"],
@@ -82,6 +125,7 @@ function verifyFiles() {
     ["BUILD", "file"],
     ["package.json", "file"],
   ]);
+  if (diagnostic) expected.delete(".local");
   const entries = readdirSync(".", { withFileTypes: true });
   check(entries.length === expected.size);
   for (const entry of entries) {
@@ -92,13 +136,20 @@ function verifyFiles() {
         : kind === "file" && entry.isFile(),
     );
   }
-  check(readdirSync(".local").length === 0);
+  if (!diagnostic) check(readdirSync(".local").length === 0);
   check(/^profile=lab$/m.test(readArtifact("BUILD")));
   const manifest = JSON.parse(readArtifact("package.json"));
-  const development = Object.keys(manifest.devDependencies);
-  check(development.length > 0);
-  for (const name of development) {
-    check(!lstatSync("node_modules/" + name, { throwIfNoEntry: false }));
+  if (diagnostic) {
+    check(manifest.private === true && manifest.type === "module");
+    check(!manifest.devDependencies && !manifest.scripts);
+    check(Object.keys(manifest.dependencies).sort().join(",") === "fastify,pg");
+    verifyPackages(JSON.parse(process.argv[3]));
+  } else {
+    const development = Object.keys(manifest.devDependencies);
+    check(development.length > 0);
+    for (const name of development) {
+      check(!lstatSync("node_modules/" + name, { throwIfNoEntry: false }));
+    }
   }
   // A lista de artefatos se aplica ao build, sem excluir tipos das dependências de produção.
   for (const file of readdirSync("dist", { recursive: true })) {
@@ -117,7 +168,7 @@ function verifyFiles() {
     );
     readArtifact("dist/" + file);
   }
-  if (process.argv[2] === "diagnostic") {
+  if (diagnostic) {
     const files = readdirSync("dist", { recursive: true }).sort();
     check(
       JSON.stringify(files) ===

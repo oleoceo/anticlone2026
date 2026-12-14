@@ -457,3 +457,9 @@ Maestro em Chegada153 ac/m4c-chegada153 integra o caso ao T5 do PR #181 após ap
 - Maestro em Api189 ac/m5-api189 implementa apps/public/diagnostic.ts, package.json e scripts/check-image.sh. Perfil independente e somente leitura na imagem isolada. Validar esquema mínimo, recusa de ingestão, saúde, perda e retorno de acesso, encerramento e ausência de dados gerados. Preservar npm start e preview.
 - Ingestao75 em ac/m4-ingestao75 escreve scripts/verify-diagnostic.mjs. Frontend em ac/m4-painel-ux revisa processo e autorização em leitura. Maestro executa PG17 e T6.
 - Segunda etapa do Maestro em Api189, scripts/diagnostic.Dockerfile, scripts/check-image.sh e scripts/verify-image.mjs. Construir imagem de diagnóstico com apenas o executável compilado desse perfil e verificar o conteúdo isolado. Ingestao75 revisa em leitura.
+
+## M5 • Dependências do diagnóstico
+- Maestro em Deps190 ac/m5-deps190 separa contexto de build e manifesto em scripts/check-image.sh. Instalação offline de Fastify e pg a partir do lock verificado. Segunda etapa em scripts/verify-image.mjs e scripts/diagnostic-deps.mjs confere dependências transitivas e recusa pacotes extras, ausentes e links.
+- Ingestao75 em ac/m4-ingestao75 cria scripts/diagnostic-deps.test.mjs. Frontend em ac/m4-painel-ux revisa em leitura. Maestro valida T6, PG17 e CI.
+- Segunda etapa do Maestro em Deps190, scripts/check-image.sh, scripts/verify-image.mjs e scripts/verify-diagnostic.mjs. Remover a montagem gravável do diagnóstico e recusar links internos nas dependências. Ingestao75 revisa isolamento em leitura.
+- Maestro em Deps190 acrescenta scripts/diagnostic-tree.mjs e testes sintéticos de conteúdo, com comparação do resumo do contexto e da imagem no T6. Frontend revisa em leitura.

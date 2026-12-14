@@ -45,14 +45,49 @@ done <"$tmp/libs"
 chmod -R a+rX "$fs"
 docker build --network=none --quiet --iidfile "$tmp/image" -t "$tag" "$tmp/context"
 image=$(cat "$tmp/image")
-limits=(--read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=128
+diagnostic_limits=(--read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=128)
+limits=("${diagnostic_limits[@]}"
   --tmpfs /app/.local:rw,noexec,nosuid,nodev,size=1m,uid=10001,gid=10001,mode=0700)
-docker run --cidfile "$tmp/probe" --rm -i --network none "${limits[@]}" "$image" --input-type=module <scripts/verify-image.mjs
+docker run --cidfile "$tmp/probe" --rm -i --network none "${limits[@]}" "$image" --input-type=module <scripts/verify-image.mjs >"$tmp/lab-result"
+grep -Fx "Imagem local verificada." "$tmp/lab-result"
 
-docker build --network=none --quiet --iidfile "$tmp/diagnostic" -t "$diagnostic_tag" -f scripts/diagnostic.Dockerfile "$tmp/context"
+# Independent context. Use the verified lock and the cache populated by
+# check-package.sh, without scripts, registry access or executable links.
+node --test scripts/diagnostic-{deps,tree}.test.mjs
+diag=$tmp/diagnostic-context/rootfs
+mkdir -p "$diag/app/dist/apps/public"
+cp -RP "$fs"/{bin,lib,lib64} "$diag/"
+cp "$runtime/BUILD" "$runtime/package-lock.json" "$diag/app/"
+cp "$runtime/dist/apps/public/diagnostic.js" "$diag/app/dist/apps/public/"
+expected_packages=$(node --input-type=module - "$diag/app" <<'JS'
+import { readFileSync, writeFileSync } from "node:fs";
+import { expectedPackages } from "./scripts/diagnostic-deps.mjs";
+const dir=process.argv[2];
+const lock=JSON.parse(readFileSync(dir+"/package-lock.json","utf8"));
+const {fastify,pg}=lock.packages[""].dependencies;
+writeFileSync(dir+"/package.json",JSON.stringify({name:"anticlone",private:true,type:"module",dependencies:{fastify,pg}}),{flag:"wx"});
+console.log(JSON.stringify(expectedPackages(lock)));
+JS
+)
+(
+  cd "$diag/app"
+  npm ci --offline --omit=dev --ignore-scripts --no-bin-links --no-audit --no-fund
+  npm ls --all --omit=dev --offline >/dev/null
+  rm node_modules/.package-lock.json package-lock.json
+)
+chmod -R a+rX "$diag"
+expected_tree=$(node --input-type=module - "$diag/app" <<'JS'
+import { treeDigest } from "./scripts/diagnostic-tree.mjs";
+console.log(treeDigest(process.argv[2]));
+JS
+)
+docker build --network=none --quiet --iidfile "$tmp/diagnostic" -t "$diagnostic_tag" -f scripts/diagnostic.Dockerfile "$tmp/diagnostic-context"
 diagnostic_image=$(cat "$tmp/diagnostic")
 rm -f "$tmp/probe"
-docker run --cidfile "$tmp/probe" --rm -i --network none "${limits[@]}" "$diagnostic_image" --input-type=module - diagnostic <scripts/verify-image.mjs
+cat scripts/diagnostic-tree.mjs scripts/verify-image.mjs |
+  docker run --cidfile "$tmp/probe" --rm -i --network none "${diagnostic_limits[@]}" "$diagnostic_image" --input-type=module - diagnostic "$expected_packages" "$expected_tree" >"$tmp/diagnostic-result"
+grep -Fx "Imagem local verificada." "$tmp/diagnostic-result"
+grep -E "^T6: dependências do diagnóstico conferidas: [1-9][0-9]*$" "$tmp/diagnostic-result"
 
 # Separate loopback namespace with only this test's PostgreSQL and lab.
 export POSTGRES_PASSWORD="$(openssl rand -hex 20)"
@@ -151,7 +186,7 @@ diagnostic_url="postgresql://diagnostic_reader:$probe_password@127.0.0.1:5432/po
 unset probe_password
 diagnostic_refusal() {
   rm -f "$tmp/probe"
-  DATABASE_URL="$1" docker run --cidfile "$tmp/probe" --rm -i --network "container:$pg" "${limits[@]}" -e DATABASE_URL "$diagnostic_image" --input-type=module <<'JS'
+  DATABASE_URL="$1" docker run --cidfile "$tmp/probe" --rm -i --network "container:$pg" "${diagnostic_limits[@]}" -e DATABASE_URL "$diagnostic_image" --input-type=module <<'JS'
 import { spawnSync } from "node:child_process";
 const result=spawnSync(process.execPath,["dist/apps/public/diagnostic.js"],{timeout:10000,killSignal:"SIGKILL"});
 if(result.error || result.status!==1 || result.signal || result.stdout.length ||
@@ -162,7 +197,7 @@ diagnostic_refusal "$diagnostic_url"
 grant_jobs='GRANT SELECT(installation_id,source,event_id,status) ON public.jobs TO diagnostic_reader'
 echo "$grant_jobs" | sql
 diagnostic_refusal "$diagnostic_url?options=invalid"
-app=$(DATABASE_URL="$diagnostic_url" docker run -d --network "container:$pg" "${limits[@]}" -e DATABASE_URL "$diagnostic_image")
+app=$(DATABASE_URL="$diagnostic_url" docker run -d --network "container:$pg" "${diagnostic_limits[@]}" -e DATABASE_URL "$diagnostic_image")
 unset diagnostic_url
 probe_http() {
   docker exec -i "$app" /bin/node --input-type=module - "$1" <scripts/verify-diagnostic.mjs
