@@ -216,3 +216,6 @@ O T6 publica a geração observada em uma base separada no mesmo cluster sem esc
 
 ## M5 #198 • Estado anterior autenticado
 O T6 reexporta em memória a base sintética anterior às exclusões antes de corromper sua geração no controle negativo. A nova assinatura é válida para a geração anterior. Com a origem indisponível, o mesmo fluxo deve recusar o par antigo diante da referência atual e confirmar que o destino ainda não existe. O ensaio usa outra exportação do mesmo estado e não preserva o arquivo original.
+
+## M5 #199 • Última conferência da geração
+Após verificar o conteúdo, consultar novamente a referência assinada. Qualquer erro durante a validação do destino criado bloqueia novas conexões. O T6 exige ausência de sessões de cliente. A exclusão ocorre na réplica descartável após o replay. A consulta final não é atômica com uma futura liberação operacional.
