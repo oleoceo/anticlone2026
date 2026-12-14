@@ -100,3 +100,6 @@ Exigir has_column_privilege falso, psql com saída 3 e SQLSTATE 42501. Conferir 
 
 ## T6 #209
 Registrar pg_postmaster_start_time antes do reinício. Exigir mudança do início do processo, system_identifier estável, mesma geração sem republicação e repetição dos controles de privilégios. Aguardar prontidão por TCP interno em até 30 tentativas.
+
+## T6 #210
+Conferir que a assinatura anterior é válida na geração original e recusada na geração pós-exclusão. Restaurar o dump novo em transação única. Comparar SHA-256 de dados e sequências com a réplica antes do dump, exigir ausência da página e presença do projeto com sua instalação. Repetir recusas de conexão nas três quarentenas e no destino obsoleto.
