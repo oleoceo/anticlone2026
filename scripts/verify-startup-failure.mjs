@@ -9,6 +9,9 @@ try {
     throw new Error();
   }
 
+  if (!["configured", "unconfigured"].includes(process.argv[2]))
+    throw new Error();
+
   // A própria inicialização deve remover a chave anterior, mesmo na falha.
   writeFileSync(keyPath, "chave-sintetica-t6", { flag: "wx", mode: 0o600 });
   if (process.argv[2] === "unconfigured") delete process.env.DATABASE_URL;

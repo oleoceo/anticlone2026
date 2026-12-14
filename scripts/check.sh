@@ -121,6 +121,21 @@ else
   fi
 fi
 echo 'T6: backup anterior à exclusão recusado antes da inicialização.'
+# Corrupt only the already rejected synthetic copy. Never repair a backup
+# by manufacturing a generation that cannot be compared to the source.
+expect_unverifiable() {
+  local status=0
+  verify_generation "$1" "$2" || status=$?
+  [[ $status == 2 ]] || { echo 'Geração não verificável classificada incorretamente.' >&2; exit 1; }
+}
+expect_unverifiable restore_before_delete 'invalid'
+docker exec "$id" psql -Xq -U postgres -v ON_ERROR_STOP=1 -d restore_before_delete \
+  -c 'DELETE FROM public.recovery_generation WHERE singleton'
+empty_generation=$(generation restore_before_delete)
+[[ -z $empty_generation ]]
+expect_unverifiable restore_before_delete "$current_generation"
+verify_generation postgres "$current_generation"
+echo 'T6: referência inválida e geração ausente no backup recusadas.'
 docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < scripts/verify-removal.sql
 
 docker exec "$id" createdb -U postgres -T template0 restore_check

@@ -95,7 +95,43 @@ echo 'ALTER TABLE public.pages RENAME COLUMN missing_column TO cta_checked_at' |
 echo 'ALTER TRIGGER observation_insert ON public.observations RENAME TO unexpected_trigger' | sql
 expect_refusal "container:$pg"
 echo 'ALTER TRIGGER unexpected_trigger ON public.observations RENAME TO observation_insert' | sql
-echo 'T6: recusas sem configuração, sem banco, sem 028, sem coluna e sem o gatilho esperado validadas.'
+# Only this disposable PG17 instance is used. Confirm the same role can
+# read the complete schema on both sides of the missing-row test.
+check_schema() {
+  rm -f "$tmp/probe"
+  docker run --cidfile "$tmp/probe" --rm -i --network "container:$pg" "${limits[@]}" -e DATABASE_URL "$image" --input-type=module <<'JS'
+import { Pool } from "pg";
+import { assertLabSchema } from "./dist/apps/lab/startup.js";
+const db = new Pool({connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 2000, statement_timeout: 5000});
+try {
+  await assertLabSchema(db);
+} catch {
+  console.error("T6: esquema completo indisponível para o laboratório.");
+  process.exitCode = 1;
+} finally {
+  await db.end();
+}
+JS
+}
+check_schema
+echo 'DELETE FROM public.recovery_generation WHERE singleton' | sql
+expect_refusal "container:$pg"
+[[ $(docker exec "$pg" psql -XAtq -U postgres -v ON_ERROR_STOP=1 -c 'SELECT count(*) FROM public.recovery_generation') == 0 ]]
+sql < "$runtime/db/028.sql"
+check_schema
+echo 'T6: geração ausente recusada sem recriação automática e recuperada pela migração 028.'
+queue_read() {
+  local access
+  access=$(docker exec "$pg" psql -XAtq -U postgres -v ON_ERROR_STOP=1 -c "SELECT has_table_privilege('lab_app','public.jobs','SELECT')")
+  [[ $access == "$1" ]]
+}
+queue_read t
+echo 'REVOKE SELECT ON public.jobs FROM lab_app' | sql
+queue_read f
+expect_refusal "container:$pg"
+echo 'GRANT SELECT ON public.jobs TO lab_app' | sql
+queue_read t
+echo 'T6: recusas sem configuração, banco, 028, coluna, gatilho esperado e leitura da fila validadas.'
 app=$(docker run -d --network "container:$pg" "${limits[@]}" -e DATABASE_URL "$image")
 unset DATABASE_URL POSTGRES_PASSWORD
 ready=0
@@ -114,6 +150,7 @@ job_state() {
       AND NOT EXISTS (SELECT FROM public.outbox)"
 }
 echo 'REVOKE SELECT ON public.jobs FROM lab_app' | sql
+queue_read f
 sql < scripts/image-job.sql
 docker exec -i "$app" /bin/node --input-type=module <<'JS'
 import assert from "node:assert/strict";
@@ -125,6 +162,7 @@ for (const [path, status, expected] of [["live",200,{live:true}],["ready",503,{r
 JS
 [[ $(job_state) == pending ]]
 echo 'GRANT SELECT ON public.jobs TO lab_app' | sql
+queue_read t
 for i in {1..20}; do
   state=$(job_state)
   [[ $state == done ]] && break
