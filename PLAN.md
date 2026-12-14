@@ -157,3 +157,6 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] M5 • Ensaio de retorno do pacote de laboratório N → N−1 → N em restore_check. Conferir alertas aceitos, incertos e pendentes.
 
 - [X] #135 • Ensaio T6 da recusa de snapshot antigo em PG17 sintético e verificação de resíduos após retorno de versão. Garantia fora do laboratório pendente de M5.
+
+- [X] #153 • Distinguir seleção, interrupção antes da entrega do 303 e chegada ao checkout em ensaio explícito.
+- [X] #153 • Testar falha HTTP 503 no checkout após entrega do redirecionamento e recuperação com 200.

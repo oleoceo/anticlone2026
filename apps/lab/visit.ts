@@ -13,7 +13,7 @@ export function visitPanel(origin: string, id: string, path: string) {
     return "";
   return `<section id="visit-test" hidden aria-label="Visita de teste">
 <h2>Visita de teste</h2>
-<p>Escolha o tráfego e teste uma ação em nova aba. “Testar página” abre o destino da página. “Testar CTA” abre o checkout da oferta escolhida. Não há compra real.</p>
+<p>Nesta cópia, uma visita comum apenas monitora. Escolha o tráfego e teste uma ação em nova aba. “Testar página” abre o destino da página. “Testar CTA” abre o checkout da oferta escolhida. Não há compra real.</p>
 <form method="post" action="/visit-test" target="_blank" rel="noopener">
 <label>Tráfego sintético <select name="traffic"><option value="unknown">Sem sinais suficientes</option><option value="paid">Pago</option><option value="organic">Orgânico</option><option value="referral">Referência</option></select></label>
 <label>Oferta sintética <select name="source">${ctaPaths.map((p) => "<option>" + p + "</option>").join("")}</select></label>
