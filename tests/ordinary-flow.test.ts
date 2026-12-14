@@ -1,6 +1,8 @@
 import { chromium } from "@playwright/test";
 import { Pool } from "pg";
 import { expect, test } from "vitest";
+import { startAdmin } from "../apps/admin/server.js";
+import { diagnostic } from "../apps/lab/diagnostic.js";
 import { lab } from "../apps/lab/index.js";
 import { prepareExample } from "../apps/lab/preview-example.js";
 import {
@@ -10,7 +12,7 @@ import {
 import { watchCheckoutFailure } from "./checkout-failure.js";
 import { closeResources } from "./close-resources.js";
 
-test("T4 • cópia em 360px separa monitoramento, ensaio, página e clique real", async () => {
+test("T4 • visão geral privada conta chegadas reais da cópia em 360px e exclui ensaio e 503", async () => {
   if (!process.env.DATABASE_URL) throw Error("use scripts/check.sh");
   const db = new Pool({ connectionString: process.env.DATABASE_URL });
   const failure = watchCheckoutFailure();
@@ -23,8 +25,42 @@ test("T4 • cópia em 360px separa monitoramento, ensaio, página e clique real
     cleanup.unshift(() => local.close());
     await prepareExample(db, local);
     const [original, copy] = local.urls;
+    const admin = await startAdmin(
+      db,
+      () => diagnostic(db, local.id, copy),
+      0,
+      Date.now,
+      local.testNotification,
+      local.id,
+    );
+    cleanup.unshift(() => admin.app.close());
     const browser = await chromium.launch();
     cleanup.unshift(() => browser.close());
+    // A sessão administrativa fica isolada do navegador da visita.
+    const operator = await browser.newContext();
+    const url =
+      admin.url +
+      "/overview?days=7&project=" +
+      local.project +
+      "&domain=127.0.0.1";
+    expect((await operator.request.get(url)).status()).toBe(401);
+    const login = await operator.request.post(admin.url + "/session", {
+      headers: { Origin: admin.url },
+      data: { key: admin.key },
+    });
+    expect(login.status()).toBe(204);
+    async function checkOverview(page: number, conversion: number) {
+      const response = await operator.request.get(url);
+      expect(response.status()).toBe(200);
+      const data = await response.json();
+      expect(data.arrivals).toEqual({ page, conversion });
+      expect(data.sessionMetrics).toMatchObject({
+        sessions: 1,
+        eligible: null,
+        mitigated: null,
+        mitigationRate: null,
+      });
+    }
     const context = await browser.newContext({
       viewport: { width: 360, height: 740 },
     });
@@ -51,6 +87,7 @@ test("T4 • cópia em 360px separa monitoramento, ensaio, página e clique real
     await local.drain();
     expect(page.url()).toBe(copy + "/vendas");
     expect(await events()).toEqual([]);
+    await checkOverview(0, 0);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -63,6 +100,7 @@ test("T4 • cópia em 360px separa monitoramento, ensaio, página e clique real
     await popup.waitForURL(original + "/checkout/premium");
     await popup.close();
     expect(await events()).toEqual([]);
+    await checkOverview(0, 0);
     const redirects: string[] = [];
     page.on("response", (r) => {
       if (r.status() === 303) redirects.push(r.url());
@@ -77,6 +115,7 @@ test("T4 • cópia em 360px separa monitoramento, ensaio, página e clique real
       { action: "page", kind: "redirect", status: 303 },
       { action: "page", kind: "destination", status: 200 },
     ]);
+    await checkOverview(1, 0);
     const config = (await readProjectPolicies(db, local.project))!;
     await saveProjectPolicies(db, local.project, {
       revision: config.revision,
@@ -99,6 +138,7 @@ test("T4 • cópia em 360px separa monitoramento, ensaio, página e clique real
       expect((await events()).filter((e) => e.kind === "click")).toHaveLength(
         status === 503 ? 0 : 1,
       );
+      await checkOverview(1, 0);
       if (status === 503) failure.arm(original);
       const [target] = await Promise.all([
         page.waitForResponse(original + "/checkout/premium"),
@@ -113,6 +153,7 @@ test("T4 • cópia em 360px separa monitoramento, ensaio, página e clique real
           { action: "conversion", kind: "redirect", status: 303 },
           { action: "conversion", kind: "destination", status },
         ]);
+      await checkOverview(1, status === 200 ? 1 : 0);
     }
     expect(redirects).toEqual(Array(3).fill(copy + "/ordinary/start"));
   } finally {

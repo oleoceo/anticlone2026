@@ -356,4 +356,14 @@ Maestro em Prova216D, base 11506c2. Frontend revisou aquisição e descarte. A r
 - Ensaio focado aprovado. Primeira execução integral de `bash scripts/check.sh` parou com 267/268 integrações por timeout de 5 s em `tests/traffic-matrix.test.ts:42`. Repetição integral sem ajustes terminou com código 0, 368/368 unitários e 268/268 integrações, auditoria sem vulnerabilidades, repetição de 029, recuperação, pacotes, imagens e retorno e1b9d39 → 11506c2 → e1b9d39 aprovados. Nenhum SIGTERM observado nestas duas execuções.
 
 ## #216E • Chegadas confirmadas
-Chegadas216E sobre 45c7fbc. Dashboard, API e 20 testes focados aprovados com PostgreSQL 17 e Chromium. O teste do painel usa provas sintéticas gravadas no banco. A integração de ponta a ponta com o emissor de Visita216C ainda está pendente.
+Chegadas216E sobre 45c7fbc. Dashboard, API e 20 testes focados aprovados com PostgreSQL 17 e Chromium. O teste do painel usa provas sintéticas gravadas no banco. A integração com o emissor de Visita216C foi verificada em Aceite216.
+
+## Aceite216 • Visita comum e visão geral privada
+
+Andar Aceite216, branch `ac/m4c-aceite216`, HEAD combinado `492fcb7`. O T4 em `tests/ordinary-flow.test.ts` usa a mesma instância local e o mesmo PostgreSQL 17 para a visita Chromium em 360 px e o servidor administrativo. Um contexto separado confirma 401 sem sessão, autentica e consulta `GET /overview` para o projeto sintético, domínio 127.0.0.1 e período de sete dias. As provas vêm dos handlers da visita existente, sem inserção direta de tentativas ou eventos.
+
+O monitoramento inicial e o ensaio explícito mantiveram página e CTA em 0/0. A chegada 200 de página levou a 1/0. A preparação sem clique e o checkout 503 mantiveram 1/0. O checkout 200 levou a 1/1. Em todas as leituras autenticadas houve uma sessão e os campos `eligible`, `mitigated` e `mitigationRate` permaneceram nulos.
+
+Instalação offline, 18 testes focados, Prettier, ESLint, TypeScript, 368 unitários, build, auditoria npm e 288 integrações aprovados.
+
+`bash scripts/check.sh` integral terminou com código 0. T6 validou reaplicação da 029 com provas, restauração em banco separado, prontidão, pacotes e imagens isoladas. O retorno de versão foi `492fcb7` → `31e1941` → `492fcb7`. SHA-256 do pacote do laboratório combinado `66ac6786652edd341362ea70021e3864531282c68aae04c8d9aaf3db4081fe53`. O teste de aceite rodou no worktree. O pacote contém o produto do HEAD combinado.

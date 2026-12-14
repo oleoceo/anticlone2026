@@ -208,4 +208,4 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 
 ## #216E • Chegadas confirmadas
 - [X] Exibir contagens separadas no Dashboard local com provas sintéticas.
-- [ ] Verificar visita, chegada e contagem na mesma instância após integrar #216C.
+- [X] Verificar visita, chegada e contagem na mesma instância após integrar #216C.
