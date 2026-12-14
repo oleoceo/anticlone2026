@@ -258,3 +258,7 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] Em f934996, 347 testes unitários e 251 de integração, restauração PG17, compilação duplicada com bytes idênticos e pacote extraído com dependências de execução. A API respondeu em restore_check, os assets administrativos abriram e o relatório privado recusou acesso sem sessão.
 - [X] Os oito cliques explícitos com sinais sintéticos verificam quatro chegadas pelo conteúdo e URL e quatro bloqueios a 0%. Diagnóstico com percentuais intermediários repetível sem renovar sessão.
 - [ ] Atribuição e confirmação em visitas comuns autorizadas, separadas do ensaio explícito. Garantias de remoção após restauração, rollback N−1 e imagem de homologação ainda pendentes.
+
+## M5 • Retorno de versão no laboratório
+- [X] T6 com 0e4f2d0 → 483fa26 → 0e4f2d0 sobre banco restaurado. Escrita e leitura cruzadas de projeto, revisão, resumo, /ready, assets e bloqueio privado validados. Três alertas restaurados inalterados nas três etapas e zero conexões SMTP. scripts/check.sh passou com 598 testes.
+- [ ] Voltar a artefato original assinado em homologação, validar esquema sob mudança e assegurar expurgo de backups e WAL com Hermes. O ensaio recompila revisões. Sem implantação externa.

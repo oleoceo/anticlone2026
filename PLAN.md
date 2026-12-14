@@ -154,4 +154,4 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] #153 • Laboratório explícito em quatro categorias, página e CTA, com 0%, 100% e diagnóstico de percentuais intermediários.
 - [X] M5 • Testar pacote de laboratório versionado e reproduzível sobre banco restaurado. Seguem pendentes imagem, operação externa e rollback.
 
-- [ ] M5 • Ensaio de retorno do pacote de laboratório N → N−1 → N em restore_check. Conferir alertas aceitos, incertos e pendentes.
+- [X] M5 • Ensaio de retorno do pacote de laboratório N → N−1 → N em restore_check. Conferir alertas aceitos, incertos e pendentes.
