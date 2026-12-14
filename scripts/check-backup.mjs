@@ -209,28 +209,7 @@ function restore([id, target, expected, prior]) {
     );
     const digest = sql("postgres", state).toString().trim();
     const admin = (command) => sql("template1", command);
-    try {
-      admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
-      let rejected = false;
-      try {
-        reference();
-      } catch (error) {
-        if (error.message !== "Referência de recuperação inválida.")
-          throw error;
-        rejected = true;
-      }
-      if (!rejected) throw Error();
-    } finally {
-      admin("ALTER DATABASE postgres ALLOW_CONNECTIONS true");
-    }
-    const published = generation();
-    if (published !== expected) throw Error();
-    sql(
-      witness,
-      `UPDATE trusted SET generation='${published}' WHERE singleton`,
-    );
-    try {
-      admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
+    function restoreOffline() {
       verifyBackup(publicKey, reference(), archive, signature);
       admin("CREATE DATABASE restore_offline TEMPLATE template0");
       replay(offline, reference);
@@ -245,6 +224,38 @@ function restore([id, target, expected, prior]) {
         throw Error();
       sql(offline, inspect);
       if (sql(offline, state).toString().trim() !== digest) throw Error();
+    }
+    try {
+      admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
+      let rejected = false;
+      try {
+        restoreOffline();
+      } catch (error) {
+        if (error.message !== "Referência de recuperação inválida.")
+          throw error;
+        rejected = true;
+      }
+      if (
+        !rejected ||
+        admin(
+          "SELECT count(*) FROM pg_database WHERE datname='restore_offline'",
+        )
+          .toString()
+          .trim() !== "0"
+      )
+        throw Error();
+    } finally {
+      admin("ALTER DATABASE postgres ALLOW_CONNECTIONS true");
+    }
+    const published = generation();
+    if (published !== expected) throw Error();
+    sql(
+      witness,
+      `UPDATE trusted SET generation='${published}' WHERE singleton`,
+    );
+    try {
+      admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
+      restoreOffline();
     } finally {
       admin("ALTER DATABASE postgres ALLOW_CONNECTIONS true");
     }
