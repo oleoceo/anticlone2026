@@ -163,3 +163,5 @@ O T6 usa scratch com o Node do executor em Linux x86-64, sem baixar uma nova dis
 ## M5 • Recusa de inicialização do laboratório
 
 Antes de abrir portas ou preparar dados, o processo exige leitura das colunas usadas no esquema local, uma geração de recuperação válida e os três gatilhos esperados habilitados para operações normais. A checagem usa consultas sem escrita. Atualizar apps/lab/startup.ts ao alterar esse contrato. A verificação não certifica tipos, conteúdos das funções, permissões de escrita ou ausência de mudanças posteriores. O diagnóstico durante a execução segue separado em /live e /ready.
+
+A recriação de uma geração ausente pela 028 é exercitada apenas em base sintética recém-criada, sem projetos. Em restauração, uma geração ausente continua sendo motivo para recusar a base. Reaplicar a migração não comprova que um backup respeita as exclusões definitivas.

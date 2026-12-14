@@ -120,9 +120,17 @@ expect_refusal "container:$pg"
 sql < "$runtime/db/028.sql"
 check_schema
 echo 'T6: geração ausente recusada sem recriação automática e recuperada pela migração 028.'
+queue_read() {
+  local access
+  access=$(docker exec "$pg" psql -XAtq -U postgres -v ON_ERROR_STOP=1 -c "SELECT has_table_privilege('lab_app','public.jobs','SELECT')")
+  [[ $access == "$1" ]]
+}
+queue_read t
 echo 'REVOKE SELECT ON public.jobs FROM lab_app' | sql
+queue_read f
 expect_refusal "container:$pg"
 echo 'GRANT SELECT ON public.jobs TO lab_app' | sql
+queue_read t
 echo 'T6: recusas sem configuração, banco, 028, coluna, gatilho esperado e leitura da fila validadas.'
 app=$(docker run -d --network "container:$pg" "${limits[@]}" -e DATABASE_URL "$image")
 unset DATABASE_URL POSTGRES_PASSWORD
@@ -142,6 +150,7 @@ job_state() {
       AND NOT EXISTS (SELECT FROM public.outbox)"
 }
 echo 'REVOKE SELECT ON public.jobs FROM lab_app' | sql
+queue_read f
 sql < scripts/image-job.sql
 docker exec -i "$app" /bin/node --input-type=module <<'JS'
 import assert from "node:assert/strict";
@@ -153,6 +162,7 @@ for (const [path, status, expected] of [["live",200,{live:true}],["ready",503,{r
 JS
 [[ $(job_state) == pending ]]
 echo 'GRANT SELECT ON public.jobs TO lab_app' | sql
+queue_read t
 for i in {1..20}; do
   state=$(job_state)
   [[ $state == done ]] && break
