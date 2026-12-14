@@ -2,7 +2,7 @@
 SET search_path TO pg_catalog;
 WITH definitions(kind, relation, object_name, definition, flags) AS (
     -- pg_dump compacts gaps left by dropped columns. Compare visible order.
-    SELECT 'column', t.relname, a.attname,
+    SELECT 'column', t.relname, a.attname::text,
            jsonb_build_array(
              row_number() OVER (PARTITION BY t.oid ORDER BY a.attnum),
              format_type(a.atttypid, a.atttypmod), a.attndims,
@@ -44,6 +44,13 @@ WITH definitions(kind, relation, object_name, definition, flags) AS (
     FROM pg_constraint c
     JOIN pg_class t ON t.oid = c.conrelid
     WHERE t.relnamespace = 'public'::regnamespace
+    UNION ALL
+    -- Include helpers called indirectly. Text avoids truncating long signatures to name.
+    SELECT 'routine', n.nspname, p.oid::regprocedure::text, pg_get_functiondef(p.oid),
+           ARRAY[p.prosecdef, p.proisstrict]
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.prokind IN ('f', 'p', 'w')
     UNION ALL
     SELECT 'trigger', t.relname, g.tgname, jsonb_build_array(pg_get_triggerdef(g.oid), g.tgenabled, pg_get_functiondef(g.tgfoid))::text,
            ARRAY[g.tgisinternal]

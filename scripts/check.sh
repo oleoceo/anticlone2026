@@ -290,6 +290,12 @@ CREATE TABLE public.column_probe (
   optional text,
   amount numeric(10,2)
 );
+CREATE FUNCTION public.t6_helper() RETURNS integer LANGUAGE sql AS 'SELECT 1';
+CREATE FUNCTION public.t6_helper(integer) RETURNS integer LANGUAGE sql AS 'SELECT $1';
+CREATE FUNCTION public.t6_trigger() RETURNS trigger LANGUAGE plpgsql AS
+  'BEGIN PERFORM public.t6_helper(); RETURN NEW; END';
+CREATE TRIGGER t6_insert AFTER INSERT ON public.column_probe
+  FOR EACH ROW EXECUTE FUNCTION public.t6_trigger();
 CREATE SEQUENCE public.link_probe MAXVALUE 10000;
 CREATE SEQUENCE public.owner_probe OWNED BY public.column_probe.label;
 SQL
@@ -310,6 +316,14 @@ check_drift() {
     exit 1
   }
 }
+check_drift direct "CREATE OR REPLACE FUNCTION public.t6_trigger() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END';"
+check_drift helper "CREATE OR REPLACE FUNCTION public.t6_helper() RETURNS integer LANGUAGE sql AS 'SELECT 2';"
+check_drift overload "CREATE OR REPLACE FUNCTION public.t6_helper(integer) RETURNS integer LANGUAGE sql AS 'SELECT 3';"
+probe_sql <<'SQL'
+DROP FUNCTION public.t6_helper(integer);
+CREATE FUNCTION public.t6_helper(integer) RETURNS integer LANGUAGE sql AS 'SELECT $1';
+SQL
+[[ $(structure structure_probe) == "$baseline" ]]
 cases=()
 while IFS='|' read -r name ddl; do
   cases+=("$name")
@@ -341,10 +355,10 @@ check_structure() {
   local restored
   restored=$(structure restore_check)
   [[ $restored == "$expected_structure" ]] || {
-    echo 'Diferença nas colunas, sequências, índices, restrições ou gatilhos restaurados.' >&2
+    echo 'Diferença nas colunas, sequências, índices, restrições, rotinas ou gatilhos restaurados.' >&2
     exit 1
   }
-  echo 'T6: colunas, sequências, índices, restrições e gatilhos públicos conferidos.'
+  echo 'T6: colunas, sequências, índices, restrições, rotinas e gatilhos públicos conferidos.'
 }
 check_structure
 

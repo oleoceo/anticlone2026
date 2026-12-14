@@ -576,3 +576,6 @@ Continuação GatilhosM5 no mesmo script e andar. Maestro verifica diretamente 4
 
 ### M5 ContratoM5 · ac/m5-contrato-gatilhos
 Maestro sobre 75a9497 em apps/lab/startup.ts e scripts/check.sh. Recusar gatilhos com nome e modo válidos mas função, evento, granularidade, condição ou tabela de transição incompatíveis com 001 e 028. T6 real PG17 com rollback e controle positivo, revisão Painel75.
+
+### FuncoesM5 · ac/m5-funcoes
+Maestro sobre c6ad8ef em scripts/restore-structure.sql e scripts/check.sh. T6 PG17 isolado para função direta, auxiliar pública e sobrecarga. Preservar digest após recriação idêntica e restauração. Escopo da comparação em check.sh, sem alterar liberação de backup.
