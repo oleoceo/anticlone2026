@@ -179,3 +179,7 @@ O resumo SHA-256 usa definições geradas pelo mesmo PG17 com search_path fixo. 
 ## M5 • Colunas e sequências restauradas
 
 O resumo do catálogo em PG17 usa a posição entre colunas visíveis, pois uma restauração pode compactar posições deixadas por colunas removidas. Inclui nome, tipo formatado, dimensões declaradas, collation, nulabilidade, expressão de valor padrão ou geração e modo de identidade das tabelas comuns e particionadas de public. Para sequências públicas, compara tipo, início, incremento, limites, cache, ciclo e vínculo com esquema, tabela e coluna. O valor corrente e is_called continuam na comparação separada de estado. A comparação não certifica privilégios ou definições internas de tipos personalizados.
+
+## M5 • Diagnóstico local de leitura
+
+Um ponto de entrada separado evita os efeitos de inicialização da API de ingestão, incluindo o expurgo de vínculos expirados. O diagnóstico não herda origens permitidas. Recusa escrita antes da análise do corpo e verifica o modo de leitura no PostgreSQL. O perfil mantém o acesso restrito ao loopback. A prontidão medida aqui não certifica processamento da fila, autorização de sites ou aptidão para homologação.
