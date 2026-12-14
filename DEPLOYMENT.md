@@ -51,3 +51,11 @@ Cada versão lê o nome do projeto sintético deixado pela anterior, edita-o pel
 Execute `bash scripts/check.sh` com histórico Git disponível. No ensaio T6 o processo gera um par Ed25519 temporário, assina os dois arquivos de laboratório e remove o arquivo da chave privada antes de instalar os pacotes. A verificação usa a chave pública local e a revisão esperada pelo processo. Apenas os bytes verificados seguem para o extrator. Na retomada, o script confere o SHA-256, verifica novamente a assinatura de N e reinstala suas dependências em uma terceira árvore vazia. O SHA-256 é conferido também ao final.
 
 O ensaio depende de um executor local confiável. As versões são recompiladas na mesma execução. A chave temporária não autentica uma release externa. Nenhuma chave segue no pacote. O verificador carrega o pacote em memória e foi dimensionado para os pequenos arquivos sintéticos do laboratório.
+
+### Imagem descartável para T6
+
+O teste `bash scripts/check.sh` chama `scripts/check-image.sh` somente com o pacote retomado e verificado. Requer Linux x86-64 com glibc, Node 24, Docker e PostgreSQL 17 Alpine. O contexto de build temporário contém o executável Node do executor, suas bibliotecas dinâmicas, os artefatos compilados, o manifesto da aplicação e dependências de execução. O build parte de scratch, sem rede. A imagem não é enviada a um registro.
+
+O laboratório roda como 10001:10001, sem capabilities, com no-new-privileges, raiz somente leitura e tmpfs para a chave privada do painel. Apenas o PostgreSQL temporário e a aplicação compartilham o loopback do ensaio. Nenhuma porta é publicada. O script remove contêineres e etiqueta ao sair. Camadas podem ficar no cache local do Docker. A imagem e a versão de Node dependem do executor e não constituem um artefato assinado de homologação. A assinatura verificada cobre o pacote antes da montagem da imagem.
+
+O banco da imagem recebe apenas migrações e dados sintéticos. O papel lab_app não é superusuário. A senha aleatória é exclusiva do ensaio e pode ser lida por quem administra o Docker enquanto o contêiner está ativo. Não reutilizar esse modelo para segredos externos. A preparação de homologação ainda exige imagem com procedência independente, separação dos serviços e gestão de segredos em ambiente delegado.

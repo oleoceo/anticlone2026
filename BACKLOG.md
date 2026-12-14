@@ -423,3 +423,9 @@ Maestro em Chegada153 ac/m4c-chegada153 integra o caso ao T5 do PR #181 após ap
 ## M5 • Assinatura local e reinstalação no retorno
 - Maestro em Assinatura182 ac/m5-assinatura182 implementa scripts/lab-signature.mjs e integra scripts/check-package.sh. Assinatura Ed25519 local associada ao perfil, revisão e bytes do pacote. Verificar antes de extrair e repetir com árvore limpa ao retomar N. Sem exportar chaves nem alterar infraestrutura.
 - Ingestao75 em ac/m4-ingestao75 cria scripts/lab-signature.test.mjs com node:test e dados temporários. Frontend em ac/m4-painel-ux revisa isolamento do retorno e Painel75 em ac/m4-painel75 revisa verificação da assinatura em leitura. Testar adulteração, troca de revisão, chave alheia, saída vazia nas recusas e T6 completo.
+
+## M5 • Imagem descartável do laboratório
+- Maestro em Imagem183 ac/m5-imagem183 integra scripts/check-image.sh, scripts/check-package.sh e scripts/lab.Dockerfile. Montar apenas a partir do pacote verificado e Node local, sem rede de build ou publicação. Verificar isolamento e depois inicialização e encerramento com PG17 sintético sem portas publicadas.
+- Ingestao75 em ac/m4-ingestao75 cria scripts/verify-image.mjs para conferir processo e conteúdo isolados. Frontend em ac/m4-painel-ux cria scripts/verify-image-http.mjs para consultar o laboratório iniciado. Painel75 em ac/m4-painel75 revisa em leitura. T6 obrigatório.
+- Segunda entrega M5 no mesmo andar. Maestro restringe a conta SQL da aplicação no PG17 temporário, interrompe e restabelece apenas SELECT em jobs nesse banco sintético e testa /live, /ready, acesso administrativo e recuperação do mesmo processo.
+- Após revisão Frontend, Ingestao75 em ac/m4-ingestao75 cria scripts/image-job.sql para inserir uma observação sintética da origem original no banco recém-criado da imagem enquanto jobs está indisponível. Maestro verifica pending antes da recomposição e done depois, sem incidente ou alerta.

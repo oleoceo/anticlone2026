@@ -164,3 +164,7 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] M5 • Autenticar revisão e conteúdo do pacote com assinatura temporária antes da extração local.
 - [X] M5 • Retomar N em diretório limpo com os mesmos bytes assinados após N−1 no banco restaurado.
 - [ ] M5 • Validar imagens, confiança externa da release e recuperação sem depender do banco de origem em ambiente autorizado.
+
+- [X] M5 • Construir e validar uma imagem descartável do laboratório a partir do pacote verificado, sem portas publicadas.
+- [X] M5 • Diferenciar processo vivo de serviço pronto e confirmar retomada do processamento após perda temporária de acesso à fila.
+- [ ] M5 • Validar falhas durante inicialização, antes de disponibilizar o painel.

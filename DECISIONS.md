@@ -155,3 +155,7 @@ Antes de habilitar exclusão definitiva fora do laboratório, Hermes e o proprie
 ## M5 • Procedência no ensaio de retorno
 
 O formato assinado associa o domínio anticlone-lab-v1, a revisão Git esperada e o conteúdo binário do arquivo comprimido, com separadores NUL. O verificador entrega ao tar o mesmo buffer que validou. O manifesto de arquivos extraídos continua obrigatório. Repetir a compilação testa reprodutibilidade. Reinstalar a partir dos mesmos bytes testa a retomada sem aproveitar dependências ou arquivos modificados na primeira execução. A confiança de homologação exige artefatos originais e chave de verificação mantida fora deles.
+
+## M5 • Escopo do teste de imagem
+
+O T6 usa scratch com o Node do executor em Linux x86-64, sem baixar uma nova distribuição no build. A aplicação só recebe as dependências de execução. O PostgreSQL descartável desta imagem é independente do banco de retorno de versão e do preview. A verificação de disponibilidade retira temporariamente a leitura da fila de uma conta SQL de teste, mantendo o processo vivo. O teste não altera papéis do host nem do preview. A imagem deve parar com código zero ao receber SIGTERM.

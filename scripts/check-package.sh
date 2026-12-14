@@ -66,6 +66,7 @@ verify_runtime previous previous
 verify_digest
 prepare_runtime resumed "$expected" lab
 verify_runtime resumed resumed
+bash scripts/check-image.sh "$tmp/resumed"
 verify_digest
 echo "Ensaio de retorno $expected -> $previous -> $expected"
 (cd "$tmp" && sha256sum lab.tar.gz previous.tar.gz)

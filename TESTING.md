@@ -34,3 +34,9 @@ Em tests/ordinary-active.test.ts, o Chromium visita a cópia sem injetar sessão
 ## M5 • Verificação de pacotes do laboratório
 
 Execute `node --test scripts/lab-signature.test.mjs` para conferir a saída binária, mudança de revisão, bit alterado, chave alheia, PEM concatenado, chave privada apresentada ao verificador e assinatura modificada ou truncada. As recusas não podem liberar bytes em stdout. O T6 em `bash scripts/check.sh` usa chaves novas, dois arquivos assinados e três instalações independentes. A retomada de N deve reler o mesmo pacote após N−1, preservar as exclusões e não disparar SMTP.
+
+## M5 • Imagem sem portas publicadas
+
+No T6, verify-image.mjs confere processo, rede, montagens e conteúdo antes de inicializar a aplicação. verify-image-http.mjs verifica os diagnósticos das duas páginas, arquivos privados do painel, chave 0600, rejeição de /report anônimo e prontidão. O ensaio retira SELECT de lab_app em jobs somente no banco descartável e exige /live 200 e /ready 503. Restabelece a leitura, exige /ready 200 e repete as verificações HTTP no mesmo contêiner. A parada por SIGTERM exige código zero.
+
+O ensaio da fila insere uma observação sintética da página original enquanto a conta de execução não consegue ler jobs. Exige uma tarefa pendente durante a falha e concluída em até vinte consultas após devolver SELECT, sem incidente nem alerta.

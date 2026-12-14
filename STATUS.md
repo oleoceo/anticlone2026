@@ -275,4 +275,9 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 
 ## M5 • Assinatura e reinstalação locais
 - [X] b06a886 • 347 unitários, 254 de integração e 7 verificações do executor node:test aprovadas. No T6, b06a886 → e58eaec → b06a886 em três instalações independentes. O pacote retomado manteve o mesmo digest e assinatura. Backup anterior à exclusão recusado, três alertas preservados e nenhuma conexão SMTP. Teste adicional com consumidor interrompido retornou falha controlada.
-- [ ] Próxima entrega local prevista para M5, isolar a imagem de execução do perfil de laboratório. Sem homologação. A assinatura efêmera não estabelece confiança externa nem resolve expurgo de backups e WAL.
+- [ ] Validação de confiança externa e homologação pendentes. A assinatura efêmera não estabelece confiança externa nem resolve expurgo de backups e WAL.
+
+## M5 • Imagem e recuperação da fila
+- [X] 4e05e62 • Imagem descartável com Node local, usuário 10001, raiz somente leitura, loopback exclusivo, sem portas publicadas. Painel privado e encerramento com código zero verificados.
+- [X] a1f863b • Tarefa do original pendente durante falha de leitura e concluída após recuperação no mesmo processo. Nenhum incidente ou alerta registrado. 347 testes unitários, 254 de integração, 7 verificações de assinatura, restauração, retorno de versão e imagem passaram no laboratório.
+- [ ] Próxima entrega local M5 • verificar inicialização diante de esquema incompleto e falha do banco, com limpeza de recursos. Imagem segregada para homologação, segredos externos e expurgo de backups continuam pendentes.
