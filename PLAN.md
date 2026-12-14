@@ -197,3 +197,4 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] M5 • #210 Restaurar backup pós-exclusão após reinício da referência sem consultar a réplica de origem.
 - [X] M5 • #211 Recuperar referência após queda durante uma publicação no cluster T6.
 - [X] M5 • #212 Validar preservação da publicação da exclusão com queda durante escrita posterior.
+- [X] M4B • #213 Isolar expurgo por origem com hashes coincidentes e preservar limpeza sem origem.

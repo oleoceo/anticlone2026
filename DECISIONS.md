@@ -258,3 +258,6 @@ Interromper somente o contêiner PG17 descartável da referência T6 sem rede. O
 
 ## M5 #212 • Durabilidade da geração de exclusão
 Conferir a versão da linha da referência por xmin antes e depois da queda durante a próxima gravação. Somente no PG17 recém-criado do teste, antes de qualquer volta do contador de transações. O leitor independente confere a geração e o ensaio de restauração valida o conteúdo.
+
+## M4B #213 • Identidade no expurgo
+Limpar o vínculo de uma observação quando instalação, origem do payload e hash coincidirem com o vínculo vencido. Para registros antigos sem origem utilizável (ausente, nula ou vazia), manter a remoção por instalação e hash. A origem é obrigatória para vincular sessões. A limpeza não exclui a evidência nem usa o hash como identificador de pessoa.
