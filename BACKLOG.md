@@ -298,3 +298,10 @@ GET e POST privados em /projects/:id/policies. Regras independentes de página e
 
 - Maestro em Pausa153, ac/m4c-pausa153. Migração 025, apps/admin/pages.ts e server.ts, painel Pages, verificação local e scripts. POST /projects/:id/pages/:pageId/pause com revision e paused boolean. Histórico por página sem retenção após exclusão.
 - Frontend em ac/m4-painel-ux cria tests/page-pause-flow.test.ts para teclado, recarga e isolamento em 360 px. Ingestao75 em ac/m4-ingestao75 cria tests/page-pause.test.ts para concorrência e isolamento PG17. Painel75 revisa somente leitura.
+
+## #153 • Cadastro de CTAs por página
+
+- Maestro em Ctas153, ac/m4c-ctas153. Migração 026, API privada, catálogo local de links e integração do painel. Chave por página e caminho, revisão individual e remoção em cascata.
+- Painel75 em ac/m4-painel75 cria apps/web/page-ctas.tsx. Frontend em ac/m4-painel-ux cobre edição e persistência em tests/page-ctas-flow.test.ts. Ingestao75 em ac/m4-ingestao75 cobre isolamento e concorrência em tests/page-ctas.test.ts.
+
+- [ ] B12 • Reconhecer pontos de conversão nas páginas autorizadas, tratar links compartilhados por mais de uma oferta e suportar outros tipos de CTA. Validar a avaliação por ação e a execução separadamente.

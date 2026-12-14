@@ -1,3 +1,4 @@
+import { StaleCta } from "./page-ctas.js";
 import { PolicyEditor, StalePolicies } from "./project-policies.js";
 import { PercentageEditor, StalePercentages } from "./project-percentages.js";
 import { QueueHealthPanel } from "./queue-health.js";
@@ -266,6 +267,15 @@ function Panel({
       }
       end(expiredMessage);
       throw new SessionExpired(expiredMessage);
+    }
+    if (path.endsWith("/ctas") && !res.ok) {
+      if (res.status === 409)
+        throw new StaleCta(
+          "Este link já foi cadastrado ou alterado. Recarregue os CTAs.",
+        );
+      if (res.status === 400)
+        throw Error("Confira o nome e os caminhos do CTA.");
+      throw Error("CTAs indisponíveis. Atualize as páginas do projeto.");
     }
     if (path.endsWith("/policies") && !res.ok) {
       if (res.status === 409)

@@ -67,3 +67,7 @@ GET e POST privados em /projects/:id/policies usam a sessão do painel e recusam
 ## #153 • Pausa por página
 
 A migração 025 adiciona pages.paused e page_pause_history. POST /projects/:id/pages/:pageId/pause recebe a revisão da página e paused booleano. A transação bloqueia projeto e página nessa ordem. Uma revisão vencida retorna 409. Repetição com revisão atual preserva a revisão e o histórico. A listagem inclui paused apenas quando verdadeiro. A leitura para avaliação local recusa vínculos em rotas pausadas. A exclusão definitiva da página remove os registros de pausa em cascata.
+
+## #153 • CTAs individuais do laboratório
+
+A migração 026 cria page_ctas com unicidade por projeto, página e caminho de origem. cta_history mantém as versões com UUID e horário do servidor. A consulta privada GET /projects/:id/pages/:pageId/ctas retorna a versão mais recente de cada vínculo em ordem de caminho. O POST exige sessão, CSRF, origem válida e revisão individual. A primeira gravação usa revision nula. A edição exige a revisão vigente do mesmo caminho. Ao excluir definitivamente a página, ambas as tabelas são limpas em cascata.
