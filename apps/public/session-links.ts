@@ -18,7 +18,7 @@ export async function cleanupExpiredSessionLinks(
     FROM expired AS e
     WHERE o.installation_id = e.installation_id
       AND o.session_hash = e.session_hash
-      AND o.payload->>'origin' = e.origin
+      AND (o.payload->>'origin' = e.origin OR NULLIF(o.payload->>'origin', '') IS NULL)
   `);
 }
 
