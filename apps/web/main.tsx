@@ -1,3 +1,4 @@
+import { ProjectLinks } from "./project-links.js";
 import { PolicyPanel } from "./policy-panel.js";
 import { StaleCta } from "./page-ctas.js";
 import { PolicyEditor, StalePolicies } from "./project-policies.js";
@@ -664,6 +665,10 @@ function Panel({
       setArea("projects");
       returnId.current = selected?.id ?? null;
     });
+  const labActive =
+    !!selected &&
+    !selected.archived &&
+    selected.installations.some((i) => i.id === report?.labInstallation);
   return (
     <>
       <header>
@@ -847,69 +852,35 @@ function Panel({
                     ← Voltar
                   </button>
                   <h1>{selected.name}</h1>
-                  {!selected.archived &&
-                    selected.installations.some(
-                      (i) => i.id === report.labInstallation,
-                    ) && (
-                      <section
-                        className="coverage"
-                        aria-label="Guia do laboratório"
-                      >
-                        <h2>Como testar a proteção</h2>
-                        <p>
-                          Abra o portal AntiClone Cópia e procure “Visita de
-                          teste”. Use “Testar página” para abrir o destino da
-                          página ou “Testar CTA” para conferir a oferta
-                          escolhida.
-                        </p>
-                        <p>
-                          Para mudar o exemplo, escolha “Políticas” para ativar
-                          as ações, “Percentuais” para escolher o tráfego e
-                          “Páginas → Ver páginas → Ver CTAs” para definir o
-                          checkout de cada oferta.
-                        </p>
-                        <p>
-                          O preview reinicia com dados de exemplo. As alterações
-                          duram até o próximo reinício.
-                        </p>
-                      </section>
-                    )}
-                  <div
-                    className="project-links"
-                    role="group"
-                    aria-label="Seções do projeto"
-                  >
-                    {[
-                      ["policies", "Políticas"],
-                      ["percentages", "Percentuais"],
-                      ...(!selected.archived &&
-                      selected.installations.some(
-                        (i) => i.id === report.labInstallation,
-                      )
-                        ? [["evaluation", "Avaliar"]]
-                        : []),
-                      ["origins", "Origens"],
-                      ["pages", "Páginas"],
-                      ["summary", "Resumo"],
-                      ["incidents", "Incidentes"],
-                      ["alerts", "Alertas"],
-                      ["installations", "Instalações"],
-                    ].map(([id, name]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => {
-                          const target = document.getElementById(
-                            "section-" + id,
-                          );
-                          target?.focus();
-                          target?.scrollIntoView({ block: "start" });
-                        }}
-                      >
-                        {name}
-                      </button>
-                    ))}
-                  </div>
+                  <ProjectLinks lab={labActive} />
+                  {labActive && (
+                    <section
+                      className="coverage"
+                      aria-label="Guia do laboratório"
+                    >
+                      <h2 id="section-guide" tabIndex={-1}>
+                        Como testar a proteção
+                      </h2>
+                      <p>
+                        Abra o portal AntiClone Cópia e procure “Visita de
+                        teste”. Use “Testar página” para abrir o destino da
+                        página ou “Testar CTA” para conferir a oferta escolhida.
+                      </p>
+                      <p>
+                        Para mudar o exemplo, escolha “Políticas” para ativar as
+                        ações, “Percentuais” para escolher o tráfego e “Páginas
+                        → Ver páginas → Ver CTAs” para definir o checkout de
+                        cada oferta.
+                      </p>
+                      <p>
+                        O preview reinicia com dados de exemplo. As alterações
+                        duram até o próximo reinício.
+                      </p>
+                    </section>
+                  )}
+                  <h2 id="section-registration" tabIndex={-1}>
+                    Cadastro do projeto
+                  </h2>
                   <p>{selected.originalOrigin}</p>
                   {selected.description && (
                     <p className="description">{selected.description}</p>
@@ -1004,19 +975,16 @@ function Panel({
                     request={request}
                     run={run}
                   />
-                  {!selected.archived &&
-                    selected.installations.some(
-                      (i) => i.id === report.labInstallation,
-                    ) && (
-                      <PolicyPanel
-                        key={selected.id + evaluationVersion}
-                        projectId={selected.id}
-                        csrf={report.csrf}
-                        busy={busy}
-                        request={request}
-                        run={run}
-                      />
-                    )}
+                  {labActive && (
+                    <PolicyPanel
+                      key={selected.id + evaluationVersion}
+                      projectId={selected.id}
+                      csrf={report.csrf}
+                      busy={busy}
+                      request={request}
+                      run={run}
+                    />
+                  )}
                   <Origins
                     key={"origins-" + selected.id + selected.archived}
                     project={selected}
