@@ -672,14 +672,14 @@ async function restore([id, target, expected, prior, witnessId]) {
     const activePublisher = `SELECT backend_xid FROM pg_stat_activity
             WHERE datname=current_database() AND usename='witness_publisher'
               AND state='active' AND wait_event='PgSleep' AND query LIKE 'DO $crash$%'`;
-    async function crashDuringWrite() {
+    async function crashDuringWrite(saved) {
       // Only this transaction can enter PgSleep after updating the singleton.
       const writer = runWitness(
         "witness_publisher",
         `DO $crash$
         BEGIN
           UPDATE public.trusted SET generation=gen_random_uuid()
-            WHERE singleton AND generation='${published}';
+            WHERE singleton AND generation='${saved}';
           IF NOT FOUND THEN RAISE EXCEPTION 'Base ausente'; END IF;
           PERFORM pg_sleep(60);
           RAISE EXCEPTION 'Interrupção ausente';
@@ -694,7 +694,7 @@ async function restore([id, target, expected, prior, witnessId]) {
           if (xid) break;
         }
         if (!/^[1-9][0-9]*$/.test(xid)) throw Error();
-        restartWitness(published, xid);
+        restartWitness(saved, xid);
       } finally {
         await closed;
       }
@@ -769,7 +769,7 @@ async function restore([id, target, expected, prior, witnessId]) {
     try {
       admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
       restartWitness(published);
-      await crashDuringWrite();
+      await crashDuringWrite(published);
       expectBlocked(oldArchive, oldSignature, "Backup local inválido.");
       rejectRepeatedProof();
       revokeReader();
@@ -881,6 +881,22 @@ async function restore([id, target, expected, prior, witnessId]) {
       }
       if (!blocked || !changed) throw Error();
       assertBlocked();
+      // Fresh PG17 fixture, before transaction-id wraparound. Inspect metadata only.
+      const committedRow = () =>
+        witnessSql(`
+        SELECT xmin FROM public.trusted WHERE singleton
+        AND pg_xact_status(xmin::text::xid8)='committed'`)
+          .toString()
+          .trim();
+      const deletionXid = committedRow();
+      if (!/^[1-9][0-9]*$/.test(deletionXid) || readWitness() !== changed)
+        throw Error();
+      await crashDuringWrite(changed);
+      if (committedRow() !== deletionXid || readWitness() !== changed)
+        throw Error();
+      console.log(
+        "T6: transação da exclusão preservada após queda na gravação seguinte.",
+      );
       recoverDeletion(changed);
       console.log(
         "T6: exclusão antes da liberação bloqueou o destino desatualizado.",
