@@ -312,7 +312,18 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
       page.waitForEvent("popup"),
       launch.press("Enter"),
     ]);
+    async function expectStatusFocus() {
+      await expect
+        .poll(() =>
+          panel
+            .locator("p[role=status]")
+            .first()
+            .evaluate((el) => el === document.activeElement),
+        )
+        .toBe(true);
+    }
     await landing.waitForLoadState();
+    await expectStatusFocus();
     await landing
       .locator("#lab-paint")
       .filter({ hasText: /^[^0-9]*[0-9]+ ms$/ })
@@ -377,12 +388,87 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
     expect(
       (await page.request.get(admin.url + "/lab/scenario/" + next)).status(),
     ).toBe(410);
-    await page.evaluate(() => {
-      const other = new BroadcastChannel("anticlone-admin");
-      other.postMessage("policy-inputs-changed");
-      other.close();
-    });
-    await panel.locator("article").first().waitFor({ state: "detached" });
+    const stale = panel.getByText(/Avaliação desatualizada/);
+    async function invalidate() {
+      await page.evaluate(() => {
+        const other = new BroadcastChannel("anticlone-admin");
+        other.postMessage("policy-inputs-changed");
+        other.close();
+      });
+      await stale.waitFor();
+    }
+    const deadline = panel.getByLabel("Prazo de teste da página");
+    async function checkDraft(expectedDeadline: string) {
+      expect(await stale.isVisible()).toBe(true);
+      expect(await panel.locator("article").count()).toBe(0);
+      expect(await panel.getByRole("link").count()).toBe(0);
+      expect((await code.inputValue()) === sessionId).toBe(true);
+      expect(await panel.getByLabel("Rota da cópia").inputValue()).toBe(
+        data.path,
+      );
+      expect(await panel.getByLabel("Oferta para avaliação").inputValue()).toBe(
+        data.source,
+      );
+      expect(await panel.getByLabel("Tráfego de teste").inputValue()).toBe(
+        data.traffic,
+      );
+      expect(await deadline.inputValue()).toBe(expectedDeadline);
+    }
+    await enter(submit);
+    await launch.waitFor();
+    await panel.locator("article").first().waitFor();
+    await launch.focus();
+    await invalidate();
+    await expectStatusFocus();
+    await enter(submit);
+    await launch.waitFor();
+    await code.focus();
+    await invalidate();
+    expect(await code.evaluate((el) => el === document.activeElement)).toBe(
+      true,
+    );
+    await checkDraft("late");
+
+    await deadline.selectOption("within");
+    await stale.waitFor({ state: "hidden" });
+    await page.route(
+      url,
+      async (route) => {
+        const response = await route.fetch();
+        await invalidate();
+        await route.fulfill({ response });
+      },
+      { times: 1 },
+    );
+    const [delayed] = await Promise.all([
+      page.waitForResponse(url),
+      enter(submit),
+    ]);
+    expect(delayed.status()).toBe(200);
+    expect((await delayed.json()).scenario).toMatch(/^[a-f0-9]{48}$/);
+    await expect.poll(() => submit.isEnabled()).toBe(true);
+    await checkDraft("within");
+    await expectStatusFocus();
+
+    await deadline.selectOption("late");
+    await stale.waitFor({ state: "hidden" });
+    await page.route(
+      url,
+      async (route) => {
+        await invalidate();
+        await route.fulfill({ status: 503 });
+      },
+      { times: 1 },
+    );
+    const [failure] = await Promise.all([
+      page.waitForResponse(url),
+      enter(submit),
+    ]);
+    expect(failure.status()).toBe(503);
+    await expect.poll(() => submit.isEnabled()).toBe(true);
+    await checkDraft("late");
+    expect(await page.locator("#admin-feedback").innerText()).toBe("");
+
     await code.fill(crypto.randomUUID());
     expect(await panel.locator("article").count()).toBe(0);
     await enter(submit);
@@ -406,4 +492,4 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
   } finally {
     await closeResources(cleanup);
   }
-}, 20000);
+}, 30000);

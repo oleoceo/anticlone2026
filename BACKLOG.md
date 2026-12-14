@@ -377,3 +377,6 @@ GET e POST privados em /projects/:id/policies. Regras independentes de página e
 
 Impacto alto. Retomar paralelismo após aceite #173. Base 3dee4af. Maestro em Grupos153 ac/m4c-grupos153 integra main.tsx, style.css e scripts/check.sh. Painel75 ac/m4-painel75 cria apenas apps/web/project-links.tsx com ProjectLinks({lab:boolean}), mantendo grupo Seções do projeto, destinos e foco, quatro grupos por objetivo. Frontend ac/m4-painel-ux amplia apenas tests/policy-panel.test.ts para grupos, largura e teclado. Ingestao75 ac/m4-ingestao75 revisa somente em leitura a cobertura de visita comum e isolamento no laboratório. Sem modificar contratos nem execução.
 Ingestao75 em ac/m4-ingestao75 implementa tests/original-example.test.ts para validar em Chromium o original intacto nas duas rotas com exemplo ligado. Maestro executa em PG17 isolado.
+
+## #153 • Rascunho da avaliação
+Impacto médio. Base d6feede. Maestro em Rascunho153 ac/m4c-rascunho153 mantém formulário por projeto e invalida resultados inclusive respostas atrasadas em main.tsx e policy-panel.tsx. Frontend ac/m4-painel-ux amplia tests/policy-panel.test.ts. Ingestao75 ac/m4-ingestao75 revisa corridas e privacidade em leitura. Painel75 ac/m4-painel75 revisa foco e feedback em leitura. Validar Chromium e PG17.
