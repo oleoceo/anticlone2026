@@ -75,3 +75,7 @@ A migração 026 cria page_ctas com unicidade por projeto, página e caminho de 
 ## #153 • Reconhecimento no original
 
 O laboratório analisa com parse5 o HTML que envia em GET / e /vendas da origem original. A migração 027 armazena na página a hora da última análise bem-sucedida e três contagens na ordem fixa /checkout, /checkout/basico e /checkout/premium. Mudanças na ordem exigem migração dos dados. A leitura privada GET /projects/:id/pages/:pageId/ctas/discovery distingue ausência de análise e análise sem resultados. A descoberta não grava versões de CTA.
+
+## #153 • Diagnóstico na aba original
+
+O original do laboratório inclui um MutationObserver em / e /vendas. A leitura do DOM principal acompanha inclusão, remoção e alterações de href nas âncoras HTML dos três caminhos do catálogo. A contagem permanece na aba e não substitui a leitura do HTML salvo no painel. O botão Exibir link extra insere ou remove uma segunda âncora de teste. Não há leitura de frames, shadow DOM ou URLs de destino.
