@@ -497,3 +497,6 @@ Maestro em Geracao199 ac/m5-geracao199 integra scripts/check-backup.mjs. Após r
 
 ## M5 #200 • Sessão sintética preexistente
 Maestro em Sessao200 ac/m5-sessao200 modifica scripts/check-backup.mjs. Confirmar sessão de teste ativa no destino antes da exclusão. Bloquear conexões novas e encerrar apenas a sessão criada pelo ensaio. Exigir confirmação do encerramento e ausência de sessões. Revisão Ingestao75, T6 PG17 e CI.
+
+## M5 #201 • Referência indisponível e retomada
+Maestro em Perda201 ac/m5-perda201 altera scripts/check-backup.mjs. Interromper a referência na conferência final e exigir bloqueio, encerramento da sessão de teste e conexão recusada. Em seguida testar nova restauração mantendo o destino anterior bloqueado. Ingestao75 e Frontend revisam em leitura. PG17 sintético, T6 e CI.
