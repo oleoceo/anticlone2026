@@ -72,9 +72,36 @@ function restore([id, target, expected]) {
     archive,
     (expected[0] === "0" ? "1" : "0") + expected.slice(1),
   );
+  // Simulate a faulty producer signing only the start of a custom dump.
+  const fragment = archive.subarray(0, 6);
+  const signedFragment = verifyBackup(
+    publicKey,
+    expected,
+    fragment,
+    signBackup(privateKey, expected, fragment),
+  );
+  const parse = (bytes) =>
+    pg(
+      ["env", "LC_ALL=C", "pg_restore", "--exit-on-error", "--file=/dev/null"],
+      bytes,
+    );
+  let refused = false;
+  try {
+    parse(signedFragment);
+  } catch (error) {
+    if (
+      error.status !== 1 ||
+      error.signal !== null ||
+      error.code ||
+      !error.stderr?.toString().startsWith("pg_restore: error:")
+    )
+      throw error;
+    refused = true;
+  }
+  if (!refused) throw Error();
   const verified = verifyBackup(publicKey, generation(), archive, signature);
   // Parse the entire signed dump as SQL without executing it or logging it.
-  pg(["pg_restore", "--exit-on-error", "--file=/dev/null"], verified);
+  parse(verified);
   if (generation() !== expected) throw Error();
   pg(["createdb", "-U", "postgres", "-T", "template0", target]);
   pg(
@@ -93,7 +120,7 @@ function restore([id, target, expected]) {
 try {
   restore(process.argv.slice(2));
   console.log(
-    "T6: corrupção, truncamento e troca de geração recusados antes da restauração.",
+    "T6: corrupção, truncamento, fragmento assinado e troca de geração recusados antes da restauração.",
   );
 } catch {
   console.error("T6: falha na verificação ou restauração do backup sintético.");

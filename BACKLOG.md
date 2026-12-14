@@ -442,3 +442,4 @@ Maestro em Chegada153 ac/m4c-chegada153 integra o caso ao T5 do PR #181 após ap
 ## M5 • Integridade do backup no T6
 - Maestro em Backup186 ac/m5-backup186 implementa scripts/backup-integrity.mjs, scripts/check-backup.mjs e scripts/check.sh. Assinar arquivo PG17 em memória com geração e chave efêmera independente. Só repassar os bytes verificados ao pg_restore. Exercitar corrupção real e troca de geração antes de criar o banco alvo.
 - Ingestao75 em ac/m4-ingestao75 escreve scripts/backup-integrity.test.mjs. Frontend em ac/m4-painel-ux revisa a integração sem edições. Node test, PG17 e T6 pelo Maestro.
+- Segunda etapa do Maestro em Backup186, scripts/check-backup.mjs. Submeter arquivo incompleto assinado a leitura sem execução de SQL, exigir recusa pelo PG17 e leitura positiva do arquivo completo. Revisão Ingestao75 somente leitura.
