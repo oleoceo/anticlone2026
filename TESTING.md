@@ -66,3 +66,5 @@ O T6 #193 concede cada permissão de escrita isoladamente em PG17 descartável e
 No #194 os dois leitores executam scripts/check-reader.sql sob SET ROLE. Somente insufficient_privilege (42501) satisfaz cada controle negativo. A concessão temporária de tabela usa o grupo de teste para preservar as permissões por coluna. A leitura herdada do payload deve tornar /ready indisponível até a revogação.
 
 Em restore_check, o T6 executa verify-removal.sql e removal-controls.sql na mesma sessão. Cada marcador em JSON aninhado deve disparar AC001. Pausar a página irmã deve disparar AC002. Outros erros interrompem o ensaio. O rollback precede a comparação integral com a origem e a busca é repetida após o retorno de versão.
+
+No T6 #196, o cluster descartável recusa conexões novas ao banco postgres após validação do arquivo. A sessão de manutenção usa template1 para restabelecer o acesso. A verificação exige a falha de conexão prevista nas duas etapas, destino vazio e restauração posterior bem-sucedida.

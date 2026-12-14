@@ -180,3 +180,4 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] M5 • Validar privilégios efetivos do papel de diagnóstico na partida e na prontidão.
 - [X] M5 • Restringir leitura de dados sensíveis pelo papel de diagnóstico e testar revogação.
 - [X] M5 • Testar resíduos de UUID e hashes após restauração e preservação da página irmã em PG17 sintético.
+- [X] M5 • Recusar criação e restauração sem referência atual da origem após validar assinatura no T6.
