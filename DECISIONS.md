@@ -91,3 +91,7 @@ Nesta etapa, o cadastro manual usa os links de checkout publicados pelo laborat�
 ## #153 • Reconhecimento no original
 
 O reconhecimento inicial considera âncoras HTML com caminhos exatos do catálogo sintético. Endereços externos, parâmetros, fragmentos e elementos em templates ficam fora das contagens. A presença de base com href impede a análise. Nenhuma URL é requisitada pelo analisador. O painel distingue vínculos já salvos de links disponíveis para cadastro. Links repetidos aparecem juntos com a quantidade de ocorrências.
+
+## #153 • Separar contagem ao vivo do catálogo
+
+A contagem dinâmica depende da interação em cada aba. Para não confundir essa visão temporária com o HTML servido, ela não grava dados nem cria mapeamentos. A presença de base com href suspende a contagem até sua remoção. O controle existe apenas no original local.

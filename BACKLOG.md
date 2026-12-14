@@ -310,3 +310,8 @@ GET e POST privados em /projects/:id/policies. Regras independentes de página e
 
 - Maestro em Descoberta153 ac/m4c-descoberta153 integra leitura do HTML, migração 027, persistência e painel. Nenhum acesso a URL fornecida pelo usuário.
 - Ingestao75 em ac/m4-ingestao75 cria tests/cta-discovery.test.ts para validar isolamento do catálogo. Frontend em ac/m4-painel-ux cria tests/cta-discovery-flow.test.ts com Chromium 360. Painel75 em ac/m4-painel75 revisa o fluxo em leitura.
+
+## #153 • Contagem dinâmica no original local
+
+- Maestro em Dinamicos153 ac/m4c-dinamicos153 implementa diagnóstico no HTML de apps/lab com teste Chromium em tests/cta-live.test.ts. O navegador conta as três rotas conhecidas após alterações no DOM, sem transmitir dados ou alterar o cadastro.
+- Painel75 em ac/m4-painel75 revisa acessibilidade e isolamento em leitura. Validar 360 px, teclado, inclusão, alteração, remoção, base e ausência na cópia.

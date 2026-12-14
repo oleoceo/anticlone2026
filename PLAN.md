@@ -117,4 +117,5 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] #153 • Pausa e retomada por página individual.
 - [X] #153 • Cadastro manual de CTAs locais com revisões individuais.
 - [X] #153 • Reconhecimento dos três caminhos de checkout no HTML do original. 339 testes unitários e 236 de integração passaram.
-- [  ] #153 • Links dinâmicos, avaliação integrada e execução no laboratório.
+- [X] #153 • Contagem dinâmica na aba original do laboratório. 339 testes unitários e 237 de integração passaram.
+- [  ] #153 • Avaliação integrada e execução local.
