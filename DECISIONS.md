@@ -225,3 +225,6 @@ A prova cria uma única sessão descartável e condiciona seu encerramento ao PI
 
 ## M5 #201 • Retomada após perda da referência
 O T6 interrompe conexões à referência na conferência final. Restabelecer esse acesso não libera o destino recusado. A tentativa seguinte usa outro banco no mesmo cluster sintético. O banco recusado permanece bloqueado até o descarte do contêiner. Essa quarentena de teste não constitui política de retenção externa.
+
+## M5 #202 • Repetição de prova
+Na última conferência a geração pode permanecer a mesma. Uma assinatura válida para outro desafio deve bloquear o destino. O ensaio exige desafios distintos e geração constante. A autoridade sintética continua no mesmo cluster e a chave no processo de teste.
