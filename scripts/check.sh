@@ -79,6 +79,7 @@ export DATABASE_URL="postgresql://postgres:$POSTGRES_PASSWORD@127.0.0.1:$port/po
 npm run integration
 
 # Restore only synthetic data in the disposable PG17 container, after writers stop.
+docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < scripts/restore-alerts.sql
 docker exec "$id" createdb -U postgres -T template0 restore_check
 docker exec "$id" pg_dump -U postgres -Fc postgres |
   docker exec -i "$id" pg_restore -U postgres --exit-on-error --single-transaction -d restore_check

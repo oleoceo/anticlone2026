@@ -35,3 +35,13 @@ sha256sum "$file"
 A compilação usa uma árvore temporária, dependências fixadas pelo lockfile e metadados normalizados no arquivo tar. BUILD identifica revisão, perfil e versões de Node e npm. SHA256SUMS verifica a integridade dos arquivos internos. Comparar o digest do pacote com uma referência confiável antes de extrair. O manifesto interno por si só não autentica a procedência.
 
 O check.sh cria um pacote temporário a partir de HEAD, extrai em diretório separado e instala apenas dependências de execução. O ensaio confere a API, os arquivos administrativos e a recusa da consulta privada sem sessão no banco sintético restaurado. Não inicia entregas de e-mail. O pacote requer instalação de dependências, inclui a aplicação de laboratório e não está liberado para a VPS. Ainda faltam a imagem de homologação, assinatura, segregação dos serviços e o ensaio de rollback entre versões.
+
+## T6 • Ensaio local de retorno de versão
+
+A CI usa o histórico Git completo. No computador local, o clone precisa conter a última mudança de aplicação na linha principal e seu primeiro pai. O ensaio escolhe o primeiro pai da mudança mais recente em apps, packages, db, releases/browser, scripts/compat.mjs, arquivos de dependências ou configuração de compilação. Isso evita selecionar um commit que apenas documentou a mesma versão. A referência é de código, não uma release de produção.
+
+O script prepara os dois pacotes em diretórios temporários independentes. Primeiro testa a revisão atual, depois a anterior e por fim a atual no mesmo banco restaurado, sem reverter o esquema. Valida os quatro bundles do navegador, consulta o resumo, verifica readiness e o acesso anônimo ao relatório privado. Para uma instalação sintética com três notificações já reservadas, chama o worker de cada pacote e exige estado preservado e nenhuma conexão SMTP. Nenhum serviço externo participa.
+
+Aprovação significa compatibilidade dos caminhos exercitados. Antes de uma promoção real, Hermes deverá preservar o artefato de release anterior e seu digest confiável, validar exclusões posteriores ao backup e ensaiar o retorno completo no ambiente delegado. O teste não autoriza reverter migrations destrutivas, restaurar dados reais ou habilitar envios.
+
+Cada versão lê o nome do projeto sintético deixado pela anterior, edita-o pelo repositório da aplicação, compara a revisão e relê os demais campos. A última execução restaura o nome inicial. O worker e o esquema podem coincidir entre os pacotes, por isso este caso não comprova compatibilidade com uma mudança destrutiva de esquema.
