@@ -568,3 +568,7 @@ Ingestao75 cobre em tests/ordinary-flow.test.ts a chegada real da visita comum a
 
 ### Limites216 • ac/m4b-limites216
 Maestro cobre em tests/execution-store.test.ts a validade do vínculo antes da limpeza, isolamento, arquivo e fronteiras UTC no PostgreSQL 17. Painel75 revisa.
+
+### M5 GatilhosM5 · ac/m5-gatilhos
+Maestro em scripts/check.sh sobre 16831e1. T6 em PG17 descartável antes da integração. Verificar os três gatilhos em modos local, sempre, réplica e inativo. Verificar cada tabela de provas ausente isoladamente e recuperar o esquema com rollback em cada caso.
+Segunda etapa no mesmo andar sob responsabilidade do Maestro em scripts/check-image.sh. Exigir recusa da imagem sem execution_events.status e recuperar a coluna antes do controle positivo.

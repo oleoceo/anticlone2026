@@ -372,3 +372,6 @@ Instalação offline, 18 testes focados, Prettier, ESLint, TypeScript, 368 unit�
 Base 492fcb7. 17 testes focados aprovados no PG17, TypeScript, ESLint e revisão Painel75. O teste cobre o dia bissexto em UTC até o microssegundo, arquivo na consulta global e individual e vencimento do vínculo antes do expurgo, preservando o outro projeto.
 
 Em ed0cace, os limites foram cobertos. Em seguida, tests/arrival-flow.test.ts verificou no Chromium a resposta privada com Cache-Control no-store e sem chaves ou hashes de sessão das fixtures. Build, TypeScript, ESLint e teste PG17 a 360 px aprovados.
+
+### M5 local · GatilhosM5
+Sobre 16831e1, build e matriz focada aprovados no PostgreSQL 17 descartável com 001–029. Doze combinações de gatilho e duas ausências isoladas das tabelas de provas passaram com restauração transacional. Sintaxe Bash e diff limpos. A recusa da imagem sem execution_events.status aguarda T6 integral no commit.
