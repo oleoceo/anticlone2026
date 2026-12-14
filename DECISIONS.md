@@ -175,3 +175,7 @@ No T6, cada arquivo customizado do PostgreSQL 17 recebe assinatura Ed25519 com d
 O T6 utiliza os mesmos bytes verificados em três operações após a exclusão sintética. Apenas restore_control dispensa transação para demonstrar a carga parcial. O destino restore_check exige transação única na falha provocada e na nova tentativa. O conflito usa o nome do índice da migração 021 e deve ser revisto caso o índice mude. O controle incompleto fica fora da aplicação até o descarte do contêiner.
 
 O resumo SHA-256 usa definições geradas pelo mesmo PG17 com search_path fixo. A formatação de pg_get_constraintdef com pretty habilitado evita divergências de parênteses nas expressões de intervalo após o ciclo de dump e restauração. O resumo cobre índices, restrições de tabela e gatilhos explícitos com suas funções em public. Não certifica o catálogo completo, papéis ou equivalência entre versões de PostgreSQL.
+
+## M5 • Colunas e sequências restauradas
+
+O resumo do catálogo em PG17 usa a posição entre colunas visíveis, pois uma restauração pode compactar posições deixadas por colunas removidas. Inclui nome, tipo formatado, dimensões declaradas, collation, nulabilidade, expressão de valor padrão ou geração e modo de identidade das tabelas comuns e particionadas de public. Para sequências públicas, compara tipo, início, incremento, limites, cache, ciclo e vínculo com esquema, tabela e coluna. O valor corrente e is_called continuam na comparação separada de estado. A comparação não certifica privilégios ou definições internas de tipos personalizados.

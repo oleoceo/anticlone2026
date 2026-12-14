@@ -142,6 +142,61 @@ node scripts/check-backup.mjs "$id" restore_check "$current_generation"
 structure() {
   docker exec -i "$id" psql -XAtq -U postgres -v ON_ERROR_STOP=1 -d "$1" < scripts/restore-structure.sql
 }
+# A fresh, empty database keeps the drift fixtures out of both backups.
+docker exec "$id" createdb -U postgres -T template0 structure_probe
+probe_sql() {
+  docker exec -i "$id" psql -XAtq -U postgres -v ON_ERROR_STOP=1 -d structure_probe
+}
+probe_sql <<'SQL'
+CREATE TABLE public.column_probe (
+  id bigint GENERATED ALWAYS AS IDENTITY,
+  label varchar(40) NOT NULL DEFAULT 'lab',
+  optional text,
+  amount numeric(10,2)
+);
+CREATE SEQUENCE public.link_probe MAXVALUE 10000;
+CREATE SEQUENCE public.owner_probe OWNED BY public.column_probe.label;
+SQL
+baseline=$(structure structure_probe)
+[[ $baseline =~ ^[0-9a-f]{64}$ ]]
+check_drift() {
+  local name=$1 ddl=$2 changed
+  changed=$(
+    {
+      echo "BEGIN;"
+      printf '%s\n' "$ddl"
+      cat scripts/restore-structure.sql
+      echo "ROLLBACK;"
+    } | probe_sql
+  )
+  [[ $changed =~ ^[0-9a-f]{64}$ && $changed != "$baseline" ]] || {
+    echo "T6: divergência estrutural não detectada em $name." >&2
+    exit 1
+  }
+}
+cases=()
+while IFS='|' read -r name ddl; do
+  cases+=("$name")
+  check_drift "$name" "$ddl"
+done < scripts/restore-column-cases.sql
+[[ ${cases[*]} == 'rename add drop type width scale nullable default nodefault identity' ]]
+check_drift order 'ALTER TABLE public.column_probe DROP COLUMN optional, ADD COLUMN optional text;'
+# A recreated last column has a different physical attribute number only.
+probe_sql <<'SQL'
+ALTER TABLE public.column_probe DROP COLUMN amount, ADD COLUMN amount numeric(10,2);
+SQL
+[[ $(structure structure_probe) == "$baseline" ]]
+check_drift increment 'ALTER SEQUENCE public.column_probe_id_seq INCREMENT BY 3;'
+check_drift start 'ALTER SEQUENCE public.link_probe START WITH 10;'
+check_drift minimum 'ALTER SEQUENCE public.link_probe MINVALUE 0;'
+check_drift maximum 'ALTER SEQUENCE public.link_probe MAXVALUE 500;'
+check_drift cycle 'ALTER SEQUENCE public.link_probe CYCLE;'
+check_drift cache 'ALTER SEQUENCE public.link_probe CACHE 8;'
+check_drift sequence_type 'ALTER SEQUENCE public.link_probe AS integer;'
+check_drift ownership 'ALTER SEQUENCE public.link_probe OWNED BY public.column_probe.optional;'
+check_drift owner_column 'ALTER SEQUENCE public.owner_probe OWNED BY public.column_probe.optional;'
+[[ $(structure structure_probe) == "$baseline" ]]
+echo 'T6: alterações de colunas e sequências detectadas e revertidas.'
 expected_structure=$(structure postgres)
 partial_structure=$(structure restore_control)
 [[ $expected_structure =~ ^[0-9a-f]{64}$ && $partial_structure =~ ^[0-9a-f]{64}$ ]]
@@ -150,10 +205,10 @@ check_structure() {
   local restored
   restored=$(structure restore_check)
   [[ $restored == "$expected_structure" ]] || {
-    echo 'Diferença nos índices, restrições ou gatilhos restaurados.' >&2
+    echo 'Diferença nas colunas, sequências, índices, restrições ou gatilhos restaurados.' >&2
     exit 1
   }
-  echo 'T6: índices, restrições e gatilhos públicos conferidos.'
+  echo 'T6: colunas, sequências, índices, restrições e gatilhos públicos conferidos.'
 }
 check_structure
 
