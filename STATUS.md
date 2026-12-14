@@ -231,6 +231,7 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] #153 • Ensaio iniciado pelo painel na cópia local com página, CTA e prioridade da página. 343 testes unitários e 240 de integração passaram.
 - [X] #153 • Limite de chegada da página no ensaio local. 343 testes unitários e 241 de integração passaram.
 - [X] #153 • FCP local nas páginas do laboratório e no destino do ensaio. 343 testes unitários e 242 de integração passaram.
+- [X] #153 • Teste explícito de página e CTA iniciado na cópia. 343 testes unitários e 243 de integração passaram.
 - [  ] #153 • Execução em visitas comuns autorizadas.
 
 - [X] #154 • Sessões locais entre páginas e abas por 24 horas de inatividade. scripts/check.sh passou com 319 testes unitários, 214 de integração, PG17, Chromium, migração repetida, lint, tipos, build e auditoria. Limites de sincronização e armazenamento registrados em ARCHITECTURE.md.

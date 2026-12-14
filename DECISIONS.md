@@ -130,3 +130,8 @@ O briefing não define um limite numérico. Adotamos provisoriamente 1000 ms exc
 ## #153 • Interpretação de FCP
 
 FCP pertence ao documento carregado e pode incluir tempo de navegação anterior à resposta final. Não deve ser subtraído do relógio do servidor nem usado como prova de que uma página intermediária apareceu ou de que a navegação mitigou o incidente. Ausência de medição aparece como indisponível. O indicador não muda a seleção de políticas.
+
+## #153 • Visita sem abrir o painel
+
+O teste explícito é exclusivo da cópia do laboratório. Quem usa a sessão sintética vinculada pode observar o destino selecionado para a ação solicitada sem receber acesso administrativo. A categoria é declarada pelo operador. O limite de página neste fluxo mede o processamento do pedido pelo servidor. A seleção de CTA é independente. Não há alteração de links de terceiros ou execução automática em visitas comuns.
+A cópia limita o formulário a 12 consultas em uma janela móvel de 60 segundos por instância. O limite não afeta a ingestão nem os ensaios privados.
