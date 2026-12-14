@@ -286,4 +286,5 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] 3758603 e 28f4631 • Recusa antes da carga de exemplo com banco fora do ar, sem 028, coluna ou gatilho esperado. Partida após correções, 347 testes unitários, 254 de integração e T6 local aprovados.
 - [X] 6055ae9 • Sem DATABASE_URL, o processo compilado retirou a chave sintética e saiu com código 1 e diagnóstico fixo.
 - [X] #185 • a82bdc9, eb1926c e b41ffed. Imagem recusou sete condições de inicialização, inclusive geração ausente e leitura negada da fila. Backup sem geração e referência inválida recusados. Conferidos retorno de versão, 347 testes unitários, 254 de integração e 7 verificações de assinatura. Frontend e Ingestao75 revisaram os ensaios. Preview preservado.
-- [ ] Próximo caso local M5 • integridade do arquivo de backup antes da restauração.
+- [X] #186 • 48d084f e acdc955. Assinatura e leitura PG17 dos dois arquivos sintéticos antes da restauração. Recusados corrupção, truncamento, troca de geração e fragmento assinado. Revisões de Frontend e Ingestao75. T6 local, 347 unitários, 254 integrações e 14 verificações de assinatura passaram. Preview preservado.
+- [ ] Próximo caso local M5 • validar rollback integral após erro dentro de pg_restore.

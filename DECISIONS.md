@@ -165,3 +165,7 @@ O T6 usa scratch com o Node do executor em Linux x86-64, sem baixar uma nova dis
 Antes de abrir portas ou preparar dados, o processo exige leitura das colunas usadas no esquema local, uma geração de recuperação válida e os três gatilhos esperados habilitados para operações normais. A checagem usa consultas sem escrita. Atualizar apps/lab/startup.ts ao alterar esse contrato. A verificação não certifica tipos, conteúdos das funções, permissões de escrita ou ausência de mudanças posteriores. O diagnóstico durante a execução segue separado em /live e /ready.
 
 A recriação de uma geração ausente pela 028 é exercitada apenas em base sintética recém-criada, sem projetos. Em restauração, uma geração ausente continua sendo motivo para recusar a base. Reaplicar a migração não comprova que um backup respeita as exclusões definitivas.
+
+## M5 • Integridade do backup sintético
+
+No T6, cada arquivo customizado do PostgreSQL 17 recebe assinatura Ed25519 com domínio específico e geração da origem. A chave efêmera e os bytes ficam em memória no processo do ensaio. Limite local de 64 MiB por arquivo. A geração é relida antes da restauração e conferida no destino. A origem permanece sem escritores concorrentes durante a operação. Não há custódia externa da chave, cifra ou garantia de recuperação independente da origem.
