@@ -78,14 +78,22 @@ expect_refusal() {
 }
 expect_refusal none
 expect_refusal "container:$pg"
-sql < "$runtime/db/028.sql"
+for migration in "$runtime"/db/[0-9][0-9][0-9].sql; do
+  [[ ${migration##*/} < 028.sql ]] && continue
+  sql < "$migration"
+done
 sql <<'SQL'
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.recovery_generation TO lab_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO lab_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO lab_app;
 ALTER TABLE public.pages RENAME COLUMN cta_checked_at TO missing_column;
 SQL
 expect_refusal "container:$pg"
 echo 'ALTER TABLE public.pages RENAME COLUMN missing_column TO cta_checked_at' | sql
-echo 'T6: recusas sem banco, sem 028 e sem coluna validadas.'
+# Rename only in the disposable fixture. The trigger continues to fire.
+echo 'ALTER TRIGGER observation_insert ON public.observations RENAME TO unexpected_trigger' | sql
+expect_refusal "container:$pg"
+echo 'ALTER TRIGGER unexpected_trigger ON public.observations RENAME TO observation_insert' | sql
+echo 'T6: recusas sem banco, sem 028, sem coluna e sem o gatilho esperado validadas.'
 app=$(docker run -d --network "container:$pg" "${limits[@]}" -e DATABASE_URL "$image")
 unset DATABASE_URL POSTGRES_PASSWORD
 ready=0
