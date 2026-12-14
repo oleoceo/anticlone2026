@@ -111,3 +111,6 @@ Verificar a etiqueta witness, rede none, identificador do cluster e geração. L
 Exigir transação committed para a linha da geração de exclusão antes e após a segunda queda, com o mesmo xmin. A atualização em curso deve abortar. Em seguida restaurar o novo backup sem a página excluída, conferindo dados, sequências, instalação e isolamento das quarentenas.
 
 No T3 de pausa, reconciliar um recibo antes da confirmação SMTP é válido. Exigir um único envio, recibo da tentativa vinculada à instalação e igualdade entre sent_at e receipt_at quando a via for receipt.
+
+## T5 #213
+Em tests/active-metrics.test.ts, reutilizar deliberadamente um hash em duas origens da mesma instalação, expirar uma e executar duas limpezas. Conferir vínculos restantes e evidências sem vínculo, inclusive outro projeto. Antes da correção a métrica caiu de três sessões para duas.
