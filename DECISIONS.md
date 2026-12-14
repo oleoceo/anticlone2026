@@ -261,3 +261,6 @@ Conferir a versão da linha da referência por xmin antes e depois da queda dura
 
 ## M4B #213 • Identidade no expurgo
 Limpar o vínculo de uma observação quando instalação, origem do payload e hash coincidirem com o vínculo vencido. Para registros antigos sem origem utilizável (ausente, nula ou vazia), manter a remoção por instalação e hash. A origem é obrigatória para vincular sessões. A limpeza não exclui a evidência nem usa o hash como identificador de pessoa.
+
+## M4B #214 • Atividade de sessão
+Somente uma observação inédita conta como nova atividade para o prazo de 24 horas. Na repetição idêntica com sessão, reverter a atualização provisória e devolver 202. Conflitos continuam em 409. O rollback também desfaz a limpeza oportunista daquela transação. A rotina periódica de expurgo permanece ativa e a consulta do painel ignora vínculos vencidos.
