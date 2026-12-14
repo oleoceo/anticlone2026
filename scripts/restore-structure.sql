@@ -15,6 +15,23 @@ WITH definitions(kind, relation, object_name, definition, flags) AS (
     WHERE t.relnamespace = 'public'::regnamespace AND t.relkind IN ('r', 'p')
       AND a.attnum > 0 AND NOT a.attisdropped
     UNION ALL
+    SELECT 'sequence', t.relname, t.relname,
+           jsonb_build_array(
+             format_type(s.seqtypid, NULL), s.seqstart, s.seqincrement,
+             s.seqmin, s.seqmax, s.seqcache, d.deptype,
+             n.nspname, owner.relname, a.attname
+           )::text, ARRAY[s.seqcycle]
+    FROM pg_sequence s
+    JOIN pg_class t ON t.oid = s.seqrelid
+    LEFT JOIN pg_depend d ON d.classid = 'pg_class'::regclass
+      AND d.objid = t.oid AND d.objsubid = 0
+      AND d.refclassid = 'pg_class'::regclass AND d.refobjsubid > 0
+      AND d.deptype IN ('a','i')
+    LEFT JOIN pg_class owner ON owner.oid = d.refobjid
+    LEFT JOIN pg_namespace n ON n.oid = owner.relnamespace
+    LEFT JOIN pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
+    WHERE t.relnamespace = 'public'::regnamespace
+    UNION ALL
     SELECT 'index', t.relname, i.relname, pg_get_indexdef(i.oid),
            ARRAY[x.indisvalid, x.indisready, x.indislive]
     FROM pg_index x

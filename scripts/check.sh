@@ -154,6 +154,8 @@ CREATE TABLE public.column_probe (
   optional text,
   amount numeric(10,2)
 );
+CREATE SEQUENCE public.link_probe MAXVALUE 10000;
+CREATE SEQUENCE public.owner_probe OWNED BY public.column_probe.label;
 SQL
 baseline=$(structure structure_probe)
 [[ $baseline =~ ^[0-9a-f]{64}$ ]]
@@ -184,7 +186,17 @@ probe_sql <<'SQL'
 ALTER TABLE public.column_probe DROP COLUMN amount, ADD COLUMN amount numeric(10,2);
 SQL
 [[ $(structure structure_probe) == "$baseline" ]]
-echo 'T6: alterações de colunas detectadas e revertidas.'
+check_drift increment 'ALTER SEQUENCE public.column_probe_id_seq INCREMENT BY 3;'
+check_drift start 'ALTER SEQUENCE public.link_probe START WITH 10;'
+check_drift minimum 'ALTER SEQUENCE public.link_probe MINVALUE 0;'
+check_drift maximum 'ALTER SEQUENCE public.link_probe MAXVALUE 500;'
+check_drift cycle 'ALTER SEQUENCE public.link_probe CYCLE;'
+check_drift cache 'ALTER SEQUENCE public.link_probe CACHE 8;'
+check_drift sequence_type 'ALTER SEQUENCE public.link_probe AS integer;'
+check_drift ownership 'ALTER SEQUENCE public.link_probe OWNED BY public.column_probe.optional;'
+check_drift owner_column 'ALTER SEQUENCE public.owner_probe OWNED BY public.column_probe.optional;'
+[[ $(structure structure_probe) == "$baseline" ]]
+echo 'T6: alterações de colunas e sequências detectadas e revertidas.'
 expected_structure=$(structure postgres)
 partial_structure=$(structure restore_control)
 [[ $expected_structure =~ ^[0-9a-f]{64}$ && $partial_structure =~ ^[0-9a-f]{64}$ ]]
@@ -193,10 +205,10 @@ check_structure() {
   local restored
   restored=$(structure restore_check)
   [[ $restored == "$expected_structure" ]] || {
-    echo 'Diferença nas colunas, índices, restrições ou gatilhos restaurados.' >&2
+    echo 'Diferença nas colunas, sequências, índices, restrições ou gatilhos restaurados.' >&2
     exit 1
   }
-  echo 'T6: colunas, índices, restrições e gatilhos públicos conferidos.'
+  echo 'T6: colunas, sequências, índices, restrições e gatilhos públicos conferidos.'
 }
 check_structure
 
