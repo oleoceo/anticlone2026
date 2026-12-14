@@ -416,3 +416,6 @@ Revisão cruzada de db/028.sql e do ensaio de isolamento pelos três agentes, em
 ## #153 • Visita comum e comprovação de chegada
 Maestro em Visita181 ac/m4c-visita181 integra tests/ordinary-active.test.ts. T5 separa seleção das duas ações em visita comum local e chegada observada em ensaio explícito, inclusive CTA sem interação e origem original. Nenhuma alteração da navegação automática ou da contagem de mitigação. Frontend em ac/m4-painel-ux revisa o teste em leitura.
 Maestro também ajusta a orientação em apps/lab/visit.ts. Cobrir falha de chegada após 303 em navegador isolado, nova tentativa bem-sucedida e métricas após cada fase.
+
+## #153 • Checkout indisponível após 303
+Maestro em Chegada153 ac/m4c-chegada153 integra o caso ao T5 do PR #181 após aprovação. Ingestao75 em ac/m4-ingestao75 cria somente tests/checkout-failure.ts, falha única 503 limitada ao checkout premium da instância original do teste via fastify.initialization. Painel75 em ac/m4-painel75 revisa a comprovação da cadeia e do conteúdo em leitura. Sem mudar a aplicação, preview ou serviços externos.

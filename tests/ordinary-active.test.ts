@@ -1,3 +1,4 @@
+import { watchCheckoutFailure } from "./checkout-failure.js";
 import { chromium } from "@playwright/test";
 import { Pool } from "pg";
 import { expect, test } from "vitest";
@@ -12,6 +13,8 @@ test("T5 • seleção, resposta 303 e chegada no navegador não comprovam mitig
   const db = new Pool({ connectionString: process.env.DATABASE_URL });
   const cleanup: Array<() => Promise<unknown>> = [() => db.end()];
   try {
+    const failure = watchCheckoutFailure();
+    cleanup.unshift(async () => failure.dispose());
     const local = await lab(db);
     cleanup.unshift(() => local.close());
     await prepareExample(db, local);
@@ -99,10 +102,43 @@ test("T5 • seleção, resposta 303 e chegada no navegador não comprovam mitig
     expect(navigations).toEqual([copy + "/vendas", url]);
     await failed.close();
     await check();
-    const [arrived] = await Promise.all([
+    failure.arm(original);
+    const [unavailable, rejected] = await Promise.all([
       page.waitForEvent("popup"),
+      context.waitForEvent(
+        "response",
+        (r) => r.url() === target && r.request().isNavigationRequest(),
+      ),
       button.press("Enter"),
     ]);
+    expect(rejected.status()).toBe(503);
+    const previous = rejected.request().redirectedFrom();
+    expect(previous?.url()).toBe(url);
+    expect(previous?.method()).toBe("POST");
+    const redirectResponse = await previous?.response();
+    expect(redirectResponse?.status()).toBe(303);
+    expect(redirectResponse?.headers().location).toBe(target);
+    expect(redirectResponse?.headers()["referrer-policy"]).toBe("no-referrer");
+    expect(rejected.request().headers().referer).toBeUndefined();
+    await unavailable.waitForLoadState();
+    expect(unavailable.url()).toBe(target);
+    expect(await unavailable.locator("body").innerText()).toBe(
+      "Checkout indisponível",
+    );
+    await unavailable.close();
+    await check();
+    const [arrived, delivered] = await Promise.all([
+      page.waitForEvent("popup"),
+      context.waitForEvent(
+        "response",
+        (r) => r.url() === target && r.request().isNavigationRequest(),
+      ),
+      button.press("Enter"),
+    ]);
+    expect(delivered.status()).toBe(200);
+    expect(
+      (await delivered.request().redirectedFrom()?.response())?.status(),
+    ).toBe(303);
     await arrived.waitForURL(target);
     expect(await arrived.locator("body").innerText()).toBe(
       "Checkout de teste · Plano Premium",
@@ -113,6 +149,8 @@ test("T5 • seleção, resposta 303 e chegada no navegador não comprovam mitig
       copy + "/vendas",
       copy + "/visit-test",
       copy + "/visit-test",
+      target,
+      url,
       target,
     ]);
   } finally {
