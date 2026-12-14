@@ -9,3 +9,7 @@
 ## #153 • Aceite integrado do exemplo
 
 Em tests/preview-example.test.ts o Chromium abre as duas rotas locais, espera a aceitação de Runtime e Legacy e testa os destinos padrão. Sem recarregar a cópia, o teste altera os percentuais pelo repositório do painel e verifica página apenas para pago e CTA apenas para orgânico. Durante a pausa de `/vendas`, a raiz continua funcionando em outra aba. A retomada ocorre sem recarga. O banco confirma um único vínculo de sessão. O teste confere a ocorrência, suas quatro evidências e uma única entrega SMTP local. A execução usa os controles de teste. Não demonstra intervenção automática em visitas comuns nem entrega externa.
+
+## T6 • Primeira etapa local
+
+Após a suíte de integração encerrar, scripts/check.sh envia pg_dump diretamente ao pg_restore dentro do PostgreSQL 17 temporário. Compara cada tabela pública por contagem e resumo ordenado do conteúdo, incluindo duplicatas, e cada sequência por valor e estado de uso. O MD5 serve apenas para comparar dados sintéticos. Em seguida inicializa a API compilada e consulta /ready no banco restaurado. A comparação pressupõe ausência de escritas. O ensaio não verifica permissões de produção, recuperação entre servidores, exclusões posteriores ao backup, reenvio pelo worker nem rollback de versão.

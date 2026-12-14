@@ -244,3 +244,9 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [ ] #153 • Simplificar conteúdo das seções e validar rascunhos e tela horizontal. Execução automática em visitas comuns permanece pendente.
 
 - [X] #153 • O formulário de avaliação mantém os cinco campos em memória no projeto ativo. Resultados e links perdem validade ao mudar a configuração. Chromium confirmou foco, sucesso atrasado e falha atrasada. scripts/check.sh passou com 343 unitários e 245 de integração. Validação horizontal continua pendente.
+
+## #153 • Prontidão para homologação
+
+- [X] Monitoramento sem políticas e contagem correta de evidências sem vínculo. 343 testes unitários, 247 de integração, restauração sintética e readiness no banco separado passaram localmente.
+- [X] Atalhos em 520 × 296 e 360 × 740 conferidos no preview da PR #175.
+- [ ] Validação de métricas e execução em visitas comuns com políticas ativas. M5 ainda depende de empacotamento, privacidade, segurança, restauração com exclusões e rollback. Nenhum acesso à VPS.
