@@ -71,3 +71,7 @@ A migração 025 adiciona pages.paused e page_pause_history. POST /projects/:id/
 ## #153 • CTAs individuais do laboratório
 
 A migração 026 cria page_ctas com unicidade por projeto, página e caminho de origem. cta_history mantém as versões com UUID e horário do servidor. A consulta privada GET /projects/:id/pages/:pageId/ctas retorna a versão mais recente de cada vínculo em ordem de caminho. O POST exige sessão, CSRF, origem válida e revisão individual. A primeira gravação usa revision nula. A edição exige a revisão vigente do mesmo caminho. Ao excluir definitivamente a página, ambas as tabelas são limpas em cascata.
+
+## #153 • Reconhecimento no original
+
+O laboratório analisa com parse5 o HTML que envia em GET / e /vendas da origem original. A migração 027 armazena na página a hora da última análise bem-sucedida e três contagens na ordem fixa /checkout, /checkout/basico e /checkout/premium. Mudanças na ordem exigem migração dos dados. A leitura privada GET /projects/:id/pages/:pageId/ctas/discovery distingue ausência de análise e análise sem resultados. A descoberta não grava versões de CTA.

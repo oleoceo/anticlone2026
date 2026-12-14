@@ -87,3 +87,7 @@ A pausa individual bloqueia ambas as ações somente no caminho correspondente d
 ## #153 • CTAs individuais do laboratório
 
 Nesta etapa, o cadastro manual usa os links de checkout publicados pelo laboratório em / e /vendas. Os três caminhos de teste são /checkout, /checkout/basico e /checkout/premium. Destinos oficiais são caminhos na origem original. Um mesmo link numa mesma página identifica uma oferta. Links iguais em páginas diferentes são independentes. O cadastro não comprova alteração de checkout, execução ou conversão. Reconhecimento automático e outros tipos de CTA continuam no backlog.
+
+## #153 • Reconhecimento no original
+
+O reconhecimento inicial considera âncoras HTML com caminhos exatos do catálogo sintético. Endereços externos, parâmetros, fragmentos e elementos em templates ficam fora das contagens. A presença de base com href impede a análise. Nenhuma URL é requisitada pelo analisador. O painel distingue vínculos já salvos de links disponíveis para cadastro. Links repetidos aparecem juntos com a quantidade de ocorrências.

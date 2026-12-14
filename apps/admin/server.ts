@@ -1,3 +1,4 @@
+import { readCtaDiscovery } from "./cta-discovery.js";
 import { listPageCtas, savePageCta, CtaConflictError } from "./page-ctas.js";
 import {
   readProjectPolicies,
@@ -262,6 +263,14 @@ export async function startAdmin(
     );
     type CtaTarget = { Params: { id: string; pageId: string } };
     const ctaRoute = "/projects/:id/pages/:pageId/ctas";
+    privateApi.get<CtaTarget>(ctaRoute + "/discovery", async (req, reply) => {
+      if (Object.keys(req.query as object).length)
+        return reply.code(400).send();
+      return (
+        (await readCtaDiscovery(db, req.params.id, req.params.pageId)) ??
+        reply.code(404).send()
+      );
+    });
     privateApi.get<CtaTarget>(ctaRoute, async (req, reply) => {
       if (Object.keys(req.query as object).length)
         return reply.code(400).send();

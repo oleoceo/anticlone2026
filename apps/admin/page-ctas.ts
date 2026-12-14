@@ -1,7 +1,11 @@
 import type { Pool } from "pg";
 import { validId, labOrigin, withProject } from "./origin-access.js";
-const paths = ["/checkout", "/checkout/basico", "/checkout/premium"] as const;
-export type CtaPath = (typeof paths)[number];
+export const ctaPaths = [
+  "/checkout",
+  "/checkout/basico",
+  "/checkout/premium",
+] as const;
+export type CtaPath = (typeof ctaPaths)[number];
 export type Cta = {
   id: string;
   revision: string;
@@ -25,8 +29,8 @@ function parse(input: unknown) {
     if (!d?.enumerable || !("value" in d)) throw new TypeError();
     return d.value;
   };
-  const source = paths.find((path) => path === field("source"));
-  const destination = paths.find((path) => path === field("destination"));
+  const source = ctaPaths.find((path) => path === field("source"));
+  const destination = ctaPaths.find((path) => path === field("destination"));
   const revision = field("revision"),
     raw = field("name");
   if (
