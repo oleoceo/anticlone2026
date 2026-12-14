@@ -252,3 +252,6 @@ O T6 reinicia somente o contêiner descartável da referência PG17 sem rede, ap
 
 ## M5 #210 • Recuperação após exclusão
 Usar o backup da réplica sintética após exclusão da página. Bloquear conexões à réplica antes de reiniciar o PG17 da referência. Revalidar a geração com desafios novos. Restaurar apenas o arquivo atual em banco separado, conferir dados, sequências e vínculos e bloquear o destino ao terminar. O arquivo anterior existe somente em memória como controle negativo. Chaves, processo coordenador e armazenamento continuam locais.
+
+## M5 #211 • Queda durante gravação
+Interromper somente o contêiner PG17 descartável da referência T6 sem rede. O publicador mantém a transação aberta após atualizar a linha. Exigir o mesmo XID ainda em espera antes da interrupção. Confirmar aborto, mesma geração, identidade e permissões após recuperação. O disco permanece montado e a prova não cobre perda do host.

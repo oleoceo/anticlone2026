@@ -103,3 +103,6 @@ Registrar pg_postmaster_start_time antes do reinício. Exigir mudança do iníci
 
 ## T6 #210
 Conferir que a assinatura anterior é válida na geração original e recusada na geração pós-exclusão. Restaurar o dump novo em transação única. Comparar SHA-256 de dados e sequências com a réplica antes do dump, exigir ausência da página e presença do projeto com sua instalação. Repetir recusas de conexão nas três quarentenas e no destino obsoleto.
+
+## T6 #211
+Verificar a etiqueta witness, rede none, identificador do cluster e geração. Localizar a sessão pela consulta marcada, papel e PgSleep, reconferir o XID e reiniciar apenas a referência com SIGKILL. Exigir falha do cliente sem timeout, XID aborted e leitura da geração intacta. Prazos de 45 s SQL e 50 s no processo restritos ao escritor interrompido.
