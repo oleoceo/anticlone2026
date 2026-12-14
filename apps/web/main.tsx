@@ -185,6 +185,13 @@ function Panel({
         ?.focus();
     }
   }, [report, busy]);
+  const focusPages = useRef(false);
+  useEffect(() => {
+    if (!busy && focusPages.current) {
+      focusPages.current = false;
+      document.getElementById("section-pages")?.focus();
+    }
+  }, [busy, selected]);
   const returnId = useRef<string | null>(null);
   useEffect(() => {
     if (!busy && !selected && area === "projects" && returnId.current) {
@@ -952,8 +959,11 @@ function Panel({
                     }
                     refreshProject={async () => {
                       const fresh = await request("/projects/" + selected.id);
+                      const remount = selected.archived !== fresh.archived;
+                      if (remount) focusPages.current = true;
                       setSelected(fresh);
                       setArchived(fresh.archived);
+                      return remount;
                     }}
                     onArchive={setPageChange}
                     key={"pages-" + selected.id + selected.archived}

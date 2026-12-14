@@ -151,6 +151,29 @@ test("T5 • pausa e retomada individuais preservam foco e página irmã em 360 
     expect(resumed.current.revision).not.toBe(paused.current.revision);
     expect(resumed.unchanged).toEqual(initial.unchanged);
     expect(writes).toEqual([endpoint, endpoint]);
+    for (const status of [409, 404]) {
+      if (status === 409)
+        await db.query(
+          "UPDATE pages SET revision=gen_random_uuid() WHERE id=$1",
+          [id],
+        );
+      else
+        await db.query("UPDATE projects SET archived=true WHERE id=$1", [
+          project,
+        ]);
+      const [response] = await Promise.all([
+        page.waitForResponse(
+          (r) => r.url() === endpoint && r.request().method() === "POST",
+        ),
+        control(false).press("Enter"),
+      ]);
+      expect(response.status()).toBe(status);
+      await expect
+        .poll(() => page.evaluate(() => document.activeElement?.id))
+        .toBe("section-pages");
+      if (status === 409) await checkCards(false);
+    }
+    expect(writes).toHaveLength(4);
   } finally {
     await closeResources(cleanup);
   }

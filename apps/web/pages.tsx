@@ -16,7 +16,7 @@ export function Pages({
 }: {
   linked: boolean;
   remove: (id: string, revision: string) => Promise<boolean>;
-  refreshProject: () => Promise<void>;
+  refreshProject: () => Promise<boolean>;
   onArchive: (item: Pick<Page, "id" | "archived">) => void;
   project: ProjectDetails;
   request: (path: string, options?: RequestInit) => Promise<unknown>;
@@ -69,6 +69,7 @@ export function Pages({
   function togglePause(item: Page) {
     if (busy || project.archived || item.archived) return;
     void run(async () => {
+      setSaved("");
       returnTo.current = "pause-" + item.id;
       try {
         const result = (await request(endpoint + "/" + item.id + "/pause", {
@@ -88,8 +89,7 @@ export function Pages({
         if (error instanceof PageConflict) {
           returnTo.current = "section-pages";
           setPages(null);
-          await refreshProject();
-          await load();
+          if (!(await refreshProject())) await load();
         }
         throw error;
       }
@@ -321,7 +321,10 @@ export function Pages({
                 {item.path}
               </code>
               <code id={"page-id-" + item.id}>{item.id}</code>
-              <p role="status" id={"pause-state-" + item.id}>
+              <p
+                className={item.paused ? "warning" : undefined}
+                id={"pause-state-" + item.id}
+              >
                 {item.paused
                   ? "Proteção pausada nesta página."
                   : "Sem pausa individual."}
