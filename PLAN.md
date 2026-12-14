@@ -107,6 +107,7 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 
 - [X] #154 • Validar sessão de 24 horas entre páginas e abas no laboratório.
 - [X] #215 • Confirmar que o painel passa de cobertura parcial a indisponível após expiração e expurgo real, preservando observações e hashes sem vínculo.
+- [X] #216A • Fechar contrato puro de decisão, cancelamento pré-navegação e prova local. Elegibilidade é independente do percentual; 303 é tentativa, chegada 200 e falha 503 são estados separados, sem inferir mitigação.
 - [X] #153 • Avaliação das políticas de página e CTA no laboratório.
 
 - [X] #153 • Avaliador puro e testes de elegibilidade.

@@ -262,5 +262,9 @@ Conferir a versão da linha da referência por xmin antes e depois da queda dura
 ## M4B #213 • Identidade no expurgo
 Limpar o vínculo de uma observação quando instalação, origem do payload e hash coincidirem com o vínculo vencido. Para registros antigos sem origem utilizável (ausente, nula ou vazia), manter a remoção por instalação e hash. A origem é obrigatória para vincular sessões. A limpeza não exclui a evidência nem usa o hash como identificador de pessoa.
 
+## #216A • Contrato puro de tentativa e prova local
+
+A decisão de elegibilidade é um snapshot separado do percentual e da seleção. Inelegível pode ter 100% configurado sem iniciar ação; elegibilidade com 0% permanece não selecionada. Seleção exige elegibilidade e percentual conhecido maior que zero; 100% elegível exige seleção determinística. Percentual nulo sempre significa não selecionado e não determina elegibilidade. Eventos de página/CTA registram tentativa; `pageDeadline` cancela uma página selecionada antes da navegação e não se aplica a CTA. HTTP 303 isolado não confirma chegada. Só a resposta final do destino controlado, com origem e caminho esperados, distingue chegada HTTP 200 de falha HTTP 503. Incerteza pode preceder a prova final; divergência de identidade/revisões, replays contraditórios e eventos após prazo são recusados. O estado `arrived` significa somente chegada observada: não define mitigação nem taxa. O contrato ainda não persiste dados nem autoriza visitas comuns.
+
 ## M4B #214 • Atividade de sessão
 Somente uma observação inédita conta como nova atividade para o prazo de 24 horas. Na repetição idêntica com sessão, reverter a atualização provisória e devolver 202. Conflitos continuam em 409. O rollback também desfaz a limpeza oportunista daquela transação. A rotina periódica de expurgo permanece ativa e a consulta do painel ignora vínculos vencidos.
