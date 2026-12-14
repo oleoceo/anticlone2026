@@ -136,8 +136,8 @@ function restore([id, target, expected]) {
     // Only the disposable source database loses access. template1 stays reachable.
     function withoutSource(operation) {
       const admin = (command) => sql("template1", command);
-      admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
       try {
+        admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
         try {
           operation();
         } catch (error) {
