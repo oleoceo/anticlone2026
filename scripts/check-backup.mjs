@@ -593,6 +593,8 @@ async function restore([id, target, expected, prior, witnessId]) {
           db,
           `SELECT generation FROM public.recovery_generation
           WHERE singleton AND NOT EXISTS (SELECT FROM public.pages WHERE id='c1350000-0000-4000-8000-000000000002')
+          AND NOT EXISTS (SELECT FROM public.execution_attempts WHERE page_id='c1350000-0000-4000-8000-000000000002')
+          AND NOT EXISTS (SELECT FROM public.execution_events WHERE attempt_id='c1350000-0000-4000-8000-000000000021')
           AND EXISTS (SELECT FROM public.projects p JOIN public.installations i ON i.project_id=p.id
             WHERE p.id='c1350000-0000-4000-8000-000000000001' AND i.id='c1350000-0000-4000-8000-000000000003')`,
         )
@@ -942,6 +944,7 @@ async function restore([id, target, expected, prior, witnessId]) {
       }
       if (!conflict) throw Error();
       sql(db, assertions);
+      if (db === "restore_control") sql(db, inspect);
     }
     console.log(
       "T6: conflito após carga confirmado no controle e revertido no destino transacional.",

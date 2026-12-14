@@ -338,3 +338,7 @@ O ensaio dos pacotes e imagens usou o histórico já confirmado em Git (`268b3fb
 
 ## #216D • Falhas de conexão no registro de provas
 Maestro em Prova216D, base 11506c2. Frontend revisou aquisição e descarte. A regressão falhou antes da correção. Após a revisão, também foi sanitizado TypeError durante a consulta e verificada a devolução do cliente após rollback bem-sucedido. Passaram 12 testes focados de conexão e persistência em PG17 descartável. O teste de falhas usa um pool sintético. Renovação real, rollback do expurgo e T6 de exclusão seguem pendentes.
+
+### #216D • Retencao216D em e1b9d39
+- T6 em PG17 descartável conferiu três tentativas e nove eventos 029 na origem e no backup anterior. Após excluir o projeto e a página, verificou resíduos e preservação da prova da irmã no vínculo compartilhado. Controles negativos cobriram evento ausente, perda da tentativa, cascata e rollback. A restauração posterior à exclusão da irmã também conferiu ausência da prova.
+- Ensaio focado aprovado. Primeira execução integral de `bash scripts/check.sh` parou com 267/268 integrações por timeout de 5 s em `tests/traffic-matrix.test.ts:42`. Repetição integral sem ajustes terminou com código 0, 368/368 unitários e 268/268 integrações, auditoria sem vulnerabilidades, repetição de 029, recuperação, pacotes, imagens e retorno e1b9d39 → 11506c2 → e1b9d39 aprovados. Nenhum SIGTERM observado nestas duas execuções.
