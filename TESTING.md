@@ -74,3 +74,5 @@ O #197 usa recovery_witness e restore_offline somente no contêiner descartável
 No #198, confirmar no T6 a recusa do backup antigo autenticado antes da criação do destino. O ensaio seguinte deve restaurar os bytes atuais devolvidos pelo verificador, comparar a geração e conferir os resíduos.
 
 No #199 uma restauração válida vira a réplica de exclusão. Outra restauração sofre mudança de geração após a conferência dos dados. Exigir uma página excluída, divergência assinada, datallowconn falso, zero sessões de cliente e conexão recusada.
+
+No #200, confirmar no T6 o encerramento da sessão de teste no PG17. A espera sintética dura no máximo 60 segundos. Expiração espontânea, ausência de confirmação em cinco segundos ou cliente remanescente invalidam o teste.
