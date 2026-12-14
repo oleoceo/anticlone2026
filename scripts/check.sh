@@ -104,7 +104,7 @@ verify_generation() {
   [[ $actual =~ $uuid ]] || return 2
   [[ $actual == "$2" ]]
 }
-node --test scripts/backup-integrity.test.mjs
+node --test scripts/backup-integrity.test.mjs scripts/recovery-reference.test.mjs
 before_delete=$(generation postgres)
 node scripts/check-backup.mjs "$id" restore_before_delete "$before_delete"
 verify_generation restore_before_delete "$before_delete"
@@ -137,7 +137,7 @@ verify_generation postgres "$current_generation"
 echo 'T6: referência inválida e geração ausente no backup recusadas.'
 docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < scripts/verify-removal.sql
 
-node scripts/check-backup.mjs "$id" restore_check "$current_generation"
+node scripts/check-backup.mjs "$id" restore_check "$current_generation" "$before_delete"
 
 structure() {
   docker exec -i "$id" psql -XAtq -U postgres -v ON_ERROR_STOP=1 -d "$1" < scripts/restore-structure.sql

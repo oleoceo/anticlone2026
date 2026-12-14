@@ -485,3 +485,6 @@ Maestro no andar Residuos195, ac/m5-residuos195. Ampliar scripts/verify-removal.
 
 ## M5 #196 • Origem indisponível
 Maestro no andar Origem196 ac/m5-origem196. Em scripts/check-backup.mjs interromper conexões novas somente à origem sintética após autenticação e verificar bloqueio antes de criar e restaurar. Restabelecer em finally. Frontend revisa em leitura. PG17 e CI.
+
+## M5 #197 • Referência de recuperação sintética
+Maestro em Referencia197 ac/m5-referencia197 integra scripts/check-backup.mjs e scripts/recovery-reference.mjs. Ingestao75 em ac/m4-ingestao75 escreve scripts/recovery-reference.test.mjs. Frontend em ac/m4-painel-ux revisa em leitura. T6 usa chave independente, desafio único e geração publicada fora da origem. Rejeitar resposta antiga e divergência antes da restauração. Conferir dados e resíduos no destino isolado.

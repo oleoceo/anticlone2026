@@ -1,14 +1,15 @@
 // Synthetic T6 only. Never persist a dump or signing key on the host.
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { generateKeyPairSync } from "node:crypto";
+import { signReference, verifyReference } from "./recovery-reference.mjs";
+import { randomBytes, generateKeyPairSync } from "node:crypto";
 import {
   maxBackupSize,
   signBackup,
   verifyBackup,
 } from "./backup-integrity.mjs";
 
-function restore([id, target, expected]) {
+function restore([id, target, expected, prior]) {
   if (
     !/^[0-9a-f]{64}$/.test(id) ||
     !["restore_before_delete", "restore_check"].includes(target)
@@ -113,8 +114,8 @@ function restore([id, target, expected]) {
       ["psql", "-XAtq", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-d", db],
       Buffer.from(input),
     );
-  function replay(db) {
-    if (generation() !== expected) throw Error();
+  function replay(db, reference = generation) {
+    if (reference() !== expected) throw Error();
     const atomic = db !== "restore_control";
     pg(
       [
@@ -172,6 +173,95 @@ function restore([id, target, expected]) {
     )
       throw Error();
     console.log("T6: criação e restauração bloqueadas sem acesso à origem.");
+    // Publish independently of the archive in this quiescent synthetic cluster.
+    const authority = generateKeyPairSync("ed25519");
+    const witness = "recovery_witness";
+    create(witness);
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
+        prior,
+      ) ||
+      prior === expected
+    )
+      throw Error();
+    sql(
+      witness,
+      `CREATE TABLE trusted(singleton boolean PRIMARY KEY CHECK(singleton), generation uuid NOT NULL);
+        INSERT INTO trusted VALUES(true,'${prior}');`,
+    );
+    function reference() {
+      const challenge = randomBytes(32);
+      const current = sql(
+        witness,
+        "SELECT generation FROM trusted WHERE singleton",
+      )
+        .toString()
+        .trim();
+      const proof = signReference(authority.privateKey, current, challenge);
+      return verifyReference(authority.publicKey, expected, challenge, proof);
+    }
+    const offline = "restore_offline";
+    const state = readFileSync(
+      new URL("./diagnostic-state.sql", import.meta.url),
+    );
+    const inspect = readFileSync(
+      new URL("./verify-removal.sql", import.meta.url),
+    );
+    const digest = sql("postgres", state).toString().trim();
+    const admin = (command) => sql("template1", command);
+    function restoreOffline() {
+      verifyBackup(publicKey, reference(), archive, signature);
+      admin("CREATE DATABASE restore_offline TEMPLATE template0");
+      replay(offline, reference);
+      if (
+        sql(
+          offline,
+          "SELECT generation FROM public.recovery_generation WHERE singleton",
+        )
+          .toString()
+          .trim() !== reference()
+      )
+        throw Error();
+      sql(offline, inspect);
+      if (sql(offline, state).toString().trim() !== digest) throw Error();
+    }
+    try {
+      admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
+      let rejected = false;
+      try {
+        restoreOffline();
+      } catch (error) {
+        if (error.message !== "Referência de recuperação inválida.")
+          throw error;
+        rejected = true;
+      }
+      if (
+        !rejected ||
+        admin(
+          "SELECT count(*) FROM pg_database WHERE datname='restore_offline'",
+        )
+          .toString()
+          .trim() !== "0"
+      )
+        throw Error();
+    } finally {
+      admin("ALTER DATABASE postgres ALLOW_CONNECTIONS true");
+    }
+    const published = generation();
+    if (published !== expected) throw Error();
+    sql(
+      witness,
+      `UPDATE trusted SET generation='${published}' WHERE singleton`,
+    );
+    try {
+      admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
+      restoreOffline();
+    } finally {
+      admin("ALTER DATABASE postgres ALLOW_CONNECTIONS true");
+    }
+    console.log(
+      "T6: referência anterior recusada e restauração sem origem conferida.",
+    );
     const assertions = readFileSync(
       new URL("./verify-rollback.sql", import.meta.url),
     );
