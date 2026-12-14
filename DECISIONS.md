@@ -284,3 +284,6 @@ As ações não chamam atualização de sessão. Observações inéditas e ativi
 A execução de uma página ou CTA depende do snapshot de #216B, incluindo ofertas da rota. O limite de página continua sendo verificado depois da espera pelas revisões para evitar uma saída tardia. Não há cálculo de taxa ou interpretação de chegada como mitigação.
 
 Abas do mesmo perfil compartilham cookies do host, inclusive em portas diferentes. Mais de um recibo pendente compatível no mesmo GET torna a atribuição ambígua. O laboratório invalida todos os candidatos, tenta registrar incerteza e recusa confirmação mesmo em reenvio posterior com um único desses recibos. Um recibo isolado permite correlacionar a requisição HTTP ao destino esperado, mas não identifica a aba nem comprova renderização ou compra. Perda de cookie, encerramento ou falha de banco podem deixar uma tentativa sem confirmação.
+
+## #216E • Chegadas confirmadas
+Contar uma chegada por tentativa elegível e selecionada com resposta de destino 200, separando página e CTA. O instante de referência é occurred_at do destino em UTC. Vencimento da tentativa ou do vínculo retira a prova do total mesmo antes do expurgo. Zero indica ausência de prova vigente no recorte. Chegada não define compra nem mitigação.

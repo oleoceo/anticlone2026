@@ -559,3 +559,9 @@ Tarefa local, somente páginas e destinos sintéticos da instância autorizada. 
 Base `11506c2`. A preparação depende de #216A, #216B, da evidência processada e da página servida. O navegador escolhe somente uma ação previamente selecionada pelo servidor. O ensaio explícito continua em `/visit-test`. A prova de chegada exige o GET local concluído. Cobertura em `tests/ordinary-visit.test.ts` e `tests/ordinary-flow.test.ts`, inclusive disputa com edição de oferta e prazo vencido sob bloqueio. Revisão independente antes da integração. A restauração com exclusão específica de provas segue em #216D e o painel em #216E.
 
 Revisão #216C • A chegada antecipada aguarda a gravação do 303, com prazo e descarte em falha. Corte e sinais internos usam o PostgreSQL. A cobertura inclui a liberação após 403, relógios divergentes, ordem invertida, fechamento, timeout, validação explícita de eventos e colisão de recibos entre abas. A integração com o trabalho paralelo #216D deve preservar o tratamento de conexão dessa etapa ao conciliar `execution-store.ts`.
+
+### #216E • Chegadas216E em ac/m4b-chegadas216e sobre 45c7fbc
+Maestro integra overview.ts, dashboard.tsx e testes PG17. Frontend escreve apenas tests/arrival-flow.test.ts. Painel75 revisa. A resposta arrivals contém page e conversion, contagens de tentativas confirmadas com HTTP 200 no período UTC, somente provas vigentes por projeto e domínio. Sem taxas. Chromium 360 px e regressões do Dashboard.
+
+### Aceite216 • ac/m4c-aceite216
+Ingestao75 cobre em tests/ordinary-flow.test.ts a chegada real da visita comum até a visão geral privada, sem novas fixtures de prova. Comparar tentativas de página e CTA, 503 e HTTP 200, taxa nula. Validar Chromium, PG17 e suíte completa com pacote do HEAD combinado.
