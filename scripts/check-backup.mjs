@@ -482,7 +482,7 @@ async function restore([id, target, expected, prior, witnessId]) {
     }
     const published = generation();
     if (published !== expected) throw Error();
-    const compete = async () => {
+    const runWitness = async (role, command) => {
       const { stdout } = await promisify(execFile)(
         "docker",
         [
@@ -493,17 +493,53 @@ async function restore([id, target, expected, prior, witnessId]) {
           "-v",
           "ON_ERROR_STOP=1",
           "-U",
-          "witness_publisher",
+          role,
           "-d",
           witness,
           "-c",
-          publication(prior, published),
+          "SET statement_timeout='10s'",
+          "-c",
+          command,
         ],
         { timeout: 15000 },
       );
       return stdout.trim();
     };
-    const results = await Promise.allSettled([compete(), compete()]);
+    const locks = `FROM pg_locks WHERE locktype='relation'
+      AND database=(SELECT oid FROM pg_database WHERE datname=current_database())
+      AND relation='public.trusted'::regclass`;
+    // The DO transaction releases its lock on success or statement timeout.
+    const barrier = runWitness(
+      "postgres",
+      `DO $gate$
+      BEGIN
+        LOCK TABLE public.trusted IN SHARE MODE;
+        LOOP
+          EXIT WHEN (SELECT count(DISTINCT pid) ${locks}
+            AND mode='RowExclusiveLock' AND NOT granted) = 2;
+          PERFORM pg_sleep(0.025);
+        END LOOP;
+      END $gate$;`,
+    );
+    const race = async () => {
+      for (let i = 0; i < 25; i++) {
+        const ready = await runWitness(
+          "postgres",
+          `SELECT count(*) ${locks}
+          AND mode='ShareLock' AND granted`,
+        );
+        if (ready === "1") {
+          const compete = () =>
+            runWitness("witness_publisher", publication(prior, published));
+          return Promise.allSettled([compete(), compete()]);
+        }
+      }
+      throw Error();
+    };
+    const [gate, outcome] = await Promise.allSettled([barrier, race()]);
+    if (gate.status !== "fulfilled" || outcome.status !== "fulfilled")
+      throw Error();
+    const results = outcome.value;
     const writes = results
       .map((result) => {
         if (result.status !== "fulfilled") throw Error();
