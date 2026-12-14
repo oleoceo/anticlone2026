@@ -6,7 +6,7 @@ npm test
 npm run build
 npm audit --audit-level=high
 export POSTGRES_PASSWORD="$(openssl rand -hex 20)"
-id=$(docker run --rm -d -e POSTGRES_PASSWORD -p 127.0.0.1::5432 postgres:17-alpine)
+id=$(docker run --rm -d --label anticlone.t6=synthetic -e POSTGRES_PASSWORD -p 127.0.0.1::5432 postgres:17-alpine)
 trap 'docker stop -t 2 "$id" >/dev/null' EXIT
 for i in {1..60}; do
   if docker exec "$id" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then break; fi
@@ -104,10 +104,9 @@ verify_generation() {
   [[ $actual =~ $uuid ]] || return 2
   [[ $actual == "$2" ]]
 }
-docker exec "$id" createdb -U postgres -T template0 restore_before_delete
-docker exec "$id" pg_dump -U postgres -Fc postgres |
-  docker exec -i "$id" pg_restore -U postgres --exit-on-error --single-transaction -d restore_before_delete
+node --test scripts/backup-integrity.test.mjs
 before_delete=$(generation postgres)
+node scripts/check-backup.mjs "$id" restore_before_delete "$before_delete"
 verify_generation restore_before_delete "$before_delete"
 node scripts/remove-fixtures.mjs
 current_generation=$(generation postgres)
@@ -138,9 +137,7 @@ verify_generation postgres "$current_generation"
 echo 'T6: referência inválida e geração ausente no backup recusadas.'
 docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < scripts/verify-removal.sql
 
-docker exec "$id" createdb -U postgres -T template0 restore_check
-docker exec "$id" pg_dump -U postgres -Fc postgres |
-  docker exec -i "$id" pg_restore -U postgres --exit-on-error --single-transaction -d restore_check
+node scripts/check-backup.mjs "$id" restore_check "$current_generation"
 
 fingerprint() {
   docker exec -i "$id" psql -XAtq -v ON_ERROR_STOP=1 -U postgres -d "$1" <<'SQL'
