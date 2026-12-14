@@ -388,3 +388,6 @@ Painel75 aprovou ContratoM5. Reproduzida falha na comparação estrutural T6 ao 
 
 ### OfflineM5 sobre 6f2768a
 ContratoM5 c6ad8ef passou 657/657 e T6 completo. FuncoesM5 6f2768a aprovado na revisão estrutural por Ingestao75. OfflineM5 adiciona comparação nas restaurações sintéticas e teste de divergência antes da liberação. Ingestao75 aprovou a revisão estática. Acrescentada também a reconferência da quarentena logo após a nova tentativa. Build, ESLint, Prettier e diff passaram. Ensaio parcial interrompido por SIGTERM (143), sem conclusão. Integral pendente após FuncoesM5.
+
+### ImediatoM5 sobre b0767e2
+Reproduzida aceitação de observation_insert como restrição inicialmente adiada no PG17 descartável. Após a correção passaram 17 cenários de estrutura e 12 de definição, incluindo três restrições, BEFORE, argumento e tabela NEW. Build, Bash, diff, ESLint e Prettier do módulo passaram. Integral pendente após OfflineM5.

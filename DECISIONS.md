@@ -293,3 +293,6 @@ Validar no startup o vínculo com as funções qualificadas, evento, granularida
 
 ## OfflineM5 · Controle de estrutura no ensaio T6
 O ensaio calcula a referência estrutural em memória na origem sintética sem escritas. Compara o destino após a restauração e novamente no limite de liberação offline, antes da última prova de geração. Uma divergência exige bloquear conexões e manter o destino isolado. A comparação não cobre DDL privilegiado concorrente após a última consulta nem substitui uma referência durável autenticada para homologação.
+
+## ImediatoM5 · Momento do enfileiramento
+Exigir os gatilhos comuns das migrações 001 e 028. Uma restrição adiável poderia postergar o enfileiramento até o commit. Mesmo uma restrição não adiável diverge da definição instalada. A checagem é de leitura e não altera o banco.
