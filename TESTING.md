@@ -80,3 +80,5 @@ No #200, confirmar no T6 o encerramento da sessão de teste no PG17. A espera si
 No #201 conferir a recusa específica da conexão à referência, encerramento da sessão sintética e bloqueio. Após a retomada, confirmar OIDs diferentes, ausência de clientes no banco anterior e recusa de conexão ao nome restore_quarantine.
 
 No #202 autenticar a prova original antes de injetá-la na conferência seguinte. Exigir recusa específica, bloqueio de conexões e nova tentativa de acesso à quarentena após recuperação.
+
+No #203 exigir confirmação de prontidão de cada cluster. Conferir IDs distintos, rótulo de teste e rede desabilitada da referência. Perda de acesso e retomada usam o segundo cluster. O encerramento tenta limpar ambos e conserva a falha original.

@@ -187,3 +187,4 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] M5 • #200 Encerrar a sessão sintética preexistente após bloquear o destino desatualizado.
 - [X] M5 • #201 Bloquear a restauração sem referência final e retomar em outro banco com a quarentena isolada.
 - [X] M5 • #202 Recusar assinatura já usada diante de novo desafio na conferência final.
+- [X] M5 • #203 Separar o cluster PG17 de referência e validar sua identidade e isolamento.
