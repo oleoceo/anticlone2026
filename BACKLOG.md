@@ -515,3 +515,6 @@ Maestro em Corrida205 ac/m5-corrida205 altera scripts/check-backup.mjs. Ingestao
 
 ## M5 #206 • Confirmação perdida após exclusão sintética
 Maestro em Retomada206 ac/m5-retomada206 altera scripts/check-backup.mjs. Ingestao75 revisa. Descartar resposta da publicação após exclusão, repetir condicionalmente e confirmar por leitura separada. Recusar publicação anterior atrasada e comprovar quarentena do destino antigo. T6 e CI.
+
+## M5 #207 • Interrupção antes do commit
+Maestro no andar Interrupcao207 ac/m5-interrupcao207 altera scripts/check-backup.mjs. Ingestao75 revisa. Encerrar o cliente depois do UPDATE sem COMMIT, exigir transação abortada, leitura da base intacta e publicação posterior confirmada no PG17 isolado. T6 e CI.

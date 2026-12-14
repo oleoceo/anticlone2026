@@ -610,6 +610,33 @@ async function restore([id, target, expected, prior, witnessId]) {
             .trim();
           if (next === expected || next === prior) throw Error();
           signReference(authority.privateKey, next, randomBytes(32));
+          // EOF closes psql with an open transaction. RETURNING alone is not a commit.
+          const interrupted = sql(
+            witness,
+            `BEGIN;
+             SELECT pg_current_xact_id();
+             ${publication(published, next)};`,
+            witnessId,
+            "witness_publisher",
+          )
+            .toString()
+            .trim()
+            .split("\n");
+          const [xid, tentative] = interrupted;
+          if (
+            interrupted.length !== 2 ||
+            !/^[0-9]+$/.test(xid) ||
+            tentative !== next
+          )
+            throw Error();
+          const outcome = witnessSql(`SELECT pg_xact_status('${xid}'::xid8)`)
+            .toString()
+            .trim();
+          if (outcome !== "aborted" || readWitness() !== published)
+            throw Error();
+          console.log(
+            "T6: publicação interrompida antes do commit revertida pelo PG17.",
+          );
           // Simulate losing the application acknowledgement after SQL commit.
           attemptPublication(published, next);
           const retry = attemptPublication(published, next);
