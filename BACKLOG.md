@@ -521,3 +521,6 @@ Maestro no andar Interrupcao207 ac/m5-interrupcao207 altera scripts/check-backup
 
 ## M5 #208 • Revogação de leitura na conferência final
 Maestro em Leitura208 ac/m5-leitura208 altera scripts/check-backup.mjs. Frontend revisa. Retirar SELECT(generation) somente do leitor sintético, exigir SQLSTATE 42501 sem fallback, encerrar sessão de prova e conferir quarentena após restaurar o privilégio. T6 e CI.
+
+## M5 #209 • Reinício do cluster de referência
+Maestro no andar Reinicio209 ac/m5-reinicio209 altera scripts/check-backup.mjs. Ingestao75 revisa. Reiniciar só o PG17 descartável da referência sem rede. Comprovar novo processo, mesmo cluster, geração e permissões preservadas. T6 e CI.

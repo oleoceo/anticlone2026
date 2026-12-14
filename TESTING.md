@@ -97,3 +97,6 @@ Na publicação da exclusão exigir XID numérico, geração provisória exata e
 
 ## T6 #208
 Exigir has_column_privilege falso, psql com saída 3 e SQLSTATE 42501. Conferir encerramento da sessão de prova, recusa de nova conexão, recuperação da leitura e isolamento do banco reader_quarantine após nova restauração.
+
+## T6 #209
+Registrar pg_postmaster_start_time antes do reinício. Exigir mudança do início do processo, system_identifier estável, mesma geração sem republicação e repetição dos controles de privilégios. Aguardar prontidão por TCP interno em até 30 tentativas.

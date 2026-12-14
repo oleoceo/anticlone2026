@@ -193,3 +193,4 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] M5 • #206 Conferir repetição após confirmação descartada e impedir retorno da referência anterior à exclusão.
 - [X] M5 • #207 Verificar reversão pelo PG17 após encerramento do cliente antes do commit.
 - [X] M5 • #208 Recusar liberação do destino quando a referência perde permissão de leitura.
+- [X] M5 • #209 Recuperar referência após reinício controlado do PG17 isolado.
