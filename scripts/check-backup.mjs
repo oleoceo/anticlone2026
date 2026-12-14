@@ -223,21 +223,29 @@ function restore([id, target, expected, prior]) {
     const oldArchive = pg(["pg_dump", "-U", "postgres", "-Fc", oldDb]);
     const oldSignature = signBackup(privateKey, prior, oldArchive);
     parse(verifyBackup(publicKey, prior, oldArchive, oldSignature));
-    function restoreOffline(candidate, proof) {
+    function restoreOffline(candidate, proof, beforeRelease) {
       const bytes = verifyBackup(publicKey, reference(), candidate, proof);
       admin("CREATE DATABASE restore_offline TEMPLATE template0");
-      replay(offline, reference, bytes);
-      if (
-        sql(
-          offline,
-          "SELECT generation FROM public.recovery_generation WHERE singleton",
+      try {
+        admin("REVOKE CONNECT ON DATABASE restore_offline FROM PUBLIC");
+        replay(offline, reference, bytes);
+        if (
+          sql(
+            offline,
+            "SELECT generation FROM public.recovery_generation WHERE singleton",
+          )
+            .toString()
+            .trim() !== reference()
         )
-          .toString()
-          .trim() !== reference()
-      )
-        throw Error();
-      sql(offline, inspect);
-      if (sql(offline, state).toString().trim() !== digest) throw Error();
+          throw Error();
+        sql(offline, inspect);
+        if (sql(offline, state).toString().trim() !== digest) throw Error();
+        beforeRelease?.();
+        reference();
+      } catch (error) {
+        admin("ALTER DATABASE restore_offline ALLOW_CONNECTIONS false");
+        throw error;
+      }
     }
     function expectBlocked(candidate, proof, expectedError) {
       let rejected = false;
@@ -273,6 +281,81 @@ function restore([id, target, expected, prior]) {
       admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
       expectBlocked(oldArchive, oldSignature, "Backup local inválido.");
       restoreOffline(archive, signature);
+      // Simulate deletion on a separate synthetic copy at the last release boundary.
+      admin("ALTER DATABASE restore_offline RENAME TO deletion_replica");
+      let changed = false;
+      let blocked = false;
+      try {
+        restoreOffline(archive, signature, () => {
+          const next = sql(
+            "deletion_replica",
+            `
+            DO $delete$
+            DECLARE affected integer;
+            BEGIN
+              DELETE FROM public.pages WHERE id='c1350000-0000-4000-8000-000000000002';
+              GET DIAGNOSTICS affected = ROW_COUNT;
+              IF affected <> 1 THEN RAISE EXCEPTION 'Exclusão sintética inválida'; END IF;
+            END $delete$;
+            SELECT generation FROM public.recovery_generation WHERE singleton;
+          `,
+          )
+            .toString()
+            .trim();
+          if (next === expected || next === prior) throw Error();
+          signReference(authority.privateKey, next, randomBytes(32));
+          const stored = sql(
+            witness,
+            `UPDATE trusted SET generation='${next}' WHERE singleton RETURNING generation`,
+          )
+            .toString()
+            .trim();
+          if (stored !== next) throw Error();
+          changed = true;
+        });
+      } catch (error) {
+        if (!changed || error.message !== "Referência de recuperação inválida.")
+          throw error;
+        blocked = true;
+      }
+      if (
+        !blocked ||
+        admin(
+          "SELECT datallowconn FROM pg_database WHERE datname='restore_offline'",
+        )
+          .toString()
+          .trim() !== "f"
+      )
+        throw Error();
+      if (
+        admin(
+          "SELECT count(*) FROM pg_stat_activity WHERE datname='restore_offline' AND backend_type='client backend'",
+        )
+          .toString()
+          .trim() !== "0"
+      )
+        throw Error();
+      let refused = false;
+      try {
+        sql(offline, "SELECT 1");
+      } catch (error) {
+        if (
+          error.status !== 2 ||
+          error.signal ||
+          error.code ||
+          !error.stderr
+            ?.toString()
+            .includes(
+              'database "restore_offline" is not currently accepting connections',
+            )
+        )
+          throw error;
+        refused = true;
+      }
+      if (!refused) throw Error();
+      console.log(
+        "T6: exclusão antes da liberação bloqueou o destino desatualizado.",
+      );
       console.log(
         "T6: backup antigo autenticado recusado antes de criar o destino.",
       );

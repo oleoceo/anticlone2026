@@ -72,3 +72,5 @@ No T6 #196, o cluster descartável recusa conexões novas ao banco postgres apó
 O #197 usa recovery_witness e restore_offline somente no contêiner descartável do T6. O mesmo fluxo com geração anterior deve falhar sem criar o destino. Com geração atual, comparar dados e sequências com o resumo prévio e executar verify-removal.sql. A indisponibilidade afeta apenas conexões novas ao banco postgres. Os testes de referência podem rodar com node --test scripts/recovery-reference.test.mjs.
 
 No #198, confirmar no T6 a recusa do backup antigo autenticado antes da criação do destino. O ensaio seguinte deve restaurar os bytes atuais devolvidos pelo verificador, comparar a geração e conferir os resíduos.
+
+No #199 uma restauração válida vira a réplica de exclusão. Outra restauração sofre mudança de geração após a conferência dos dados. Exigir uma página excluída, divergência assinada, datallowconn falso, zero sessões de cliente e conexão recusada.
