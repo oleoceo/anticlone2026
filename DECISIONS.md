@@ -210,3 +210,6 @@ O ensaio procura os dois hashes sintéticos do projeto excluído mesmo quando o 
 
 ## M5 #196 • Atualidade do backup
 Uma assinatura válida comprova integridade. Para detectar exclusões posteriores, o T6 consulta a geração na origem antes de criar e restaurar. A perda de acesso bloqueia o procedimento. Recuperar sem origem exige uma referência independente, confiável e atualizada a cada exclusão. O ensaio não garante exclusão concorrente durante o replay.
+
+## M5 #197 • Referência sintética separada
+O T6 publica a geração observada em uma base separada no mesmo cluster sem escritores concorrentes. A chave Ed25519 efêmera da referência é distinta da chave do backup. Cada consulta gera novo desafio de 32 bytes. A resposta assinada vincula geração e desafio. O destino só é criado se a referência concordar com a geração esperada. O ensaio mantém a origem indisponível durante a operação e revalida o destino. Mesma máquina, processo e cluster limitam a independência. Reverter referência e backup juntos, sincronizar exclusões concorrentes e proteger a chave persistente continuam pendentes.
