@@ -124,3 +124,7 @@ Antes de iniciar o painel, prepareExample carrega / e /vendas na origem original
 ## M5 • Limite do contêiner de laboratório
 
 O processo do laboratório reúne painel, origens sintéticas, API, worker e coletor SMTP. Na verificação da imagem, ele compartilha apenas o namespace de rede sem saída do PostgreSQL descartável. Os processos e sistemas de arquivos permanecem separados. As migrações rodam antes da aplicação, pela conexão interna do contêiner de banco. O perfil de laboratório não é a topologia proposta para homologação.
+
+## M4B #216A • Execução local (contrato puro)
+
+`packages/policies/execution.ts` valida decisões e eventos imutáveis antes da futura persistência. A identidade inclui tentativa, projeto, instalação, origem local da cópia, rota, hash sintético de sessão, ação e revisões avaliadas; UUID bruto da sessão, URLs externas, query strings, click IDs e payloads não pertencem ao contrato. Elegibilidade e seleção são campos independentes. `pageDeadline` cancela somente uma política de página selecionada antes da navegação. Um 303 registra apenas redirecionamento; a confirmação exige resposta final 200 do destino local esperado. Uma resposta final 503 é falha, e eventos incertos não provam sucesso ou rejeição. O prazo é exclusivo e limitado a 24 horas. A função não acessa rede ou banco, não inicia ações e não calcula mitigação. Persistência, autorização em tempo de execução, integração de visita comum e retenção zero permanecem nas fases #216B–D.

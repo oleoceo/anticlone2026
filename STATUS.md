@@ -320,3 +320,7 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 - [X] #211 • c4adef9 e 7e906d0. Queda real durante UPDATE, XID abortado e geração preservada. Ingestao75 revisou. T6, 347 unitários e 254 integrações locais aprovados.
 - [X] #212 • 2c94b62 e 5867024. Mesma transação da exclusão após queda e restauração sem a página. Primeira suíte detectou recibo válido antes da resposta SMTP. T3 corrigido, execução integral repetida com T6, 347 unitários e 254 integrações aprovados. Revisões Frontend e Ingestao75.
 - [X] #213 • 216cf89, 5f43a33 e 6f89d7a. Regressão reproduzida no PG17 e corrigida. T5 de concorrência detectou caso legado sem origem na primeira suíte. Expurgo legado preservado, repetição integral com 347 unitários, 254 integrações e T6 aprovados. Ingestao75 revisou.
+
+## M4B #216A • Contrato puro de execução local
+
+Ingestao75 implementou `packages/policies/execution.ts` e seus testes unitários no andar `Confirmacao216A`, baseado em `d883e8d` (#215 sobre #213). A decisão mantém elegibilidade, seleção, percentual e revisões como campos distintos. `pageDeadline` representa cancelamento de página selecionada antes da navegação; CTA sem clique permanece sem execução. Um 303 não confirma chegada; a resposta final esperada distingue 200 de 503. A revisão independente não encontrou bloqueios após esse ajuste. Passaram 21 testes focados, 368 unitários totais, ESLint, TypeScript e Prettier. Sem commit ainda; PR aguarda integrar #214 pela fila exclusiva da CarolCI.
