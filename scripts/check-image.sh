@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Only called with the freshly verified, production-dependencies-only lab tree.
+set -euo pipefail
+umask 077
+export LC_ALL=C
+cd "$(dirname "$0")/.."
+runtime=${1:?}
+[[ $runtime == /* && $(uname -sm) == 'Linux x86_64' ]]
+grep -Fxq 'profile=lab' "$runtime/BUILD"
+grep -Fxq "node=$(node -v)" "$runtime/BUILD"
+(cd "$runtime" && sha256sum --strict --quiet -c SHA256SUMS)
+tmp=$(mktemp -d)
+tag=anticlone-lab-check:$(openssl rand -hex 12)
+app=
+pg=
+cleanup() {
+  if [[ -s $tmp/probe ]]; then
+    docker rm -fv "$(cat "$tmp/probe")" >/dev/null 2>&1 || true
+  fi
+  if [[ -n ${app:-} ]]; then docker rm -fv "$app" >/dev/null || true; fi
+  if [[ -n ${pg:-} ]]; then docker stop -t 5 "$pg" >/dev/null || docker rm -fv "$pg" >/dev/null || true; fi
+  if [[ -f $tmp/image ]]; then docker image rm "$tag" >/dev/null || true; fi
+  rm -rf -- "$tmp"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+fs=$tmp/context/rootfs
+mkdir -p "$fs"/{bin,lib64,lib/x86_64-linux-gnu,app/.local}
+cp scripts/lab.Dockerfile "$tmp/context/Dockerfile"
+cp -RP "$runtime"/{BUILD,package.json,dist,node_modules} "$fs/app/"
+# Official Linux x64 Node 24 binary and its local glibc runtime only.
+binary=$(node -p 'process.execPath')
+install -m 0555 "$binary" "$fs/bin/node"
+install -m 0555 /lib64/ld-linux-x86-64.so.2 "$fs/lib64/"
+ldd "$binary" >"$tmp/libs"
+while read -r name arrow file _; do
+  [[ $arrow == '=>' ]] || continue
+  [[ $name =~ ^lib[a-zA-Z0-9.+_-]+$ && $file == /* ]]
+  install -m 0555 "$file" "$fs/lib/x86_64-linux-gnu/$name"
+done <"$tmp/libs"
+chmod -R a+rX "$fs"
+docker build --network=none --quiet --iidfile "$tmp/image" -t "$tag" "$tmp/context"
+image=$(cat "$tmp/image")
+limits=(--read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=128
+  --tmpfs /app/.local:rw,noexec,nosuid,nodev,size=1m,uid=10001,gid=10001,mode=0700)
+docker run --cidfile "$tmp/probe" --rm -i --network none "${limits[@]}" "$image" --input-type=module <scripts/verify-image.mjs
+
+# Separate loopback namespace with only this test's PostgreSQL and lab.
+export POSTGRES_PASSWORD="$(openssl rand -hex 20)"
+pg=$(docker run --rm -d --network none -e POSTGRES_PASSWORD postgres:17-alpine)
+ready=0
+for i in {1..60}; do
+  if docker exec "$pg" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then ready=1; break; fi
+  sleep 1
+done
+if (( ! ready )); then echo 'PG17 indisponível após 60 tentativas.' >&2; exit 1; fi
+sql() {
+  docker exec -i "$pg" psql -Xq -U postgres -v ON_ERROR_STOP=1
+}
+for migration in "$runtime"/db/[0-9][0-9][0-9].sql; do
+  sql < "$migration"
+done
+password=$(openssl rand -hex 20)
+sql <<SQL
+CREATE ROLE lab_app LOGIN PASSWORD '$password';
+GRANT USAGE ON SCHEMA public TO lab_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO lab_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO lab_app;
+SQL
+export DATABASE_URL="postgresql://lab_app:$password@127.0.0.1:5432/postgres"
+unset password
+app=$(docker run -d --network "container:$pg" "${limits[@]}" -e DATABASE_URL "$image")
+unset DATABASE_URL POSTGRES_PASSWORD
+ready=0
+for i in {1..30}; do
+  if docker exec "$app" /bin/node -e 'process.exit(require("node:fs").existsSync(".local/admin.key") ? 0 : 1)' ; then ready=1; break; fi
+  [[ $(docker inspect -f '{{.State.Running}}' "$app") == true ]] || exit 1
+  sleep 1
+done
+if (( ! ready )); then echo 'Painel indisponível após 30 tentativas.' >&2; exit 1; fi
+docker exec -i "$app" /bin/node --input-type=module <scripts/verify-image-http.mjs
+echo 'REVOKE SELECT ON public.jobs FROM lab_app' | sql
+docker exec -i "$app" /bin/node --input-type=module <<'JS'
+import assert from "node:assert/strict";
+for (const [path, status, expected] of [["live",200,{live:true}],["ready",503,{ready:false}]]) {
+  const response = await fetch("http://127.0.0.1:4310/"+path, {redirect:"error",signal:AbortSignal.timeout(5000)});
+  assert.equal(response.status,status);
+  assert.deepEqual(await response.json(), expected);
+}
+JS
+echo 'GRANT SELECT ON public.jobs TO lab_app' | sql
+docker exec -i "$app" /bin/node --input-type=module <scripts/verify-image-http.mjs
+echo "T6: perda de acesso à fila e recuperação sem reinício validadas."
+docker stop -t 10 "$app" >/dev/null
+[[ $(docker inspect -f '{{.State.ExitCode}}' "$app") == 0 ]]
+echo "T6: imagem local isolada aprovada e encerrada sem publicar portas."
