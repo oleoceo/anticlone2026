@@ -537,3 +537,6 @@ Achado T3 na validação #212 • Maestro corrige tests/pause.test.ts para compr
 
 ## M4B #213 • Expurgo por origem
 Maestro em Expurgo213 ac/m4b-expurgo213 altera apps/public/session-links.ts e tests/active-metrics.test.ts. Ingestao75 revisa. T5 em PG17 com hash sintético igual em duas origens, apenas uma expirada, limpeza repetida, métricas e isolamento. CI com CarolCI.
+
+## M4B #214 • Repetição sem renovação
+Maestro em Repeticao214 ac/m4b-repeticao214 altera apps/public/app.ts e tests/session-ingestion.test.ts. Ingestao75 revisa. T5 PG17 com reenvios simultâneos, prazo exato inalterado, nova observação renova por 24 h e conflito mantém 409. CI com CarolCI.
