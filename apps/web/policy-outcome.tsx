@@ -108,6 +108,13 @@ function formatPercentage(selection: ActionOutcome["selection"]): string {
   return `${selection.percentage}%`;
 }
 
+const modes = {
+  monitor: "Monitoramento",
+  page: "Proteção de página",
+  conversion: "Proteção de CTA",
+  combined: "Proteção combinada",
+};
+
 export function PolicyOutcome({ result }: { result: PolicyEvaluation }) {
   const checkedAtIso = parseUtc(result.checkedAt);
 
@@ -118,6 +125,22 @@ export function PolicyOutcome({ result }: { result: PolicyEvaluation }) {
         nem confirmam redirecionamentos.
       </p>
       <dl className="receipts">
+        <div>
+          <dt>Modo configurado</dt>
+          <dd>{modes[result.mode]}</dd>
+        </div>
+        <div>
+          <dt>Seleção neste cenário</dt>
+          <dd>
+            {result.selected === 2
+              ? "Página e CTA selecionados"
+              : result.selected === 1
+                ? result.page.selection?.selected
+                  ? "Somente página selecionada"
+                  : "Somente CTA selecionado"
+                : "Nenhuma ação selecionada"}
+          </dd>
+        </div>
         <div>
           <dt>Avaliado em</dt>
           <dd>

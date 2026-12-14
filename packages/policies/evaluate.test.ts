@@ -124,3 +124,34 @@ it("normaliza UUID e exclui 0% dos elegíveis", () => {
     blockers: ["disabled"],
   });
 });
+
+it.each([
+  [false, false, "monitor", 0],
+  [true, false, "page", 1],
+  [false, true, "conversion", 1],
+  [true, true, "combined", 2],
+] as const)(
+  "modo salvo com página %s e conversão %s",
+  (page, conversion, mode, selected) => {
+    const config = {
+      ...snapshot,
+      page: { ...policy, enabled: page },
+      conversion: { ...policy, enabled: conversion },
+      percentages: { page: rates, conversion: rates },
+    };
+    expect(evaluateLab(config, context, [], true)).toMatchObject({
+      mode,
+      selected,
+    });
+    expect(
+      evaluateLab({ ...config, pagePaused: true }, context, [], true),
+    ).toMatchObject({ mode, selected: 0 });
+    expect(evaluateLab(config, context, [], false)).toMatchObject({
+      mode,
+      selected: conversion ? 1 : 0,
+    });
+    expect(
+      evaluateLab(config, context, [{ kind: "organic" }], true),
+    ).toMatchObject({ mode, selected: 0 });
+  },
+);

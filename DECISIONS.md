@@ -109,3 +109,7 @@ O operador escolhe a sessão da cópia local por meio do código de teste. Assim
 ## #153 • Teste manual de destinos
 
 O painel oferece links apenas para ações elegíveis selecionadas no instante da avaliação. Cada link abre a origem original do laboratório sem referência à aba administrativa. A página usa mode=manual para evitar a injeção automática. Um teste manual não comprova execução na cópia ou mitigação.
+
+## #153 • Modo salvo e resultado da avaliação
+
+Conforme B11.2, habilitar as duas políticas configura proteção combinada. Prazo, pausa e percentual não reescrevem o modo salvo. A seleção indica o resultado da consulta atual e não altera o comportamento de navegação. Observação não intrusiva não é inferida das duas chaves de habilitação.
