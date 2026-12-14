@@ -129,3 +129,11 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] #153 • Teste explícito de página e CTA iniciado na cópia. 343 testes unitários e 243 de integração passaram.
 - [X] #153 • Feedback do proprietário. Preview com exemplo funcional, atalhos no projeto e orientação de bloqueios. 343 testes unitários e 244 de integração passaram.
 - [  ] #153 • Execução em visitas comuns autorizadas.
+
+## Organização do painel após validação do motor
+
+- [ ] Agrupar Políticas, Percentuais, Páginas e CTAs em Configurar proteção.
+- [ ] Reunir o guia e a avaliação em Testar, restrito ao laboratório.
+- [ ] Reunir Resumo, Incidentes e Alertas em Acompanhar.
+- [ ] Agrupar cadastro, origens e instalações em Administrar. Manter ações irreversíveis separadas.
+- [ ] Preservar rascunhos na troca de grupos e foco pelo teclado. Validar em 360 × 740 e 520 × 296.

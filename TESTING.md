@@ -5,3 +5,7 @@
 - T4 E2E sem painel aberto até persistência. Depois autenticar, validar filtros, instalação, evidências e auditoria. Conferir IP de conexão e de hospedagem distintos, click ID e URL sintéticos, ausência explícita de campos e remoção de segredos. Negar acesso público, sessão expirada e CSRF. Testar teclado e mobile.
 - T5 Direto desconhecido não vira pago. Exercitar limites 0 e 100%, destinos autorizados, política desativada e reversão. Dez cliques × 2% × R$100 = R$20 estimados.
 - T6 Restaurar em banco isolado, comparar contagens, verificar readiness e ausência de alertas repetidos, reverter imagem. Medir latência e tamanho JS contra baseline M1.
+
+## #153 • Aceite integrado do exemplo
+
+Em tests/preview-example.test.ts o Chromium abre as duas rotas locais, espera a aceitação de Runtime e Legacy e testa os destinos padrão. Sem recarregar a cópia, o teste altera os percentuais pelo repositório do painel e verifica página apenas para pago e CTA apenas para orgânico. Durante a pausa de `/vendas`, a raiz continua funcionando em outra aba. A retomada ocorre sem recarga. O banco confirma um único vínculo de sessão. O teste confere a ocorrência, suas quatro evidências e uma única entrega SMTP local. A execução usa os controles de teste. Não demonstra intervenção automática em visitas comuns nem entrega externa.

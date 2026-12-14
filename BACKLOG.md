@@ -366,3 +366,9 @@ GET e POST privados em /projects/:id/policies. Regras independentes de página e
 - Impacto alto. A cópia mostrava a mesma resposta para falta de sessão, regras inativas, CTA ausente e percentual zero. O preview efêmero reiniciava sem regras ou ofertas. Depende de cadastro, sessão e política.
 - Maestro em Ajuda153 ac/m4c-ajuda153 ajusta apps/lab, apps/web e testes de visita e painel. Preparar exemplo apenas na criação do preview sintético e dar atalhos e orientações. Validar ambos os botões e bloqueios no Chromium.
 - Painel75 em ac/m4-painel75 revisa clareza em leitura.
+
+## #153 • Feedback do proprietário sobre prioridade e organização do painel
+
+- Impacto alto. Priorizar o motor e verificar que o exemplo a 100% não mascara regressões de configuração. Maestro no andar Aceite153 ac/m4c-aceite153 amplia tests/preview-example.test.ts no PG17 e Chromium. Validar fontes, ocorrência, alerta único, alteração independente por tráfego, pausa e retomada.
+- Frontend em ac/m4-painel-ux avalia em leitura a jornada do proprietário em apps/web/main.tsx. Propor agrupamento por tarefa sem perder controles, acessibilidade ou rascunhos. A implementação visual depende do inventário de fluxos e dos critérios de regressão do motor.
+- Painel75 em ac/m4-painel75 revisa em leitura a cobertura do aceite local.
