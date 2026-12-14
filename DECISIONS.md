@@ -240,3 +240,6 @@ No T6 o publicador só atualiza a referência se a base observada ainda coincidi
 
 ## M5 #206 • Confirmação descartada
 No cenário de exclusão sintética o cliente descarta a resposta após o commit. Repetir a mesma transição não pode escrever de novo. Exigir leitura da geração da exclusão antes e depois da chegada de uma publicação antiga. A prova não cobre queda durante o commit nem substitui uma autoridade independente.
+
+## M5 #207 • Encerramento antes do commit
+O retorno do UPDATE é provisório até o commit. Encerrar o psql por fim da entrada com a transação aberta, verificar o XID abortado e confirmar a base anterior por outra conexão. O caso complementa #206 e não cobre uma queda durante o próprio commit.
