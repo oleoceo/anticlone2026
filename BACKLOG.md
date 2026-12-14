@@ -524,3 +524,6 @@ Maestro em Leitura208 ac/m5-leitura208 altera scripts/check-backup.mjs. Frontend
 
 ## M5 #209 • Reinício do cluster de referência
 Maestro no andar Reinicio209 ac/m5-reinicio209 altera scripts/check-backup.mjs. Ingestao75 revisa. Reiniciar só o PG17 descartável da referência sem rede. Comprovar novo processo, mesmo cluster, geração e permissões preservadas. T6 e CI.
+
+## M5 #210 • Restauração após exclusão e reinício
+Maestro no andar Exclusao210 ac/m5-exclusao210 altera scripts/check-backup.mjs e scripts/diagnostic-state.sql para comparar dados e sequências. Frontend revisa. Após exclusão, reiniciar a referência, recusar backup anterior e restaurar o novo com a réplica indisponível. Conferir geração, ausência da página e presença de projeto e instalação. Preservar quarentena. T6 e CI.
