@@ -240,7 +240,12 @@ function transaction(
     input: unknown,
     event: (now: string, d: ExecutionDecision) => unknown,
   ): Promise<Execution> => {
-    const client = await db.connect();
+    let client: PoolClient;
+    try {
+      client = await db.connect();
+    } catch {
+      throw new Error("Falha ao persistir prova local.");
+    }
     let discard = false;
     try {
       await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
@@ -303,7 +308,8 @@ function transaction(
       } catch {
         discard = true;
       }
-      if (error instanceof TypeError) throw error;
+      if (error instanceof TypeError)
+        throw new TypeError("Prova local indisponível.");
       throw new Error("Falha ao persistir prova local.");
     } finally {
       client.release(discard);

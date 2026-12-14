@@ -10,6 +10,8 @@ BEGIN
   FOREACH marker IN ARRAY ARRAY[
     'a1350000-0000-4000-8000-000000000001',
     'b1350000-0000-4000-8000-000000000001',
+    'a1350000-0000-4000-8000-000000000021',
+    'b1350000-0000-4000-8000-000000000021',
     repeat('a1350000', 8), repeat('a1350001', 8)
   ] LOOP
     BEGIN
@@ -25,6 +27,20 @@ BEGIN
     PERFORM pg_temp.verify_removal();
     RAISE EXCEPTION 'Página irmã indisponível aceita';
   EXCEPTION WHEN SQLSTATE 'AC002' THEN NULL;
+  END;
+  BEGIN
+    DELETE FROM public.execution_events WHERE attempt_id='c1350000-0000-4000-8000-000000000021' AND ordinal=3;
+    PERFORM pg_temp.verify_removal();
+    RAISE EXCEPTION 'Prova incompleta aceita';
+  EXCEPTION WHEN SQLSTATE 'AC003' THEN NULL;
+  END;
+  BEGIN
+    DELETE FROM public.execution_attempts WHERE attempt_id='c1350000-0000-4000-8000-000000000021';
+    IF EXISTS (SELECT FROM public.execution_events WHERE attempt_id='c1350000-0000-4000-8000-000000000021')
+      THEN RAISE EXCEPTION 'Eventos órfãos após exclusão da tentativa'; END IF;
+    PERFORM pg_temp.verify_removal();
+    RAISE EXCEPTION 'Perda da tentativa irmã aceita';
+  EXCEPTION WHEN SQLSTATE 'AC003' THEN NULL;
   END;
   PERFORM pg_temp.verify_removal();
 END;
