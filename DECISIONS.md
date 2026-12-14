@@ -169,3 +169,9 @@ A recriação de uma geração ausente pela 028 é exercitada apenas em base sin
 ## M5 • Integridade do backup sintético
 
 No T6, cada arquivo customizado do PostgreSQL 17 recebe assinatura Ed25519 com domínio específico e geração da origem. A chave efêmera e os bytes ficam em memória no processo do ensaio. Limite local de 64 MiB por arquivo. A geração é relida antes da restauração e conferida no destino. A origem permanece sem escritores concorrentes durante a operação. Não há custódia externa da chave, cifra ou garantia de recuperação independente da origem.
+
+## M5 • Rollback durante a restauração
+
+O T6 utiliza os mesmos bytes verificados em três operações após a exclusão sintética. Apenas restore_control dispensa transação para demonstrar a carga parcial. O destino restore_check exige transação única na falha provocada e na nova tentativa. O conflito usa o nome do índice da migração 021 e deve ser revisto caso o índice mude. O controle incompleto fica fora da aplicação até o descarte do contêiner.
+
+O resumo SHA-256 usa definições geradas pelo mesmo PG17 com search_path fixo. A formatação de pg_get_constraintdef com pretty habilitado evita divergências de parênteses nas expressões de intervalo após o ciclo de dump e restauração. O resumo cobre índices, restrições de tabela e gatilhos explícitos com suas funções em public. Não certifica o catálogo completo, papéis ou equivalência entre versões de PostgreSQL.
