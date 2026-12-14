@@ -350,3 +350,8 @@ GET e POST privados em /projects/:id/policies. Regras independentes de página e
 
 - Maestro em Prazo153 ac/m4c-prazo153 integra medição monotônica em apps/lab/copy-trial.ts e explicação em apps/web/policy-panel.tsx. Validar limite, repetição, CTA independente e ausência de navegação tardia em tests/copy-trial.test.ts.
 - Painel75 em ac/m4-painel75 revisa em leitura os limites e o comportamento do CTA.
+
+## #153 • Primeira renderização de conteúdo
+
+- Maestro em Pintura153 ac/m4c-pintura153 implementa apps/lab/paint.ts e index.ts, tests/paint.test.ts e tests/policy-panel.test.ts. Conferir FCP em Chromium, destino do 303, fallback, 360 px e nenhuma transmissão da métrica.
+- Painel75 em ac/m4-painel75 revisa em leitura o ciclo da medição e acessibilidade.

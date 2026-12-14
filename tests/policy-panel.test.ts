@@ -238,6 +238,10 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
       launch.press("Enter"),
     ]);
     await landing.waitForLoadState();
+    await landing
+      .locator("#lab-paint")
+      .filter({ hasText: /^[^0-9]*[0-9]+ ms$/ })
+      .waitFor();
     expect(landing.url()).toBe(local.urls[0] + "/?mode=manual");
     expect(
       await landing.evaluate(
