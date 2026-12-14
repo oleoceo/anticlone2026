@@ -90,6 +90,20 @@ WHERE p.project_id=$1 AND p.path=$2 AND NOT p.archived AND NOT p.paused AND p.fi
       );
       return {
         ...result,
+        preview: {
+          page:
+            result.page.eligible &&
+            result.page.selection?.selected &&
+            policies.page.destination
+              ? original + policies.page.destination + "?mode=manual"
+              : null,
+          conversion:
+            result.conversion.eligible &&
+            result.conversion.selection?.selected &&
+            page.destination
+              ? original + page.destination
+              : null,
+        },
         checkedAt: new Date(session.checkedAtMs).toISOString(),
         revisions: {
           page: page.revision,

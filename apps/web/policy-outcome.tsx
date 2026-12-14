@@ -1,3 +1,4 @@
+import { ctaPaths } from "../../packages/policies/checkout.js";
 import type { createPolicyReader } from "../lab/policy-evaluation.js";
 
 type PolicyEvaluation = NonNullable<
@@ -62,6 +63,16 @@ const ACTIONS: readonly {
   { key: "page", title: "Página" },
   { key: "conversion", title: "Conversão (CTA)" },
 ];
+
+function localPreview(value: string | null, action: "page" | "conversion") {
+  if (!value || !URL.canParse(value)) return null;
+  const { origin, hostname, port, protocol } = new URL(value);
+  if (protocol !== "http:" || hostname !== "127.0.0.1" || !port || port === "0")
+    return null;
+  const paths =
+    action === "page" ? ["/?mode=manual", "/vendas?mode=manual"] : ctaPaths;
+  return paths.some((path) => value === origin + path) ? value : null;
+}
 
 function parseUtc(value: string): string | null {
   const ms = Date.parse(value);
@@ -128,6 +139,7 @@ export function PolicyOutcome({ result }: { result: PolicyEvaluation }) {
       </dl>
       {ACTIONS.map(({ key, title }) => {
         const outcome = result[key];
+        const preview = localPreview(result.preview[key], key);
         const blockers = [...new Set(outcome.blockers)];
         return (
           <article key={key}>
@@ -168,6 +180,23 @@ export function PolicyOutcome({ result }: { result: PolicyEvaluation }) {
                 <dd>Não confirmada · avaliação local sem execução</dd>
               </div>
             </dl>
+            {preview && (
+              <p>
+                <a
+                  style={{ color: "var(--accent)" }}
+                  href={preview}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Testar destino de {key === "page" ? "página" : "CTA"} em nova
+                  aba
+                </a>
+                <br />
+                <code>{preview}</code>
+                <br />
+                Teste manual no original local. Não registra mitigação.
+              </p>
+            )}
           </article>
         );
       })}
