@@ -9,14 +9,28 @@ export POSTGRES_PASSWORD="$(openssl rand -hex 20)"
 id=$(docker run --rm -d --label anticlone.t6=synthetic -e POSTGRES_PASSWORD -p 127.0.0.1::5432 postgres:17-alpine)
 witness_id=
 cleanup_clusters() {
-  docker stop -t 5 "$id" >/dev/null || true
-  if [[ -n $witness_id ]]; then docker stop -t 5 "$witness_id" >/dev/null; fi
+  local result=$? cluster
+  trap - EXIT
+  for cluster in "$witness_id" "$id"; do
+    [[ -n $cluster ]] || continue
+    if ! docker stop -t 5 "$cluster" >/dev/null; then
+      echo 'Falha ao encerrar PG17 descartável.' >&2
+      if (( result == 0 )); then result=1; fi
+    fi
+  done
+  exit "$result"
 }
 trap cleanup_clusters EXIT
-for i in {1..60}; do
-  if docker exec "$id" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then break; fi
-  sleep 1
-done
+await_cluster() {
+  local cluster=$1 i
+  for i in {1..60}; do
+    if docker exec "$cluster" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then return 0; fi
+    sleep 1
+  done
+  echo 'PG17 descartável indisponível após 60 tentativas.' >&2
+  return 1
+}
+await_cluster "$id"
 for file in db/001.sql db/001.sql db/002.sql db/002.sql db/003.sql db/003.sql db/test.sql; do
   docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < "$file"
 done
@@ -126,10 +140,7 @@ else
 fi
 echo 'T6: backup anterior à exclusão recusado antes da inicialização.'
 witness_id=$(POSTGRES_PASSWORD="$(openssl rand -hex 20)" docker run --rm -d --network none --label anticlone.t6=witness -e POSTGRES_PASSWORD postgres:17-alpine)
-for i in {1..60}; do
-  if docker exec "$witness_id" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then break; fi
-  sleep 1
-done
+await_cluster "$witness_id"
 node scripts/check-backup.mjs "$id" restore_check "$current_generation" "$before_delete" "$witness_id"
 docker stop -t 5 "$witness_id" >/dev/null
 witness_id=
