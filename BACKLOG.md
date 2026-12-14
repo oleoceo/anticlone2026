@@ -509,3 +509,6 @@ Maestro no andar Testemunha203 ac/m5-testemunha203 integra scripts/check.sh e sc
 
 ## M5 #204 • Papéis da referência
 Maestro em Papeis204 ac/m5-papeis204 integra scripts/check-backup.mjs. Ingestao75 em ac/m4-ingestao75 cria scripts/check-witness-roles.sql. Frontend revisa. Testar leitor sem escrita e publicador restrito à atualização da geração no PG17 descartável, executar T6 e CI.
+
+## M5 #205 • Publicação concorrente
+Maestro em Corrida205 ac/m5-corrida205 altera scripts/check-backup.mjs. Ingestao75 revisa. Duas conexões publicam a geração válida sobre a mesma base. Exigir um único retorno, recusar nova tentativa obsoleta com valor diferente e conferir pelo leitor. T6 e CI com CarolCI.

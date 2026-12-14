@@ -1,6 +1,7 @@
 // Synthetic T6 only. Never persist a dump or signing key on the host.
 import { readFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { promisify } from "node:util";
+import { execFile, execFileSync } from "node:child_process";
 import { signReference, verifyReference } from "./recovery-reference.mjs";
 import { randomBytes, generateKeyPairSync } from "node:crypto";
 import {
@@ -9,7 +10,7 @@ import {
   verifyBackup,
 } from "./backup-integrity.mjs";
 
-function restore([id, target, expected, prior, witnessId]) {
+async function restore([id, target, expected, prior, witnessId]) {
   if (
     !/^[0-9a-f]{64}$/.test(id) ||
     !["restore_before_delete", "restore_check"].includes(target)
@@ -227,10 +228,12 @@ function restore([id, target, expected, prior, witnessId]) {
       )
         .toString()
         .trim();
-    function publish(value) {
+    const publication = (base, value) =>
+      `UPDATE public.trusted SET generation='${value}' WHERE singleton AND generation='${base}' RETURNING generation`;
+    function publish(base, value) {
       const stored = sql(
         witness,
-        `UPDATE public.trusted SET generation='${value}' WHERE singleton RETURNING generation`,
+        publication(base, value),
         witnessId,
         "witness_publisher",
       )
@@ -479,7 +482,50 @@ function restore([id, target, expected, prior, witnessId]) {
     }
     const published = generation();
     if (published !== expected) throw Error();
-    publish(published);
+    const compete = async () => {
+      const { stdout } = await promisify(execFile)(
+        "docker",
+        [
+          "exec",
+          witnessId,
+          "psql",
+          "-XAtq",
+          "-v",
+          "ON_ERROR_STOP=1",
+          "-U",
+          "witness_publisher",
+          "-d",
+          witness,
+          "-c",
+          publication(prior, published),
+        ],
+        { timeout: 15000 },
+      );
+      return stdout.trim();
+    };
+    const results = await Promise.allSettled([compete(), compete()]);
+    const writes = results
+      .map((result) => {
+        if (result.status !== "fulfilled") throw Error();
+        return result.value;
+      })
+      .sort();
+    if (
+      writes[0] !== "" ||
+      writes[1] !== published ||
+      readWitness() !== published
+    )
+      throw Error();
+    const stale = sql(
+      witness,
+      publication(prior, prior),
+      witnessId,
+      "witness_publisher",
+    );
+    if (stale.toString().trim() || readWitness() !== published) throw Error();
+    console.log(
+      "T6: publicação concorrente única e escrita obsoleta recusada.",
+    );
     try {
       admin("ALTER DATABASE postgres ALLOW_CONNECTIONS false");
       expectBlocked(oldArchive, oldSignature, "Backup local inválido.");
@@ -534,7 +580,7 @@ function restore([id, target, expected, prior, witnessId]) {
             .trim();
           if (next === expected || next === prior) throw Error();
           signReference(authority.privateKey, next, randomBytes(32));
-          publish(next);
+          publish(published, next);
           changed = true;
         });
       } catch (error) {
@@ -614,7 +660,7 @@ function restore([id, target, expected, prior, witnessId]) {
   }
 }
 try {
-  restore(process.argv.slice(2));
+  await restore(process.argv.slice(2));
   console.log(
     "T6: corrupção, truncamento, fragmento assinado e troca de geração recusados antes da restauração.",
   );
