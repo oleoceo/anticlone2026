@@ -12,6 +12,9 @@ cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 expected=$(git rev-parse HEAD)
+bash scripts/package-diagnostic.sh > "$tmp/diagnostic.tar.gz"
+bash scripts/package-diagnostic.sh > "$tmp/diagnostic-repeat.tar.gz"
+cmp "$tmp/diagnostic.tar.gz" "$tmp/diagnostic-repeat.tar.gz"
 bash scripts/package.sh > "$tmp/lab.tar.gz"
 bash scripts/package.sh > "$tmp/repeat.tar.gz"
 cmp "$tmp/lab.tar.gz" "$tmp/repeat.tar.gz"
@@ -24,7 +27,7 @@ previous=$(git rev-parse --verify "$change^1") || {
 }
 bash scripts/package.sh "$previous" > "$tmp/previous.tar.gz"
 root=$PWD
-node --test scripts/lab-signature.test.mjs
+node --test scripts/{lab,diagnostic}-signature.test.mjs
 digest=$(sha256sum "$tmp/lab.tar.gz")
 verify_digest() {
   [[ $(sha256sum "$tmp/lab.tar.gz") == "$digest" ]] || {
@@ -36,7 +39,43 @@ signature="$root/scripts/lab-signature.mjs"
 node "$signature" keygen "$tmp/private.pem" "$tmp/public.pem"
 node "$signature" sign "$tmp/private.pem" "$expected" "$tmp/lab.tar.gz" "$tmp/lab.sig"
 node "$signature" sign "$tmp/private.pem" "$previous" "$tmp/previous.tar.gz" "$tmp/previous.sig"
-rm "$tmp/private.pem"
+node "$signature" keygen "$tmp/diagnostic-private.pem" "$tmp/diagnostic-public.pem"
+node "$signature" sign-diagnostic "$tmp/diagnostic-private.pem" "$expected" "$tmp/diagnostic.tar.gz" "$tmp/diagnostic.sig"
+rm "$tmp/private.pem" "$tmp/diagnostic-private.pem"
+reject_wrong_key() {
+  local status=0
+  node "$signature" "$1" "$tmp/$2" "$expected" "$tmp/$3.tar.gz" "$tmp/$3.sig" >"$tmp/refused" 2>/dev/null || status=$?
+  [[ $status == 1 && ! -s $tmp/refused ]]
+}
+reject_wrong_key verify-diagnostic public.pem diagnostic
+reject_wrong_key verify diagnostic-public.pem lab
+mkdir "$tmp/diagnostic"
+node "$signature" verify-diagnostic "$tmp/diagnostic-public.pem" "$expected" "$tmp/diagnostic.tar.gz" "$tmp/diagnostic.sig" |
+  tar --no-same-owner --no-same-permissions -xzf - -C "$tmp/diagnostic"
+(
+  cd "$tmp/diagnostic"
+  grep -Fxq "revision=$expected" BUILD
+  grep -Fxq 'profile=diagnostic' BUILD
+  sha256sum --strict --quiet -c SHA256SUMS
+  [[ $(find . -mindepth 1 -maxdepth 1 -printf '%f\n' | LC_ALL=C sort) == $'BUILD\nSHA256SUMS\ndist\nnode_modules\npackage-lock.json\npackage.json' ]]
+  [[ -z $(find . ! -type d ! -type f -print -quit) ]]
+  inventory() {
+    find BUILD dist node_modules package.json package-lock.json -type f -print0 |
+      LC_ALL=C sort -z | xargs -0 sha256sum
+  }
+  inventory > "$tmp/manifest"
+  cmp SHA256SUMS "$tmp/manifest"
+  extra=dist/unlisted.js
+  test ! -e "$extra"
+  printf 'synthetic\n' > "$extra"
+  inventory > "$tmp/with-extra"
+  rm "$extra"
+  if cmp -s SHA256SUMS "$tmp/with-extra"; then exit 1; else [[ $? == 1 ]]; fi
+  inventory > "$tmp/manifest"
+  cmp SHA256SUMS "$tmp/manifest"
+  node --check dist/apps/public/diagnostic.js
+)
+echo 'T6: pacote de diagnóstico reproduzível e assinatura de perfil verificados.'
 
 prepare_runtime() (
   local profile=$1 revision=$2 archive=$3
@@ -66,7 +105,7 @@ verify_runtime previous previous
 verify_digest
 prepare_runtime resumed "$expected" lab
 verify_runtime resumed resumed
-bash scripts/check-image.sh "$tmp/resumed"
+bash scripts/check-image.sh "$tmp/resumed" "$tmp/diagnostic"
 verify_digest
 echo "Ensaio de retorno $expected -> $previous -> $expected"
-(cd "$tmp" && sha256sum lab.tar.gz previous.tar.gz)
+(cd "$tmp" && sha256sum lab.tar.gz previous.tar.gz diagnostic.tar.gz)

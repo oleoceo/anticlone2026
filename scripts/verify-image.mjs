@@ -137,7 +137,11 @@ function verifyFiles() {
     );
   }
   if (!diagnostic) check(readdirSync(".local").length === 0);
-  check(/^profile=lab$/m.test(readArtifact("BUILD")));
+  check(
+    (diagnostic ? /^profile=diagnostic$/m : /^profile=lab$/m).test(
+      readArtifact("BUILD"),
+    ),
+  );
   const manifest = JSON.parse(readArtifact("package.json"));
   if (diagnostic) {
     check(manifest.private === true && manifest.type === "module");
