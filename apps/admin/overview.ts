@@ -96,7 +96,7 @@ export async function overview(
              FROM scoped i
              JOIN public.incident_evidence e ON (e.project_id,e.incident_id)=(i.project_id,i.id)
              JOIN public.observations o ON (o.installation_id,o.source,o.event_id)=(e.installation_id,e.source,e.event_id)
-             WHERE CASE WHEN $2::int IS NOT NULL THEN
+             WHERE o.session_hash IS NULL AND CASE WHEN $2::int IS NOT NULL THEN
                o.received_at BETWEEN now() - $2::int * interval '24 hours' AND now()
              ELSE o.received_at >= ($3::date::timestamp AT TIME ZONE 'UTC')
                AND o.received_at < (($4::date + 1)::timestamp AT TIME ZONE 'UTC') END) AS unlinked,

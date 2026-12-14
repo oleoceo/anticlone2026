@@ -380,3 +380,9 @@ Ingestao75 em ac/m4-ingestao75 implementa tests/original-example.test.ts para va
 
 ## #153 • Rascunho da avaliação
 Impacto médio. Base d6feede. Maestro em Rascunho153 ac/m4c-rascunho153 mantém formulário por projeto e invalida resultados inclusive respostas atrasadas em main.tsx e policy-panel.tsx. Frontend ac/m4-painel-ux amplia tests/policy-panel.test.ts. Ingestao75 ac/m4-ingestao75 revisa corridas e privacidade em leitura. Painel75 ac/m4-painel75 revisa foco e feedback em leitura. Validar Chromium e PG17.
+
+## #153 • Distância até homologação
+Impacto alto. Base 547cf55. Maestro em Prontidao153 ac/m4c-prontidao153 confere roadmap e ensaia backup e restauração somente no PostgreSQL descartável de scripts/check.sh. Ingestao75 ac/m4-ingestao75 revisa lacunas do motor e testes de sessão. Frontend ac/m4-painel-ux verifica cobertura dos fluxos de navegador. Painel75 ac/m4-painel75 verifica dependências da homologação. Revisões somente leitura. Sem acesso à VPS.
+Frontend em ac/m4-painel-ux acrescenta tests/ordinary-monitor.test.ts. Validar Chromium na cópia local em monitoramento sem políticas, sem botões, cliques comuns e deduplicação após recarga. Maestro executa PG17.
+Ingestao75 ac/m4-ingestao75 cobre mistura de evidências com e sem session_hash em tests/overview-links.test.ts. Maestro corrige apps/admin/overview.ts, preserva taxa indisponível sem prova.
+Ingestao75 revisa em leitura o ensaio de restauração e readiness em scripts/check.sh.

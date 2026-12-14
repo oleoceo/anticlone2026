@@ -59,7 +59,7 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Pesquisa e filtros de páginas • #53
 - [X] Edição de nome de página • #55
 - [X] Arquivo reversível de páginas • #57
-- [  ] Pausa de políticas por página
+- [X] Pausa de políticas por página
 - [X] Origens adicionais exatas no laboratório • #61
 - [X] Caminhos exatos autorizados no laboratório • #63
 - [  ] Domínios próprios em ambiente autorizado
@@ -97,7 +97,7 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 ## M4B • Motor em laboratório
 - [X] #142 • Distinguir contagens observáveis, ausência de vínculo e taxa calculável na visão geral.
 - [X] #143 • Validar deduplicação de fontes com vínculos sintéticos explícitos e isolamento por instalação e contexto.
-- [  ] Definir autorização, duração e retenção antes de medir sessões. Validar atribuição, elegibilidade, percentuais e políticas antes das ações M4C.
+- [  ] Confirmar autorização e retenção das medições fora do laboratório. A duração local de 24 h está coberta por #154.
 - [X] #146 • Classificação sintética por categoria e plataforma, incluindo conflitos e medição indisponível.
 - [X] #147 • Configurar percentuais independentes por categoria em testes do motor.
 - [X] #151 • Definir seleção percentual estável para sessão sintética, ação e categoria.
@@ -106,7 +106,7 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] #151 • Seleção determinística e estável por escopo sintético, categoria e ação. Sem avaliar política nem executar ações.
 
 - [X] #154 • Validar sessão de 24 horas entre páginas e abas no laboratório.
-- [ ] #153 • Avaliação das políticas de página e CTA no laboratório.
+- [X] #153 • Avaliação das políticas de página e CTA no laboratório.
 
 - [X] #153 • Avaliador puro e testes de elegibilidade.
 - [ ] #153 • Integrar configuração versionada, leitura de vínculo ativo, avaliação e confirmação no laboratório.
@@ -141,3 +141,10 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] #153 • Primeira etapa de navegação por tarefa. Quatro grupos de atalhos com foco no título. Testar aparece apenas no projeto ativo do laboratório.
 
 - [X] #153 • Rascunho da avaliação preservado ao invalidar resultados no projeto ativo. Desmontar o formulário descarta o código.
+
+## Caminho até a homologação • #153
+- [X] Monitoramento em visitas comuns, políticas desligadas, duas rotas e três ofertas em Chromium.
+- [X] Contagem de evidências sem vínculo verificada com dados mistos. A taxa continua indisponível sem comprovação de execução.
+- [ ] M4B • Integrar atribuição autorizada, deduplicação por sessão e confirmação de ação. Validar cobertura parcial, expiração e expurgo.
+- [ ] M4C • Visitas comuns com políticas ativas em sites próprios de teste. Verificar página, CTA, prioridade, pausas, 0%, falhas e ausência de ciclos.
+- [ ] M5 • Pacote independente do laboratório, configuração segura, restauração com exclusões, rollback e entrega restrita ao Hermes. Ver DEPLOYMENT.md.

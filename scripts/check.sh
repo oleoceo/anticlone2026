@@ -77,3 +77,52 @@ SQL
 port=$(docker port "$id" 5432/tcp | cut -d: -f2)
 export DATABASE_URL="postgresql://postgres:$POSTGRES_PASSWORD@127.0.0.1:$port/postgres"
 npm run integration
+
+# Restore only synthetic data in the disposable PG17 container, after writers stop.
+docker exec "$id" createdb -U postgres -T template0 restore_check
+docker exec "$id" pg_dump -U postgres -Fc postgres |
+  docker exec -i "$id" pg_restore -U postgres --exit-on-error --single-transaction -d restore_check
+
+fingerprint() {
+  docker exec -i "$id" psql -XAtq -v ON_ERROR_STOP=1 -U postgres -d "$1" <<'SQL'
+SET TIME ZONE 'UTC';
+SELECT format(
+  'SELECT %L, count(*), md5(coalesce(string_agg(h, '''' ORDER BY h), ''''))
+     FROM (SELECT md5(to_jsonb(t)::text) AS h FROM public.%I AS t) s',
+  tablename, tablename)
+FROM pg_tables WHERE schemaname='public' ORDER BY tablename
+\gexec
+SELECT format('SELECT %L, last_value, is_called FROM public.%I', sequencename, sequencename)
+FROM pg_sequences WHERE schemaname='public' ORDER BY sequencename
+\gexec
+SQL
+}
+
+before=$(fingerprint postgres)
+after=$(fingerprint restore_check)
+if [[ -z "$before" || "$before" != "$after" ]]; then
+  echo 'Divergência na restauração dos dados ou sequências.' >&2
+  exit 1
+fi
+echo 'PG17: restauração sintética conferida em banco separado.'
+DATABASE_URL="${DATABASE_URL%/*}/restore_check" node --input-type=module <<'JS'
+import assert from "node:assert/strict";
+import { Pool } from "pg";
+import { createApp } from "./dist/apps/public/app.js";
+const db = new Pool({ connectionString: process.env.DATABASE_URL });
+try {
+  const database = await db.query("SELECT current_database() AS name");
+  assert.equal(database.rows[0].name, "restore_check");
+  const app = await createApp(db);
+  try {
+    const response = await app.inject({ method: "GET", url: "/ready" });
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(response.json(), {ready: true});
+    console.log("PG17: API pronta no banco restaurado.");
+  } finally {
+    await app.close();
+  }
+} finally {
+  await db.end();
+}
+JS
