@@ -39,10 +39,17 @@ signature="$root/scripts/lab-signature.mjs"
 node "$signature" keygen "$tmp/private.pem" "$tmp/public.pem"
 node "$signature" sign "$tmp/private.pem" "$expected" "$tmp/lab.tar.gz" "$tmp/lab.sig"
 node "$signature" sign "$tmp/private.pem" "$previous" "$tmp/previous.tar.gz" "$tmp/previous.sig"
-node "$signature" sign-diagnostic "$tmp/private.pem" "$expected" "$tmp/diagnostic.tar.gz" "$tmp/diagnostic.sig"
-rm "$tmp/private.pem"
+node "$signature" keygen "$tmp/diagnostic-private.pem" "$tmp/diagnostic-public.pem"
+node "$signature" sign-diagnostic "$tmp/diagnostic-private.pem" "$expected" "$tmp/diagnostic.tar.gz" "$tmp/diagnostic.sig"
+rm "$tmp/private.pem" "$tmp/diagnostic-private.pem"
+if node "$signature" verify-diagnostic "$tmp/public.pem" "$expected" "$tmp/diagnostic.tar.gz" "$tmp/diagnostic.sig" >"$tmp/refused" 2>/dev/null; then
+  exit 1
+else
+  [[ $? == 1 ]]
+fi
+[[ ! -s $tmp/refused ]]
 mkdir "$tmp/diagnostic"
-node "$signature" verify-diagnostic "$tmp/public.pem" "$expected" "$tmp/diagnostic.tar.gz" "$tmp/diagnostic.sig" |
+node "$signature" verify-diagnostic "$tmp/diagnostic-public.pem" "$expected" "$tmp/diagnostic.tar.gz" "$tmp/diagnostic.sig" |
   tar --no-same-owner --no-same-permissions -xzf - -C "$tmp/diagnostic"
 (
   cd "$tmp/diagnostic"
@@ -51,6 +58,20 @@ node "$signature" verify-diagnostic "$tmp/public.pem" "$expected" "$tmp/diagnost
   sha256sum --strict --quiet -c SHA256SUMS
   [[ $(find . -mindepth 1 -maxdepth 1 -printf '%f\n' | LC_ALL=C sort) == $'BUILD\nSHA256SUMS\ndist\nnode_modules\npackage-lock.json\npackage.json' ]]
   [[ -z $(find . ! -type d ! -type f -print -quit) ]]
+  inventory() {
+    find BUILD dist node_modules package.json package-lock.json -type f -print0 |
+      LC_ALL=C sort -z | xargs -0 sha256sum
+  }
+  inventory > "$tmp/manifest"
+  cmp SHA256SUMS "$tmp/manifest"
+  extra=dist/unlisted.js
+  test ! -e "$extra"
+  printf 'synthetic\n' > "$extra"
+  inventory > "$tmp/with-extra"
+  rm "$extra"
+  if cmp -s SHA256SUMS "$tmp/with-extra"; then exit 1; else [[ $? == 1 ]]; fi
+  inventory > "$tmp/manifest"
+  cmp SHA256SUMS "$tmp/manifest"
   node --check dist/apps/public/diagnostic.js
 )
 echo 'T6: pacote de diagnóstico reproduzível e assinatura de perfil verificados.'

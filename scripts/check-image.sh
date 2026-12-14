@@ -62,6 +62,13 @@ diag=$tmp/diagnostic-context/rootfs
 mkdir -p "$diag/app"
 cp -RP "$fs"/{bin,lib,lib64} "$diag/"
 cp -RP "$diagnostic"/{BUILD,package.json,dist,node_modules} "$diag/app/"
+(
+  cd "$diag/app"
+  find BUILD dist node_modules package.json -type f -print0 |
+    sort -z | xargs -0 sha256sum > "$tmp/context-files"
+  grep -vE '^[0-9a-f]{64}  package-lock\.json$' "$diagnostic/SHA256SUMS" > "$tmp/signed-files"
+  cmp "$tmp/signed-files" "$tmp/context-files"
+)
 expected_packages=$(node --input-type=module - "$diagnostic/package-lock.json" <<'JS'
 import { readFileSync } from "node:fs";
 import { expectedPackages } from "./scripts/diagnostic-deps.mjs";
