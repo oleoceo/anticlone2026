@@ -103,3 +103,7 @@ O POST autenticado de avaliação associa à sessão administrativa um único en
 ## #153 • Passagem pela cópia controlada
 
 O cenário iniciado pelo administrador passa agora pela rota selecionada da cópia em loopback. O servidor privado consome o ticket e envia o navegador para a cópia com um identificador aleatório de uso único. A cópia verifica Host, método, caminho, validade do ensaio e consulta exata antes de servir a resposta. Com página selecionada, responde 303 para a página original local em modo manual. Com apenas conversão selecionada, serve uma oferta sintética sem scripts. O clique visita o caminho da oferta na cópia com outro identificador de uso único antes do 303 para o checkout original. Nenhuma etapa renova o prazo administrativo. A URL de ensaio é temporária e não deve ser compartilhada.
+
+## #153 • Tempo de chegada no ensaio
+
+O servidor do laboratório usa performance.now() na emissão e no consumo do passe da cópia, dentro do mesmo processo. O cabeçalho Server-Timing registra trial-arrival em milissegundos quando existe uma página selecionada e a leitura é válida. A janela mede a passagem do painel para a cópia, sem incluir a avaliação anterior ou o carregamento do destino. A etapa de clique recebe um passe sem ação de página, sujeito à expiração administrativa original.
