@@ -2,6 +2,14 @@ import { Pool } from "pg";
 import { expect, test } from "vitest";
 import { overview } from "../apps/admin/overview.js";
 
+const emptyAction = {
+  evaluated: 0,
+  eligible: 0,
+  selected: 0,
+  attempted: 0,
+  redirected: 0,
+  arrived: 0,
+};
 const unavailable = {
   coverage: "unavailable",
   unlinkedEvidence: 0,
@@ -45,6 +53,7 @@ test("T4 • visão geral por projeto, estado e período móvel em UTC", async (
       opened: 0,
       coverage: emptyCoverage,
       arrivals: { page: 0, conversion: 0 },
+      actionSessions: { page: emptyAction, conversion: emptyAction },
       estimate: {
         parameters: null,
         arrivals: 0,
@@ -94,6 +103,7 @@ test("T4 • visão geral por projeto, estado e período móvel em UTC", async (
       opened: 2,
       coverage: emptyCoverage,
       arrivals: { page: 0, conversion: 0 },
+      actionSessions: { page: emptyAction, conversion: emptyAction },
       estimate: {
         parameters: null,
         arrivals: 0,
@@ -125,6 +135,7 @@ test("T4 • visão geral por projeto, estado e período móvel em UTC", async (
       opened: 6,
       coverage: emptyCoverage,
       arrivals: { page: 0, conversion: 0 },
+      actionSessions: { page: emptyAction, conversion: emptyAction },
       estimate: {
         parameters: null,
         arrivals: 0,

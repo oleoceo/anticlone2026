@@ -178,6 +178,25 @@ for (const [kind, path, source, destination] of cases) {
             page: 0,
             conversion: percentage === 100 ? 1 : 0,
           });
+          const reached = percentage === 100 ? 1 : 0;
+          expect(summary?.actionSessions).toEqual({
+            page: {
+              evaluated: 1,
+              eligible: 0,
+              selected: 0,
+              attempted: 0,
+              redirected: 0,
+              arrived: 0,
+            },
+            conversion: {
+              evaluated: 1,
+              eligible: reached,
+              selected: reached,
+              attempted: reached,
+              redirected: reached,
+              arrived: reached,
+            },
+          });
           expect(summary?.sessionMetrics.mitigationRate).toBeNull();
           expect(
             await listIncidents(db, project, { traffic: kind }),

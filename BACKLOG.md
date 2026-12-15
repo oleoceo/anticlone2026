@@ -609,3 +609,6 @@ Painel75 apontou que a matriz sintética usava visita explícita e o fluxo comum
 
 ### M4B B14 · Estimativa233
 O proprietário prioriza números observáveis. B14 depende do cadastro #35 e das chegadas #216E. Entrega única em Estimativa233, ac/m4b-estimativa233 sobre aa7c752. Maestro responde pelo contrato de apps/admin/overview.ts, painel e testes de estimativa. Usar somente chegadas de CTA do laboratório e parâmetros atuais por projeto. Distinguir falta de configuração, cobertura parcial e zero. Revisão de Ingestao75 (cálculo), Frontend (interface), Painel75 (aceite) e GitHub com CarolCI. Verificar filtros, expiração, arredondamento, isolamento e Chromium em 360 px.
+
+### M4B #153 · Acoes234
+O aceite em DEPLOYMENT exige separar seleção, ação e confirmação. As chegadas #216E contam tentativas, sem deduplicação por sessão. Maestro em Acoes234 ac/m4b-acoes234 sobre 4060731 responde pelo contrato privado apps/admin/overview.ts, Dashboard e testes T4/T5. Exibir por ação sessões avaliadas, elegíveis, selecionadas, com 303 e com chegada 200. Recorte UTC por avaliação, vínculo e prova vigentes. Não inferir mitigação. Ingestao75 revisa SQL, Frontend a interface, Painel75 confere cobertura, CarolCI conduz o GitHub. Validar PG17, Chromium, filtros, reavaliação, múltiplas ofertas e 503.

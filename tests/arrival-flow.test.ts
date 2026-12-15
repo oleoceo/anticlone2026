@@ -134,10 +134,30 @@ test("T4 • Dashboard em 360 px conta chegadas 200 por ação e ignora destinos
       );
       expect(result.rowCount).toBe(9);
     }
+    const actions = overview.getByRole("region", { name: "Sessões por ação" });
+    await actions.getByText("Sem avaliações vigentes no período.").waitFor();
+    const table = actions.getByRole("table", { name: "Etapas por ação" });
+    const counts = (label: string) =>
+      table
+        .getByRole("row", { name: new RegExp(label) })
+        .getByRole("cell")
+        .allTextContents();
     await record(503);
     await check({ page: 0, conversion: 0 });
+    await table.waitFor();
+    for (const stage of [
+      "Avaliadas",
+      "Elegíveis",
+      "Selecionadas",
+      "Com tentativa",
+      "Com redirecionamento",
+    ])
+      expect(await counts(stage)).toEqual(["1", "1"]);
+    expect(await counts("Com chegada")).toEqual(["0", "0"]);
     await record(200);
     await check({ page: 2, conversion: 1 });
+    expect(await counts("Com chegada")).toEqual(["1", "1"]);
+    expect(await counts("Avaliadas")).toEqual(["1", "1"]);
     await estimate
       .getByText("Estimativa indisponível por cadastro incompleto.")
       .waitFor();
@@ -163,6 +183,26 @@ test("T4 • Dashboard em 360 px conta chegadas 200 por ação e ignora destinos
     ]);
     await check({ page: 2, conversion: 1 }, "0");
     await estimate.getByText("R$ 0,00", { exact: true }).waitFor();
+    // Stress the table layout only, after all assertions on actual counts.
+    await table.evaluate((element) => {
+      element.style.fontSize = "200%";
+      for (const cell of element.querySelectorAll("td"))
+        cell.textContent = "123456";
+    });
+    expect(
+      await table.evaluate((element) => {
+        const range = document.createRange();
+        return [...element.querySelectorAll("td")].every((cell) => {
+          range.selectNodeContents(cell);
+          return range.getClientRects().length === 1;
+        });
+      }),
+    ).toBe(true);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
   } finally {
     await closeResources(cleanup);
   }

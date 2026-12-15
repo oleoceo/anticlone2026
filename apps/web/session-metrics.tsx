@@ -61,7 +61,7 @@ export function SessionMetricsPanel({ metrics }: { metrics: SessionMetrics }) {
       {unavailable ? (
         <p>
           <span>Sessões indisponíveis</span> · <span>{rateLabel(metrics)}</span>
-          . Os registros atuais não permitem identificar sessões.
+          . As evidências recebidas no período não permitem identificar sessões.
         </p>
       ) : (
         <>
@@ -71,7 +71,7 @@ export function SessionMetricsPanel({ metrics }: { metrics: SessionMetrics }) {
               <dd>{count(metrics.sessions)}</dd>
             </div>
             <div>
-              <dt>Sessões elegíveis</dt>
+              <dt>Sessões elegíveis no total</dt>
               <dd>{count(metrics.eligible)}</dd>
             </div>
             <div>
@@ -85,7 +85,7 @@ export function SessionMetricsPanel({ metrics }: { metrics: SessionMetrics }) {
           </dl>
           <p>
             {withoutActions
-              ? "Contamos apenas sessões com vínculo ativo. O vínculo expira após 24 horas de inatividade. Ainda não medimos quais sessões eram elegíveis nem quais tiveram uma ação confirmada."
+              ? "Contamos apenas sessões com vínculo ativo. O vínculo expira após 24 horas de inatividade. A elegibilidade é medida separadamente por ação. Uma chegada não comprova mitigação."
               : partial
                 ? "As contagens incluem apenas as sessões vinculadas."
                 : "A taxa indica a proporção de sessões elegíveis com mitigação observada."}

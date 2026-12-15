@@ -93,7 +93,8 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [  ] Notificações externas e gestão de credenciais em ambiente autorizado
 - [  ] Acesso privado por túnel SSH e MFA
 - [X] Projeção comercial por projeto, global e por categoria nas chegadas confirmadas de CTA no laboratório (B14).
-- [  ] Concluir indicadores de sessões e ações, incluindo elegibilidade e mitigação sujeitas a comprovação.
+- [X] Sessões avaliadas, elegíveis, selecionadas, com tentativa, redirecionamento e chegada por ação no laboratório.
+- [  ] Confirmar critério de mitigação antes de calcular a taxa global.
 
 M4A entrega a base do painel. Os indicadores dependentes do motor e a validação de infraestrutura entram após as respectivas dependências. O histórico de validação fica em STATUS.md.
 
