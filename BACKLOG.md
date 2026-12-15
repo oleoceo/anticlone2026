@@ -579,3 +579,6 @@ Maestro sobre 75a9497 em apps/lab/startup.ts e scripts/check.sh. Recusar gatilho
 
 ### FuncoesM5 · ac/m5-funcoes
 Maestro sobre c6ad8ef em scripts/restore-structure.sql e scripts/check.sh. T6 PG17 isolado para função direta, auxiliar pública e sobrecarga. Preservar digest após recriação idêntica e restauração. Escopo da comparação em check.sh, sem alterar liberação de backup.
+
+### OfflineM5 · ac/m5-offline-estrutura
+Maestro sobre 6f2768a em scripts/check-backup.mjs. T6 PG17 sintético deve recusar divergência de estrutura no limite de liberação offline e conferir recuperação pós-exclusão e nova tentativa. Revisão independente e controle positivo com estrutura íntegra.

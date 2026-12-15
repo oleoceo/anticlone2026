@@ -290,3 +290,6 @@ Contar uma chegada por tentativa elegível e selecionada com resposta de destino
 
 ## M5 · Contrato de gatilhos
 Validar no startup o vínculo com as funções qualificadas, evento, granularidade e nomes de transição exigidos em 001/028. Rejeitar condições e argumentos adicionais. A identidade da função não verifica seu corpo. A comparação estrutural da restauração continua necessária.
+
+## OfflineM5 · Controle de estrutura no ensaio T6
+O ensaio calcula a referência estrutural em memória na origem sintética sem escritas. Compara o destino após a restauração e novamente no limite de liberação offline, antes da última prova de geração. Uma divergência exige bloquear conexões e manter o destino isolado. A comparação não cobre DDL privilegiado concorrente após a última consulta nem substitui uma referência durável autenticada para homologação.
