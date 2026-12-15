@@ -315,3 +315,9 @@ A visão geral privada agrupa por projeto, instalação, origem, hash vigente e 
 
 ### M5 B9 · Aliases de instalação
 Seguir o formato do briefing com arquivos app.<identificador>.js e events.<identificador>.js e carregamento async. O identificador conserva o UUID completo da instalação e acrescenta um dígito para fonte, versão e destino. Os módulos usam chunk.<identificador>.js. Esses nomes identificam a configuração, sem representar um hash do conteúdo. A revisão atual serve somente as duas origens locais autorizadas. Manter nomes e configurações internas na administração e preservar os contratos anteriores de módulos.
+
+### M5 B9 · Bloco completo e caminho de eventos
+Os novos scripts usam /events. O caminho anterior continua no mesmo handler, com o mesmo limite por IP e deduplicação, para arquivos já instalados. A versão imutável 1.0.0 mantém seu caminho de origem. O bloco copiado inclui o domínio do destino selecionado no src, que entrega também o módulo correspondente. CORS permite os GET necessários apenas nas origens locais configuradas. A administração apresenta um bloco pronto por fonte, sem campo separado de URL de envio.
+
+### M5 B9 · Redução dos identificadores
+A pedido do proprietário, a forma curta de doze hexadecimais substitui o UUID completo nos nomes públicos. Derivar SHA-256 de instalação, fonte, versão e destino e truncar a doze caracteres. O valor identifica uma configuração e não é segredo ou autorização. Uma colisão local entre chunks impede o registro das rotas no Fastify. A escolha atende ao conjunto local pequeno. Não afirmar unicidade matemática.

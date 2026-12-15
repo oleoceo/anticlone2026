@@ -1,7 +1,7 @@
 import { getOrCreateSessionId } from "../runtime/session.js";
+import { EVENT_PATHS } from "../contracts/events.js";
 
 const ARTIFACT_VERSION = "1.1.0";
-const OBSERVATIONS_PATH = "/v1/observations";
 const REQUEST_TIMEOUT_MS = 3000;
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -35,13 +35,13 @@ function parseLabEndpoint(value: unknown): string | null {
       url.port === "0" ||
       url.username !== "" ||
       url.password !== "" ||
-      url.pathname !== OBSERVATIONS_PATH ||
+      !EVENT_PATHS.some((path) => url.pathname === path) ||
       url.search !== "" ||
       url.hash !== ""
     ) {
       return null;
     }
-    const normalized = `${url.origin}${OBSERVATIONS_PATH}`;
+    const normalized = `${url.origin}${url.pathname}`;
     return normalized === value ? normalized : null;
   } catch {
     return null;

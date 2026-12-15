@@ -1,4 +1,5 @@
 import { visitBlock } from "../../packages/lab/visit-module.js";
+import { eventEndpoint } from "../../packages/contracts/events.js";
 import type { Pool } from "pg";
 import type { Distribution } from "../admin/distribution.js";
 import type { EndpointSelection } from "../admin/endpoint-selection.js";
@@ -74,13 +75,19 @@ export function createKitReader(
         rows: [row],
       } = await Promise.race([query, timeout]);
       if (!row) return null;
-      const resolve = (selection: EndpointSelection["runtime"]) => ({
+      const resolve = (
+        selection: EndpointSelection["runtime"],
+        release: string,
+      ) => ({
         selection,
-        url: selection === "alternate" ? alternateEndpoint : endpoint,
+        url: eventEndpoint(
+          selection === "alternate" ? alternateEndpoint : endpoint,
+          release,
+        ),
       });
       const targets = {
-        bootstrap: resolve(row.runtime),
-        legacy: resolve(row.legacyTarget),
+        bootstrap: resolve(row.runtime, row.bootstrap),
+        legacy: resolve(row.legacyTarget, row.legacyRoute),
       };
       function block(part: "bootstrap" | "legacy", route: string) {
         const args = JSON.stringify([
@@ -100,17 +107,19 @@ export function createKitReader(
         targets,
         releases: { bootstrap: row.bootstrap, legacy: row.legacyRoute },
         compact: {
-          bootstrap: visitBlock(
+          bootstrap: await visitBlock(
             installationId,
             "bootstrap",
             row.bootstrap,
             row.runtime,
+            targets.bootstrap.url,
           ),
-          legacy: visitBlock(
+          legacy: await visitBlock(
             installationId,
             "legacy",
             row.legacyRoute,
             row.legacyTarget,
+            targets.legacy.url,
           ),
         },
         bootstrap: block("bootstrap", row.bootstrap),

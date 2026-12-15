@@ -99,7 +99,7 @@ test("T4 • endpoints por fonte nas duas páginas controladas", async () => {
 
     const tab = await browser.newPage();
     tab.setDefaultTimeout(5000);
-    const primary = new URL("/v1/observations", local.endpoint).href;
+    const primary = local.endpoint;
     const alternate = local.alternateEndpoint;
     async function checkPosts(runtime: string, legacy: string) {
       for (const origin of local.urls) {

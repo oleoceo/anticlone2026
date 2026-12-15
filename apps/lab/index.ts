@@ -20,7 +20,8 @@ import { recordServedPage } from "./discovery.js";
 import { localReceipt, sendLocal } from "./smtp.js";
 import { version } from "./endpoints.js";
 import { diagnostic, diagnosticPanel } from "./diagnostic.js";
-import Fastify from "fastify";
+import Fastify, { type FastifyInstance } from "fastify";
+import { EVENTS_PATH, eventEndpoint } from "../../packages/contracts/events.js";
 import { readFile } from "node:fs/promises";
 import { SMTPServer } from "smtp-server";
 import type { AddressInfo, Socket } from "node:net";
@@ -131,27 +132,33 @@ export async function lab(
       });
     return pending;
   }
-  for (const [i, site] of [originalSite, copySite].entries()) {
+  async function registerAssets(
+    site: FastifyInstance,
+    origins: () => readonly string[],
+  ) {
     for (const part of ["bootstrap", "legacy"] as const) {
       for (const release of ["alias", "1.0.0", "1.1.0"]) {
         const bytes = await readFile(
           `dist/browser/${part}/v${release === "alias" ? version : release}.js`,
         );
         for (const target of ["default", "alternate"]) {
-          const path = visitPath(id, part, release, target);
-          const bundle = visitPath(id, part, release, target, true);
+          const path = await visitPath(id, part, release, target);
+          const bundle = await visitPath(id, part, release, target, true);
           site.get(bundle, async (req, reply) => {
-            if ("http://" + req.headers.host !== urls[i] || req.url !== bundle)
+            if (
+              !origins().includes("http://" + req.headers.host) ||
+              req.url !== bundle
+            )
               return reply.code(404).send();
             return reply
               .header("Cache-Control", "no-store")
-              .header("Cross-Origin-Resource-Policy", "same-origin")
+              .header("Cross-Origin-Resource-Policy", "cross-origin")
               .type("text/javascript")
               .send(bytes);
           });
           site.get(path, async (req, reply) => {
             if (
-              "http://" + req.headers.host !== urls[i] ||
+              !origins().includes("http://" + req.headers.host) ||
               req.url !== path ||
               !endpoint ||
               !alternateEndpoint
@@ -159,21 +166,27 @@ export async function lab(
               return reply.code(404).send();
             const args = JSON.stringify([
               id,
-              target === "default" ? endpoint : alternateEndpoint,
+              eventEndpoint(
+                target === "default" ? endpoint : alternateEndpoint,
+                release,
+              ),
               urls,
               true,
             ]);
             return reply
               .header("Cache-Control", "no-store")
-              .header("Cross-Origin-Resource-Policy", "same-origin")
+              .header("Cross-Origin-Resource-Policy", "cross-origin")
               .type("text/javascript")
               .send(
-                `import('${bundle}').then(({${part}})=>${part}(...${args}));`,
+                `import('${new URL(bundle, "http://" + req.headers.host).href}').then(({${part}})=>${part}(...${args}));`,
               );
           });
         }
       }
     }
+  }
+  for (const [i, site] of [originalSite, copySite].entries()) {
+    await registerAssets(site, () => [urls[i]]);
     for (const part of ["bootstrap", "legacy"]) {
       for (const release of new Set(["1.0.0", "1.1.0", version])) {
         const bytes = await readFile(
@@ -293,11 +306,14 @@ export async function lab(
         const config = (part: string) =>
           JSON.stringify([
             id,
-            routes?.[
-              part === "legacy" ? "legacy_endpoint" : "runtime_endpoint"
-            ] === "alternate"
-              ? alternateEndpoint
-              : endpoint,
+            eventEndpoint(
+              routes?.[
+                part === "legacy" ? "legacy_endpoint" : "runtime_endpoint"
+              ] === "alternate"
+                ? alternateEndpoint
+                : endpoint,
+              part === "legacy" ? routes?.legacy : routes?.bootstrap,
+            ),
             urls,
             true,
           ]);
@@ -344,6 +360,12 @@ export async function lab(
       origin === event.origin &&
       served.has(origin + (event.pagePath ?? "")),
     id,
+    (app) =>
+      registerAssets(app, () =>
+        [endpoint, alternateEndpoint]
+          .filter(Boolean)
+          .map((url) => new URL(url).origin),
+      ),
   );
   await api.ready();
   const secondary = createServer(api.routing);
@@ -356,9 +378,8 @@ export async function lab(
     host +
     ":" +
     (secondary.address() as AddressInfo).port +
-    "/v1/observations";
-  endpoint =
-    (await api.listen({ host, port: fixed ? 4310 : 0 })) + "/v1/observations";
+    EVENTS_PATH;
+  endpoint = (await api.listen({ host, port: fixed ? 4310 : 0 })) + EVENTS_PATH;
   await new Promise<void>((resolve, reject) => {
     smtp.once("error", reject);
     smtp.listen(0, host, resolve);

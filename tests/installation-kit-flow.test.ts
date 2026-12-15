@@ -42,7 +42,7 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
       const target = new URL(request.url());
       if (
         local.urls.includes(target.origin) ||
-        target.pathname === "/v1/observations"
+        ["/events", "/v1/observations"].includes(target.pathname)
       )
         traffic.push(request.url());
     });
@@ -203,14 +203,17 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
       const independent = panel.getByRole("article", {
         name: "Script independente",
       });
-      await primary.getByText("URL de envio").click();
-      await independent.getByText("URL de envio").click();
+      expect(
+        await panel.getByText("URL de envio", { exact: true }).count(),
+      ).toBe(0);
       await primary.getByText("Destino 2 · Alternativo").waitFor();
       await primary
-        .getByText(local.alternateEndpoint, { exact: true })
+        .getByText(new URL(local.alternateEndpoint).origin, { exact: true })
         .waitFor();
       await independent.getByText("Destino 1 · Padrão").waitFor();
-      await independent.getByText(local.endpoint, { exact: true }).waitFor();
+      await independent
+        .getByText(new URL(local.endpoint).origin, { exact: true })
+        .waitFor();
       for (const [name, block] of [
         ["principal", kit.compact.bootstrap],
         ["independente", kit.compact.legacy],
@@ -225,7 +228,7 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
         expect(await field.inputValue()).toBe(block);
         expect(block.length).toBeLessThan(130);
         expect(block).toMatch(
-          /^<script async src="\/js\/(app|events)\.[a-f0-9]{33}\.js"><\/script>$/,
+          /^<script async src="http:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/js\/(app|events)\.[a-f0-9]{12}\.js"><\/script>$/,
         );
         expect(block).not.toMatch(
           /anticlone|monitor|visita|principal|painel|bootstrap|runtime|legacy|observa/i,
@@ -328,7 +331,9 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
                 if (
                   !module ||
                   template.content.childNodes.length !== 1 ||
-                  !module.getAttribute("src")?.startsWith("/js/")
+                  !new URL(module.getAttribute("src")!).pathname.startsWith(
+                    "/js/",
+                  )
                 )
                   throw Error("Bloco de módulo inválido");
                 const script = document.createElement("script");

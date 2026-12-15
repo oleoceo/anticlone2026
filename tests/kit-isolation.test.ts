@@ -23,16 +23,21 @@ async function checkIsolation(local: Lab, other: Lab) {
   for (const block of Object.values(kit.compact)) {
     const source = /src="([^"]+)"/.exec(block)?.[1];
     if (!source) throw Error("Endereço do script ausente");
-    const own = await fetch(local.urls[0] + source);
+    const own = await fetch(source);
     expect(own.status).toBe(200);
     const loader = await own.text();
     const bundle = /import\('([^']+)'\)/.exec(loader)?.[1];
     if (!bundle) throw Error("Endereço do módulo ausente");
-    expect((await fetch(local.urls[0] + bundle)).status).toBe(200);
+    expect((await fetch(new URL(bundle, source))).status).toBe(200);
     expect(loader).not.toMatch(/\/(?:bootstrap|legacy|monitoramento)/);
     for (const path of [source, bundle]) {
-      expect((await fetch(other.urls[0] + path)).status).toBe(404);
-      expect((await fetch(local.urls[0] + path + "?extra=1")).status).toBe(404);
+      expect(
+        (await fetch(new URL(new URL(path, source).pathname, other.endpoint)))
+          .status,
+      ).toBe(404);
+      expect(
+        (await fetch(new URL(path, source).href + "?extra=1")).status,
+      ).toBe(404);
     }
   }
   for (const block of [kit.bootstrap, kit.legacy]) {
@@ -82,7 +87,9 @@ test("T4 • dois laboratórios isolam kits, configurações e arquivo em leitur
       mode: "individual",
     });
     expect(kitA.bootstrap).toContain("/assets/bootstrap/v1.0.0.js");
-    expect(kitA.bootstrap).toContain(a.alternateEndpoint);
+    expect(kitA.bootstrap).toContain(
+      new URL("/v1/observations", a.alternateEndpoint).href,
+    );
     expect(kitA.bootstrap).not.toContain(a.endpoint);
     expect(kitA.legacy).toContain("/assets/legacy/v1.1.0.js");
     expect(kitA.legacy).toContain(a.endpoint);

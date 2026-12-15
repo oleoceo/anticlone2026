@@ -664,3 +664,6 @@ Pedido de aplicar o wireframe e compactar a instalação. Maestro no mesmo andar
 
 ### AcessoAdmin · Correção dos aliases documentados
 O proprietário reafirmou o modelo de arquivos app.<identificador>.js e events.<identificador>.js do briefing e pediu testes pelos agentes. Maestro mantém o PR #243, corrige gerador e rotas de entrada e módulos, preservando a configuração por instalação, versão e destino. Frontend verifica o kit em PG17 e Chromium, Ingestao75 revisa isolamento e CarolCI acompanha a publicação no mesmo PR. Nenhuma alteração de infraestrutura.
+
+### AcessoAdmin · Endereço único no kit
+Proprietário pediu substituir o caminho descritivo pelo caminho /events, sem prefixo API, e gerar um único bloco com o domínio escolhido. Maestro mantém o PR #243, assume contratos de rota, entrega dos scripts no destino, compatibilidade de versões e apresentação. Frontend valida os blocos prontos em Chromium e Ingestao75 revisa origem, limites e compatibilidade. Preservar o caminho antigo para arquivos imutáveis já publicados.

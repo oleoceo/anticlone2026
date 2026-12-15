@@ -204,7 +204,7 @@ try {
       origin: copy,
       sessionId,
     };
-    const obs = "/v1/observations",
+    const obs = "/events",
       heartbeat = "/v1/sessions/heartbeat";
     for (const [change, origin] of [
       [{}, undefined],

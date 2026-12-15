@@ -1,5 +1,5 @@
 // Only the two synthetic lab sites serve these modules.
-export function visitPath(
+export async function visitPath(
   id: string,
   part: "bootstrap" | "legacy",
   release: string,
@@ -14,16 +14,26 @@ export function visitPath(
     !["default", "alternate"].includes(target)
   )
     throw Error("Configuração de módulo inválida");
-  // Keep the full installation identifier. The last digit distinguishes each
-  // source, version and destination without exposing them in the file name.
-  const configuration =
-    (part === "bootstrap" ? 0 : 6) +
-    ["alias", "1.0.0", "1.1.0"].indexOf(release) * 2 +
-    (target === "default" ? 0 : 1);
-  const key = id.replaceAll("-", "") + configuration.toString(16);
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode([id, part, release, target].join("/")),
+  );
+  const key = Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  )
+    .join("")
+    .slice(0, 12);
   const name = bundle ? "chunk" : part === "bootstrap" ? "app" : "events";
   return `/js/${name}.${key}.js`;
 }
-export function visitBlock(...args: Parameters<typeof visitPath>) {
-  return `<script async src="${visitPath(...args)}"></script>`;
+export async function visitBlock(
+  id: string,
+  part: "bootstrap" | "legacy",
+  release: string,
+  target: string,
+  endpoint: string,
+) {
+  const source = new URL(await visitPath(id, part, release, target), endpoint)
+    .href;
+  return `<script async src="${source}"></script>`;
 }

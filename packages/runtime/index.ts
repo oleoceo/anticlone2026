@@ -1,4 +1,5 @@
 import type { Observation } from "../contracts/index.js";
+import { EVENT_PATHS } from "../contracts/events.js";
 import { getOrCreateSessionId } from "./session.js";
 
 const started = new Set<string>();
@@ -23,7 +24,7 @@ export function runtime(
     const target = new URL(endpoint);
     if (
       !labOrigin.test(target.origin) ||
-      endpoint !== target.origin + "/v1/observations"
+      !EVENT_PATHS.some((path) => endpoint === target.origin + path)
     )
       return;
 

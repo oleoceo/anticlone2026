@@ -35,11 +35,13 @@ function validTarget(
   return (
     (value.selection === "default" || value.selection === "alternate") &&
     typeof value.url === "string" &&
-    /^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/v1\/observations$/.test(value.url) &&
+    /^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/(?:events|v1\/observations)$/.test(
+      value.url,
+    ) &&
     block.includes(JSON.stringify(value.url))
   );
 }
-function parseKit(data: unknown): InstallationKit {
+async function parseKit(data: unknown): Promise<InstallationKit> {
   const message = "Kit de instalação inválido.";
   if (!data || typeof data !== "object" || Array.isArray(data)) {
     throw new Error(message);
@@ -84,22 +86,25 @@ function parseKit(data: unknown): InstallationKit {
     !validTarget(targets.bootstrap, bootstrap) ||
     !validTarget(targets.legacy, legacy) ||
     compact.bootstrap !==
-      visitBlock(
+      (await visitBlock(
         installationId,
         "bootstrap",
         releases.bootstrap,
         targets.bootstrap.selection,
-      ) ||
+        targets.bootstrap.url,
+      )) ||
     compact.legacy !==
-      visitBlock(
+      (await visitBlock(
         installationId,
         "legacy",
         releases.legacy,
         targets.legacy.selection,
-      ) ||
+        targets.legacy.url,
+      )) ||
     (mode === "shared" &&
       (targets.bootstrap.selection !== targets.legacy.selection ||
-        targets.bootstrap.url !== targets.legacy.url))
+        new URL(targets.bootstrap.url).origin !==
+          new URL(targets.legacy.url).origin))
   ) {
     throw new Error(message);
   }
@@ -147,7 +152,7 @@ export function InstallationKitPanel({
     void run(async () => {
       setState(null);
       setCopyFeedback(null);
-      const next = parseKit(await request(targetPath));
+      const next = await parseKit(await request(targetPath));
       if (seq !== loadSeq.current) return;
       if (
         targetPath !==
@@ -212,6 +217,9 @@ export function InstallationKitPanel({
         <strong>Teste local</strong> · Os scripts registram visitas para
         identificar cópias. Funcionam apenas nas duas páginas do laboratório.
       </p>
+      <p>
+        Cada bloco já inclui o endereço escolhido. Copie e cole somente o bloco.
+      </p>
       {kit && (
         <>
           <p>Modo · {MODE_LABELS[kit.mode]}</p>
@@ -239,10 +247,6 @@ export function InstallationKitPanel({
                         : "1 · Padrão"}
                     </strong>
                     <code>{new URL(target.url).origin}</code>
-                    <details>
-                      <summary>URL de envio</summary>
-                      <code>{target.url}</code>
-                    </details>
                   </div>
                   <div className="row">
                     <label htmlFor={prefix + "-" + part}>Bloco {label}</label>

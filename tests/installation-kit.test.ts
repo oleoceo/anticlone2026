@@ -45,14 +45,15 @@ test("T4 • aliases separam as doze configurações e recusam Host adulterado",
             const source = /src="([^"]+)"/.exec(kit.compact[part])?.[1];
             if (!source) throw Error("Endereço ausente");
             entries.add(source);
-            const response = await fetch(local.urls[0] + source);
+            const response = await fetch(source);
             expect(response.status).toBe(200);
             const loader = await response.text();
             expect(loader).toContain(JSON.stringify(kit.targets[part].url));
             const bundle = /import\('([^']+)'\)/.exec(loader)?.[1];
             if (!bundle) throw Error("Módulo ausente");
-            bundles.add(bundle);
-            const delivered = await fetch(local.urls[0] + bundle);
+            expect(new URL(bundle).origin).toBe(new URL(source).origin);
+            bundles.add(new URL(bundle, source).href);
+            const delivered = await fetch(new URL(bundle, source));
             expect(delivered.status).toBe(200);
             const original = await fetch(
               local.urls[0] +
@@ -61,11 +62,25 @@ test("T4 • aliases separam as doze configurações e recusam Host adulterado",
                   : `/assets/${part}/v${release}.js`),
             );
             expect(await delivered.text()).toBe(await original.text());
+            const authorized = await fetch(bundle, {
+              headers: { Origin: local.urls[0] },
+            });
+            expect(authorized.headers.get("access-control-allow-origin")).toBe(
+              local.urls[0],
+            );
+            await authorized.arrayBuffer();
+            const foreign = await fetch(bundle, {
+              headers: { Origin: "http://127.0.0.1:1" },
+            });
+            expect(foreign.headers.has("access-control-allow-origin")).toBe(
+              false,
+            );
+            await foreign.arrayBuffer();
             for (const path of [source, bundle])
               expect(
                 await new Promise<number | undefined>((resolve, reject) => {
                   get(
-                    local.urls[0] + path,
+                    new URL(path, source),
                     {
                       headers: { Host: "127.0.0.1:1" },
                     },
@@ -111,11 +126,31 @@ test("T4 • kit local respeita revisões independentes, isolamento e indisponib
         targets: {
           bootstrap: {
             selection: targets.runtime,
-            url: targets.runtime === "alternate" ? alternateEndpoint : endpoint,
+            url:
+              routes.bootstrap === "1.0.0"
+                ? new URL(
+                    "/v1/observations",
+                    targets.runtime === "alternate"
+                      ? alternateEndpoint
+                      : endpoint,
+                  ).href
+                : targets.runtime === "alternate"
+                  ? alternateEndpoint
+                  : endpoint,
           },
           legacy: {
             selection: targets.legacy,
-            url: targets.legacy === "alternate" ? alternateEndpoint : endpoint,
+            url:
+              routes.legacy === "1.0.0"
+                ? new URL(
+                    "/v1/observations",
+                    targets.legacy === "alternate"
+                      ? alternateEndpoint
+                      : endpoint,
+                  ).href
+                : targets.legacy === "alternate"
+                  ? alternateEndpoint
+                  : endpoint,
           },
         },
         bootstrap: expect.any(String),
@@ -136,7 +171,14 @@ test("T4 • kit local respeita revisões independentes, isolamento e indisponib
         expect(block).toContain(id);
         for (const origin of local.urls) expect(block).toContain(origin);
         expect(block).toContain(
-          target === "alternate" ? alternateEndpoint : endpoint,
+          routes[part] === "1.0.0"
+            ? new URL(
+                "/v1/observations",
+                target === "alternate" ? alternateEndpoint : endpoint,
+              ).href
+            : target === "alternate"
+              ? alternateEndpoint
+              : endpoint,
         );
         expect(block).not.toContain(
           target === "alternate" ? endpoint : alternateEndpoint,
