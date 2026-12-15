@@ -402,3 +402,6 @@ TrafegoM4B integra f11b49d com seletor nas duas listas. Oito testes focados pass
 
 ### SessoesM4B sobre 557349b
 Detalhe com contagem de sessões em todas as entradas. Revisão de Ingestao75 aprovada. Sete testes focados em quatro arquivos passaram no PG17 descartável e Chromium a 360 px, com 54 evidências, duas fontes, isolamento, paginação, expiração, expurgo e ausência de hash no detalhe. Build, tipos, lint, Prettier e diff aprovados. Integral após TrafegoM4B.
+
+### Aceite227 · main b2da2be
+Olhei confirmou integração até #227 e Motor 49450588380 verde. As integrais de TrafegoM4B e SessoesM4B passaram com 658 e 659 testes respectivamente. Ao repetir quatro testes locais com PG17 e Chromium, ordinary-flow expirou ao procurar Buscar projetos. Atrasar a resposta de overview confirmou que Enter chegava com o botão desabilitado. Aguardar a conclusão do Dashboard resolveu o caso com o mesmo atraso. Sem atraso artificial, passaram duas repetições e o grupo de quatro testes. Build, ESLint e diff passaram. Preview preservado na instância anterior. B15.3 aguarda decisão sobre relevância.

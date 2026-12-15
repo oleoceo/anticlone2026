@@ -190,6 +190,11 @@ test("T4 • visão geral privada conta chegadas reais da cópia em 360px e excl
     await panel.setViewportSize({ width: 360, height: 740 });
     panel.setDefaultTimeout(5000);
     await panel.goto(admin.url);
+    // Enter pode ser enviado antes de a navegação ser habilitada pelo Dashboard.
+    await panel
+      .locator("#overview-status")
+      .filter({ hasText: "Visão geral atualizada." })
+      .waitFor();
     await panel
       .getByRole("navigation", { name: "Principal" })
       .getByRole("button", { name: "Meus projetos" })
