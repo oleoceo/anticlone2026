@@ -86,6 +86,11 @@ export type IncidentDetails = Incident & {
 const uuid =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+export const incidentSessionLink = `LEFT JOIN public.active_session_links l
+           ON l.project_id=e.project_id AND l.installation_id=e.installation_id
+          AND l.origin=o.payload->>'origin' AND l.session_hash=o.session_hash
+          AND l.expires_at>statement_timestamp()`;
+
 export const incidentSummary = `
   SELECT i.id, i.hostname,
          to_char(i.opened_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "openedAt",
@@ -242,10 +247,7 @@ export async function incidentDetails(
                      THEN o.payload->>'origin' END AS origin
          FROM public.incident_evidence e
          JOIN public.observations o USING (installation_id, source, event_id)
-         LEFT JOIN public.active_session_links l
-           ON l.project_id=e.project_id AND l.installation_id=e.installation_id
-          AND l.origin=o.payload->>'origin' AND l.session_hash=o.session_hash
-          AND l.expires_at>statement_timestamp()
+         ${incidentSessionLink}
          WHERE e.project_id=p.id AND e.incident_id=s.id
        ), classified AS (
          SELECT validated.*,

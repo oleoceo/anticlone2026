@@ -594,3 +594,6 @@ Maestro em SessoesM4B ac/m4b-sessoesm4b integra apps/admin/incidents.ts, apps/we
 
 ### Aceite227 · ac/aceite227
 Maestro em tests/ordinary-flow.test.ts. Smoke local após #227 expirou em Buscar projetos. Reproduzir transição durante carregamento e aguardar conclusão do Dashboard antes do Enter, mantendo o prazo e HTTP real. Validar em Chromium e PG17.
+
+### B15.3 · Números na Central
+O proprietário prioriza funções essenciais e números visíveis. Níveis permitidos como complemento, sem bloquear o aceite. Maestro em Numeros229, ac/numeros229. Reutilizar vínculos de M4B no resumo da Central (apps/admin/incident-center.ts, incidents.ts e apps/web/incident-center-cards.tsx). Conferir paridade, isolamento, expiração e visita em 360 px em incident-center, incident-sessions e ordinary-flow. Revalidar alertas locais, pausa, página e CTA.

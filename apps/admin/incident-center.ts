@@ -1,7 +1,12 @@
+import {
+  linkedSessionMetrics,
+  type SessionMetrics,
+} from "../../packages/analytics/session-metrics.js";
 import type { Pool } from "pg";
 import {
   incidentConditions,
   incidentSummary,
+  incidentSessionLink,
   type Incident,
   type IncidentFilters,
 } from "./incidents.js";
@@ -14,6 +19,7 @@ type Entry = Incident & {
   projectId: string;
   projectName: string;
   archived: boolean;
+  sessionMetrics: SessionMetrics;
 };
 export type IncidentPage = { items: Entry[]; nextCursor: string | null };
 
@@ -84,7 +90,12 @@ export async function listIncidentCenter(
   const { project, status, domain, from, to, cursor } = filters;
   const [stamp, id] = cursor?.split("|") ?? [];
   // O cursor mantém os seis dígitos de microssegundos do PostgreSQL.
-  const { rows } = await db.query<{ item: Entry; position: string }>(
+  const { rows } = await db.query<{
+    item: Omit<Entry, "sessionMetrics">;
+    position: string;
+    linked: number;
+    unlinked: number;
+  }>(
     `
  WITH candidates AS MATERIALIZED (
  SELECT i.id,i.project_id,i.opened_at FROM public.incidents i
@@ -92,15 +103,27 @@ export async function listIncidentCenter(
  ${incidentConditions}
  AND ($7::timestamptz IS NULL OR (i.opened_at,i.id)<($7::timestamptz,$8::uuid))
  ORDER BY i.opened_at DESC,i.id DESC LIMIT 51)
- SELECT (to_jsonb(s)||jsonb_build_object('projectId',p.id,'projectName',p.name,'archived',p.archived)) AS item,
+ SELECT metrics.linked, metrics.unlinked, (to_jsonb(s)||jsonb_build_object('projectId',p.id,'projectName',p.name,'archived',p.archived)) AS item,
  to_char(c.opened_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')||'|'||c.id::text AS position
  FROM candidates c JOIN public.projects p ON p.id=c.project_id
  CROSS JOIN LATERAL (${incidentSummary} AND i.id=c.id) s
+ CROSS JOIN LATERAL (
+   SELECT count(DISTINCT (e.installation_id,l.origin,l.session_hash))
+            FILTER (WHERE l.session_hash IS NOT NULL)::float8 AS linked,
+          count(*) FILTER (WHERE l.session_hash IS NULL)::float8 AS unlinked
+   FROM public.incident_evidence e
+   JOIN public.observations o USING (installation_id,source,event_id)
+   ${incidentSessionLink}
+   WHERE e.project_id=c.project_id AND e.incident_id=c.id
+ ) metrics
  ORDER BY c.opened_at DESC,c.id DESC`,
     [project, status, domain, from, to, filters.traffic, stamp, id],
   );
   return {
-    items: rows.slice(0, 50).map((row) => row.item),
+    items: rows.slice(0, 50).map(({ item, linked, unlinked }) => ({
+      ...item,
+      sessionMetrics: linkedSessionMetrics(unlinked, linked),
+    })),
     nextCursor: rows.length > 50 ? rows[49].position : null,
   };
 }

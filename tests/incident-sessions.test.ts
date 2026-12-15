@@ -1,3 +1,4 @@
+import { listIncidentCenter } from "../apps/admin/incident-center.js";
 import { randomBytes, randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { expect, test } from "vitest";
@@ -72,6 +73,11 @@ test("T5 • sessões do incidente abrangem todas as evidências retidas antes d
 
   async function check(unlinked: number, sessions: number, total: number) {
     const expected = linkedSessionMetrics(unlinked, sessions);
+    const center = await listIncidentCenter(db, { project });
+    expect(center.items.find((item) => item.id === incident)).toMatchObject({
+      sessionMetrics: expected,
+    });
+    expect(JSON.stringify(center)).not.toContain(hash);
     const first = await incidentDetails(db, project, incident);
     expect(first).toMatchObject({ sessionMetrics: expected });
     expect(JSON.stringify(first)).not.toContain(hash);

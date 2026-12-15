@@ -224,6 +224,9 @@ test("T4 • visão geral privada conta chegadas reais da cópia em 360px e excl
     const traffic = center.getByLabel("Tráfego avaliado");
     expect(await traffic.inputValue()).toBe("unknown");
     await expect.poll(() => center.getByRole("article").count()).toBe(1);
+    expect(await center.getByRole("article").innerText()).toContain(
+      "Sessões vinculadas · 1",
+    );
     expect(
       await panel.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
