@@ -592,5 +592,8 @@ Maestro em TrafegoM4B ac/m4b-trafegom4b controla apps/admin/incidents.ts e incid
 ### M4B · Sessões por ocorrência sobre 557349b
 Maestro em SessoesM4B ac/m4b-sessoesm4b integra apps/admin/incidents.ts, apps/web/activity.tsx e fluxos de detalhe. Ingestao75 em ProvaSessoes ac/m4b-provasessoes cria tests/incident-sessions.test.ts. IncidentDetails.sessionMetrics usa linkedSessionMetrics com todas as evidências retidas da ocorrência antes de paginar. T5 PG17 e Chromium com isolamento, expiração, deduplicação e ausência de métricas inventadas.
 
+### M4C · Continuidade do CTA após o prazo da página
+Painel75 apontou descarte de todo o ticket em /ordinary/start mesmo sem saída da página. Maestro em Fallback231 ac/fallback231. Em apps/lab/ordinary.ts preservar somente ofertas já selecionadas após falha da página, sem ampliar prazo ou autorizações. Verificar lock, concorrência, replay e clique real em tests/ordinary-visit.test.ts e tests/ordinary-flow.test.ts no laboratório sintético PG17 e Chromium.
+
 ### Aceite227 · ac/aceite227
 Maestro em tests/ordinary-flow.test.ts. Smoke local após #227 expirou em Buscar projetos. Reproduzir transição durante carregamento e aguardar conclusão do Dashboard antes do Enter, mantendo o prazo e HTTP real. Validar em Chromium e PG17.
