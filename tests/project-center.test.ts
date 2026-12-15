@@ -1,3 +1,4 @@
+import { linkedSessionMetrics } from "../packages/analytics/session-metrics.js";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { expect, test } from "vitest";
@@ -32,6 +33,7 @@ test("T4 • central continua a lista filtrada do projeto antes e depois do arqu
     expect(first.items).toEqual(
       list?.map((item) => ({
         ...item,
+        sessionMetrics: linkedSessionMetrics(0, 0),
         projectId: project,
         projectName,
         archived,
@@ -94,6 +96,7 @@ test("T4 • central continua a lista filtrada do projeto antes e depois do arqu
     ).toEqual({
       items: isolated?.map((item) => ({
         ...item,
+        sessionMetrics: linkedSessionMetrics(0, 0),
         projectId: other,
         projectName,
         archived: false,
