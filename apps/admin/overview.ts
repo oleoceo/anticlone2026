@@ -9,7 +9,17 @@ import {
 import { parseOverviewPeriod } from "./overview-period.js";
 import type { Pool } from "pg";
 
+type ActionSessions = {
+  evaluated: number;
+  eligible: number;
+  selected: number;
+  attempted: number;
+  redirected: number;
+  arrived: number;
+};
+
 export type Overview = {
+  actionSessions: Record<"page" | "conversion", ActionSessions>;
   estimate: ReturnType<typeof commercialEstimate>;
   sessionMetrics: SessionMetrics;
   arrivals: { page: number; conversion: number };
@@ -66,20 +76,47 @@ export async function overview(
     `WITH selected AS (
        SELECT id, name, ticket_cents, conversion_bps FROM public.projects
        WHERE ($1::uuid IS NULL AND NOT archived) OR id = $1
-     ), confirmed AS (
-       SELECT a.action,a.category,p.ticket_cents,p.conversion_bps
+     ), valid_attempts AS (
+       SELECT a.attempt_id,a.project_id,a.installation_id,a.origin,a.session_hash,
+              a.action,a.category,a.evaluated_at,a.eligible,a.selected,
+              p.ticket_cents,p.conversion_bps
        FROM public.execution_attempts a
        JOIN selected p ON p.id=a.project_id
        JOIN public.active_session_links s USING(project_id,installation_id,origin,session_hash)
-       JOIN public.execution_events ev USING(attempt_id)
-       WHERE ev.kind='destination' AND ev.status=200
-         AND a.selected AND a.eligible
-         AND least(a.expires_at,s.expires_at)>statement_timestamp()
+       WHERE least(a.expires_at,s.expires_at)>statement_timestamp()
          AND ($5::text IS NULL OR split_part(split_part(a.origin, '/', 3), ':', 1)=$5)
+     ), confirmed AS (
+       SELECT a.action,a.category,a.ticket_cents,a.conversion_bps
+       FROM valid_attempts a
+       JOIN public.execution_events ev USING(attempt_id)
+       WHERE ev.kind='destination' AND ev.status=200 AND a.selected AND a.eligible
          AND CASE WHEN $2::int IS NOT NULL THEN
            ev.occurred_at BETWEEN now() - $2::int * interval '24 hours' AND now()
          ELSE ev.occurred_at >= ($3::date::timestamp AT TIME ZONE 'UTC')
            AND ev.occurred_at < (($4::date + 1)::timestamp AT TIME ZONE 'UTC') END
+     ), evaluated_sessions AS (
+       SELECT a.action, bool_or(a.eligible) AS eligible, bool_or(a.selected) AS selected,
+              bool_or(e.kind IN ('navigation','click')) AS attempted,
+              bool_or(e.kind='redirect' AND e.status=303) AS redirected,
+              bool_or(e.kind='destination' AND e.status=200) AS arrived
+       FROM valid_attempts a
+       LEFT JOIN public.execution_events e ON e.attempt_id=a.attempt_id AND a.selected AND a.eligible
+       WHERE CASE WHEN $2::int IS NOT NULL THEN
+         a.evaluated_at BETWEEN now() - $2::int * interval '24 hours' AND now()
+       ELSE a.evaluated_at >= ($3::date::timestamp AT TIME ZONE 'UTC')
+         AND a.evaluated_at < (($4::date + 1)::timestamp AT TIME ZONE 'UTC') END
+       GROUP BY a.project_id,a.installation_id,a.origin,a.session_hash,a.action
+     ), action_totals AS (
+       SELECT k.action, json_build_object(
+         'evaluated',count(s.action),
+         'eligible',count(*) FILTER (WHERE s.eligible),
+         'selected',count(*) FILTER (WHERE s.selected),
+         'attempted',count(*) FILTER (WHERE s.attempted),
+         'redirected',count(*) FILTER (WHERE s.redirected),
+         'arrived',count(*) FILTER (WHERE s.arrived)) AS totals
+       FROM (VALUES ('page'),('conversion')) k(action)
+       LEFT JOIN evaluated_sessions s ON s.action=k.action
+       GROUP BY k.action
      ), per_installation AS (
        SELECT i.id,
               max(o.received_at) FILTER (WHERE o.source = 'runtime') AS runtime_at,
@@ -133,6 +170,7 @@ export async function overview(
               ORDER BY bucket
             ) AS trend,
             (SELECT count(*)::float8 FROM scoped WHERE closed_at IS NULL AND opened_at <= now()) AS active,
+            (SELECT json_object_agg(action,totals) FROM action_totals) AS "actionSessions",
             (SELECT json_build_object(
                 'page', count(*) FILTER (WHERE action='page'),
                 'conversion', count(*) FILTER (WHERE action='conversion'))

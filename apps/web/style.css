@@ -524,3 +524,32 @@ h2[id^="section-"] {
   font-size: 1.2rem;
   font-weight: 700;
 }
+
+.action-sessions-scroll {
+  overflow-x: auto;
+}
+.action-sessions {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.action-sessions th,
+.action-sessions td {
+  padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid var(--control-border);
+  text-align: inherit;
+}
+.action-sessions th:first-child {
+  text-align: left;
+}
+.action-sessions td {
+  white-space: nowrap;
+  min-width: 5ch;
+}
+.action-sessions tbody th {
+  font-weight: 400;
+}
+.action-sessions tbody tr:last-child {
+  color: var(--accent);
+}

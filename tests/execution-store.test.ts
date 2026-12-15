@@ -725,3 +725,75 @@ it("B14 • agrega por projeto e exclui CTA vencido, fora do período ou de outr
     }
   }
 });
+
+it("T5 • sessões por ação usam avaliação UTC, sem somar reavaliações ou inferir 303", async () => {
+  const a = await fixture(),
+    b = await fixture();
+  await a.save(a.page, { kind: "pageDeadline", at: a.nav.at });
+  await a.save({ ...a.page, attemptId: randomUUID() });
+  await b.save(b.page, b.nav);
+  await b.save(b.page, b.arrival);
+  const snapshot = new Pool({ connectionString, max: 1 });
+  try {
+    await snapshot.query("BEGIN ISOLATION LEVEL REPEATABLE READ");
+    await snapshot.query("SET LOCAL TIME ZONE 'America/Sao_Paulo'");
+    const read = async (id: string | null, domain?: string) =>
+      (await overview(snapshot, id, 7, domain))!.actionSessions.page;
+    const selected = {
+      evaluated: 1,
+      eligible: 1,
+      selected: 1,
+      attempted: 0,
+      redirected: 0,
+      arrived: 0,
+    };
+    expect(await read(a.page.projectId)).toEqual(selected);
+    expect(await read(b.page.projectId)).toEqual({
+      ...selected,
+      attempted: 1,
+      arrived: 1,
+    });
+    expect((await read(null, "other.test")).evaluated).toBe(0);
+    const before = await read(null, "127.0.0.1");
+    await snapshot.query("UPDATE projects SET archived=true WHERE id=$1", [
+      b.page.projectId,
+    ]);
+    const after = await read(null, "127.0.0.1");
+    expect(after.evaluated).toBe(before.evaluated - 1);
+    expect(after.arrived).toBe(before.arrived - 1);
+
+    // A decisão foi tomada no último instante de ontem e a chegada ocorreu hoje.
+    const {
+      rows: [{ yesterday }],
+    } = await snapshot.query(
+      `UPDATE execution_attempts
+       SET evaluated_at=date_trunc('day',now(),'UTC')-interval '1 microsecond',
+           expires_at=date_trunc('day',now(),'UTC')+interval '24 hours'-interval '1 microsecond'
+       WHERE attempt_id=$1
+       RETURNING to_char(evaluated_at AT TIME ZONE 'UTC','YYYY-MM-DD') AS yesterday`,
+      [b.page.attemptId],
+    );
+    const prior = (await overview(snapshot, b.page.projectId, {
+      from: yesterday,
+      to: yesterday,
+    }))!;
+    expect(prior.arrivals.page).toBe(0);
+    expect(prior.actionSessions.page.arrived).toBe(1);
+    await snapshot.query(
+      "UPDATE execution_attempts SET expires_at=statement_timestamp() WHERE project_id=$1",
+      [a.page.projectId],
+    );
+    expect((await read(a.page.projectId)).evaluated).toBe(0);
+    await snapshot.query(
+      "UPDATE active_session_links SET expires_at=statement_timestamp() WHERE project_id=$1",
+      [b.page.projectId],
+    );
+    expect((await read(b.page.projectId)).arrived).toBe(0);
+  } finally {
+    try {
+      await snapshot.query("ROLLBACK");
+    } finally {
+      await snapshot.end();
+    }
+  }
+});

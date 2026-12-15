@@ -1,3 +1,4 @@
+import { ActionSessions } from "./action-sessions.js";
 import { CommercialEstimate } from "./commercial-estimate.js";
 import { SessionMetricsPanel } from "./session-metrics.js";
 import { OpeningTrend } from "./opening-trend.js";
@@ -167,6 +168,7 @@ export function Dashboard({
           </div>
           <OpeningTrend trend={data.trend} />
           <SessionMetricsPanel metrics={data.sessionMetrics} />
+          <ActionSessions counts={data.actionSessions} />
           <section className="coverage" aria-label="Chegadas confirmadas">
             <h2>Chegadas confirmadas</h2>
             <p>Página · {data.arrivals.page}</p>
