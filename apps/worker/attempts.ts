@@ -5,19 +5,20 @@ export async function recordReceipt(
   db: Pool,
   installationId: string,
   token: string,
+  origin?: string,
 ) {
   if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(token))
     return false;
   const result = await db.query(
     `UPDATE notification_attempts t SET receipt_at=statement_timestamp()
- FROM outbox a WHERE a.id=t.outbox_id AND a.type='initial' AND a.installation_id=$1
- AND a.attempted_at IS NOT NULL AND t.token=$2 AND t.receipt_at IS NULL AND t.state IN ('pending','uncertain')`,
-    [installationId, token],
+ FROM outbox q WHERE q.id=t.outbox_id AND q.type='initial' AND q.installation_id=$1 AND ${deliveryScope}
+ AND q.attempted_at IS NOT NULL AND q.sent_at IS NULL AND t.token=$3 AND t.receipt_at IS NULL AND t.state IN ('pending','uncertain')`,
+    [installationId, origin ?? null, token],
   );
   return result.rowCount === 1;
 }
 
-// Both queries use q for the outbox and $2 for the optional worker origin.
+// All queries use q for the outbox and $2 for the optional worker origin.
 // The host alone cannot distinguish two loopback ports.
 export const deliveryScope = `EXISTS (
  SELECT FROM incidents scope_incident

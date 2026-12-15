@@ -101,3 +101,11 @@ Após o cadastro da instalação no banco PG17 local migrado, o comando `npm run
 A API lê a origem original do projeto ativo e aceita a cópia configurada em HTTP no loopback. GET /live acompanha o processo e GET /ready confirma a disponibilidade do banco e do cadastro. Arquivar o projeto torna a API indisponível para gravações. Após mudança da origem ou da instalação, reinicie com configuração atualizada. A limpeza periódica abrange somente vínculos e tentativas desse projeto, instalação e par de origens. Ao retirar uma origem, a retenção de dados anteriores precisa de manutenção própria.
 
 Nos módulos Runtime e Legacy use a configuração padrão sem reportLabPath. A API independente recusa pagePath porque não acompanha quais páginas foram servidas. A verificação de Origin delimita o ensaio sintético e não autentica o emissor. Mantenha o processo em ambiente local isolado. Nenhum site é servido, nenhuma tarefa é consumida e nenhum dado de exemplo é criado por esta entrada.
+
+### Coletor independente de recibos SMTP · M5 #153
+
+Para testar notificações sem iniciar sites ou dados de demonstração, execute `npm run start:receipts` antes da fila. Use o mesmo banco local dedicado, WORKER_INSTALLATION_ID e WORKER_COPY_ORIGIN da fila. WORKER_SMTP_PORT define a porta do coletor em 127.0.0.1. O valor 0 solicita uma porta livre e o processo imprime o número escolhido. Configure a fila com esse número antes de iniciar `npm run start:worker`. Uma tentativa sem confirmação não é reenviada automaticamente.
+
+O coletor de teste só aceita o envelope de worker@example.test para owner@example.test e mensagens de até 64 KiB. A identificação da mensagem deve corresponder a uma tentativa pendente ou incerta da instalação e às evidências da origem configurada. A confirmação SMTP vem após a gravação do recibo no banco. Não há armazenamento do corpo, encaminhamento, autenticação SMTP ou TLS. Restrinja o ensaio ao loopback em ambiente de confiança. O recibo comprova aceitação local e não comprova entrega em uma caixa externa.
+
+Encerre a fila antes do coletor com SIGTERM ou SIGINT. O coletor aguarda gravações em curso e fecha conexões restantes. Para retornar à prévia, use o banco da prévia separado do ensaio. Nenhuma migração adicional.
