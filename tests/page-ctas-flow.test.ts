@@ -211,6 +211,36 @@ test("T5 • CTAs por página preservam dois links após edição e recarga em 3
     await page.reload();
     await openList(expected);
     expect(writes).toEqual([url, url, url]);
+    await catalog
+      .getByRole("button", { name: "Ver conversões" })
+      .press("Enter");
+    const picker = catalog.getByRole("combobox", {
+      name: "Página original",
+      exact: true,
+    });
+    await picker.waitFor();
+    expect(await picker.inputValue()).toBe("");
+    expect(await catalog.getByRole("article").count()).toBe(0);
+    await picker.selectOption(id);
+    await checkList(expected);
+    await name.fill("Rascunho de vendas");
+    await picker.selectOption(sibling);
+    await other.getByText("Nenhum CTA cadastrado.").waitFor();
+    expect(
+      await other.getByLabel("Nome do CTA", { exact: true }).inputValue(),
+    ).toBe("");
+    await other.getByLabel("Nome do CTA", { exact: true }).fill("Outra oferta");
+    await picker.selectOption(id);
+    expect(await name.inputValue()).toBe("Rascunho de vendas");
+    await checkWidth();
+    await catalog
+      .getByRole("button", { name: "Gerenciar páginas" })
+      .press("Enter");
+    expect(await name.inputValue()).toBe("Rascunho de vendas");
+    expect(
+      await other.getByLabel("Nome do CTA", { exact: true }).inputValue(),
+    ).toBe("Outra oferta");
+    expect(writes).toEqual([url, url, url]);
     await source.selectOption(basic.source);
     await name.fill("Rascunho duplicado");
     const [conflict] = await Promise.all([

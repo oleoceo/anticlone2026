@@ -95,7 +95,6 @@ test("T5 • reconhecer um link do original só grava após Salvar CTA em 360 px
       await page
         .getByRole("button", { name: /Configurar links de CTA/ })
         .click();
-      await card.getByRole("button", { name: "Ver CTAs", exact: true }).click();
       await detected.waitFor();
     }
 
@@ -180,6 +179,16 @@ test("T5 • reconhecer um link do original só grava após Salvar CTA em 360 px
       await checkWidth();
     }
     await checkMapped();
+    for (const width of [780, 1360, 360]) {
+      await page.setViewportSize({ width, height: 740 });
+      const badge = await mapped.boundingBox();
+      const action = await detected
+        .getByRole("button", { name: "Alterar destino" })
+        .boundingBox();
+      if (!badge || !action) throw Error("Mapeamento oculto");
+      expect(badge.y + badge.height).toBeLessThanOrEqual(action.y);
+      await checkWidth();
+    }
     await page.reload();
     await openCtas();
     await checkMapped();

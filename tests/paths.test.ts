@@ -180,13 +180,42 @@ test("T1 T3 T4 • rotas sintéticas, aliases e instalações anteriores", async
     await page
       .getByRole("tab", { name: "Conversões", exact: true })
       .press("Enter");
+    const incidentTab = page.getByRole("tab", {
+      name: "Incidentes",
+      exact: true,
+    });
+    const archiveUrl =
+      admin.url +
+      "/projects/" +
+      local.project +
+      "/pages/" +
+      served.id +
+      "/archive";
+    let resolve!: () => void;
+    const pending = new Promise<void>((done) => {
+      resolve = done;
+    });
+    await page.route(
+      archiveUrl,
+      async (route) => {
+        const response = await route.fetch();
+        await pending;
+        await route.fulfill({ response });
+      },
+      { times: 1 },
+    );
     await pages.getByRole("button", { name: "Arquivar página" }).click();
     await pages
       .getByRole("button", { name: "Confirmar arquivamento da página" })
       .click();
-    await page
-      .getByRole("tab", { name: "Incidentes", exact: true })
-      .press("Enter");
+    // A resposta chega entre o foco na aba e o Enter do operador.
+    await incidentTab.focus();
+    resolve();
+    await pages.getByRole("button", { name: "Restaurar página" }).waitFor();
+    expect(
+      await incidentTab.evaluate((el) => el === document.activeElement),
+    ).toBe(true);
+    await page.keyboard.press("Enter");
     await opened
       .getByText("Página arquivada", { exact: true })
       .first()

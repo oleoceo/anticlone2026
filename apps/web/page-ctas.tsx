@@ -5,6 +5,7 @@ import type { Cta, CtaPath } from "../admin/page-ctas.js";
 export class StaleCta extends Error {}
 
 type Props = {
+  inventory: boolean;
   path: string;
   archived: boolean;
   busy: boolean;
@@ -118,7 +119,15 @@ function normalizeName(raw: string): string | null {
   return trimmed;
 }
 
-export function PageCtas({ path, archived, busy, csrf, request, run }: Props) {
+export function PageCtas({
+  inventory,
+  path,
+  archived,
+  busy,
+  csrf,
+  request,
+  run,
+}: Props) {
   const prefix = useId();
   const [state, setState] = useState<{
     path: string;
@@ -156,6 +165,17 @@ export function PageCtas({ path, archived, busy, csrf, request, run }: Props) {
 
   const validName = current ? normalizeName(current.draft.name) : null;
   const editing = current !== null && current.draft.revision !== null;
+  const duplicate =
+    inventory &&
+    !editing &&
+    current?.items.some((item) => item.source === current.draft.source);
+  const allMapped =
+    inventory &&
+    !editing &&
+    !current?.stale &&
+    CTA_PATHS.every((source) =>
+      current?.items.some((item) => item.source === source),
+    );
   const locked = archived || (current?.stale ?? false) || busy;
 
   function patchDraft(patch: Partial<Draft>) {
@@ -168,7 +188,17 @@ export function PageCtas({ path, archived, busy, csrf, request, run }: Props) {
     );
   }
 
-  function load() {
+  const attempted = useRef(false);
+  useEffect(() => {
+    if (!inventory) {
+      attempted.current = false;
+      return;
+    }
+    if (busy || current || attempted.current) return;
+    attempted.current = true;
+    load(false);
+  }, [inventory, busy, current]);
+  function load(moveFocus = true) {
     if (busy) return;
     const requestedPath = path;
     void run(async () => {
@@ -186,7 +216,10 @@ export function PageCtas({ path, archived, busy, csrf, request, run }: Props) {
           draft: emptyDraft(),
           stale: false,
         });
-        setFeedback({ path: requestedPath, text: "CTAs carregados." });
+        setFeedback({
+          path: requestedPath,
+          text: moveFocus ? "CTAs carregados." : "",
+        });
       } catch (error) {
         if (activePath.current !== requestedPath) return;
         setFeedback({
@@ -195,7 +228,7 @@ export function PageCtas({ path, archived, busy, csrf, request, run }: Props) {
         });
         throw error;
       } finally {
-        if (activePath.current === requestedPath) {
+        if (moveFocus && activePath.current === requestedPath) {
           focusGoal.current = "status";
           setStatusTick((tick) => tick + 1);
         }
@@ -204,7 +237,14 @@ export function PageCtas({ path, archived, busy, csrf, request, run }: Props) {
   }
 
   function save() {
-    if (busy || archived || !current || current.stale || validName === null) {
+    if (
+      busy ||
+      archived ||
+      !current ||
+      current.stale ||
+      duplicate ||
+      validName === null
+    ) {
       return;
     }
     const requestedPath = path;
@@ -302,32 +342,42 @@ export function PageCtas({ path, archived, busy, csrf, request, run }: Props) {
     setState((prev) =>
       prev && prev.path === path ? { ...prev, draft: emptyDraft() } : prev,
     );
-    focusGoal.current = editedItem ? `${prefix}-edit-${editedItem.id}` : "name";
+    focusGoal.current = editedItem
+      ? inventory &&
+        current.discovery?.links.some((l) => l.source === editedItem.source)
+        ? prefix + "-mapped-" + editedItem.id
+        : prefix + "-edit-" + editedItem.id
+      : "name";
     setStatusTick((tick) => tick + 1);
   }
 
   return (
     <section aria-label="CTAs da página">
-      <h3>CTAs da página</h3>
-      <button
-        type="button"
-        aria-describedby={"page-path-" + path.split("/").at(-2)}
-        disabled={busy}
-        onClick={load}
-      >
-        {current ? "Recarregar CTAs" : "Ver CTAs"}
-      </button>
+      <div className="row">
+        <h3>{inventory ? "Links e destinos" : "CTAs da página"}</h3>
+        <button
+          type="button"
+          aria-describedby={"page-path-" + path.split("/").at(-2)}
+          disabled={busy}
+          onClick={() => load()}
+        >
+          {current ? "Recarregar CTAs" : "Ver CTAs"}
+        </button>
+      </div>
       <p ref={status} role="status" tabIndex={-1}>
         {notice}
       </p>
       {current && (
         <>
-          <p>
-            Escolha o destino de cada link. A aba Proteção controla se o
-            redirecionamento de CTA está habilitado e quais visitas participam.
-          </p>
+          {!inventory && (
+            <p>
+              Escolha o destino de cada link. A aba Proteção controla se o
+              redirecionamento de CTA está habilitado e quais visitas
+              participam.
+            </p>
+          )}
           <section aria-label="Links detectados no original">
-            <h4>Links detectados no original</h4>
+            {!inventory && <h4>Links detectados no original</h4>}
             {!current.discovery ? (
               <p className="warning">
                 Consulta indisponível. Recarregue os CTAs.
@@ -339,12 +389,16 @@ export function PageCtas({ path, archived, busy, csrf, request, run }: Props) {
               </p>
             ) : (
               <>
-                <p>
-                  Última leitura ·{" "}
+                <p className="link-count">
+                  {inventory
+                    ? current.discovery.links.length === 1
+                      ? "1 link detectado"
+                      : current.discovery.links.length + " links detectados"
+                    : "Última leitura"}{" "}
+                  ·{" "}
                   <time dateTime={current.discovery.checkedAt}>
-                    {current.discovery.checkedAt
-                      .replace("T", " ")
-                      .replace("Z", " UTC")}
+                    {current.discovery.checkedAt.slice(0, 16).replace("T", " ")}{" "}
+                    UTC
                   </time>
                 </p>
                 {current.discovery.links.length === 0 && (
@@ -356,13 +410,17 @@ export function PageCtas({ path, archived, busy, csrf, request, run }: Props) {
                     (item) => item.source === source,
                   );
                   return (
-                    <div key={source} className="row">
+                    <div
+                      key={source}
+                      className={inventory ? "conversion-link" : "row"}
+                    >
                       <code id={description}>
                         {source} · {count}{" "}
                         {count === 1 ? "ocorrência" : "ocorrências"}
                       </code>
                       {mapped ? (
                         <>
+                          {inventory && <strong>{mapped.name}</strong>}
                           <span>Mapeado</span>
                           <code>→ {mapped.destination}</code>
                           {!archived && (
@@ -370,6 +428,7 @@ export function PageCtas({ path, archived, busy, csrf, request, run }: Props) {
                               type="button"
                               disabled={locked || editing}
                               aria-describedby={description}
+                              id={prefix + "-mapped-" + mapped.id}
                               onClick={() => startEdit(mapped)}
                             >
                               Alterar destino
@@ -407,6 +466,11 @@ export function PageCtas({ path, archived, busy, csrf, request, run }: Props) {
           </section>
           {archived ? (
             <p>Somente leitura. Projeto ou página arquivada.</p>
+          ) : allMapped ? (
+            <p>
+              Todos os links de checkout disponíveis no laboratório têm um
+              destino.
+            </p>
           ) : (
             <fieldset disabled={locked}>
               <legend>{editing ? "Editar CTA" : "Cadastrar CTA"}</legend>
@@ -429,6 +493,12 @@ export function PageCtas({ path, archived, busy, csrf, request, run }: Props) {
                   </select>
                 </label>
               </div>
+              {duplicate && (
+                <p>
+                  Este link já tem destino. Escolha outro link ou edite o
+                  mapeamento existente.
+                </p>
+              )}
               <label>
                 Nome do CTA
                 <input
@@ -473,7 +543,9 @@ export function PageCtas({ path, archived, busy, csrf, request, run }: Props) {
               <div className="row">
                 <button
                   type="button"
-                  disabled={busy || current.stale || validName === null}
+                  disabled={
+                    busy || current.stale || duplicate || validName === null
+                  }
                   onClick={save}
                 >
                   Salvar CTA
@@ -489,27 +561,38 @@ export function PageCtas({ path, archived, busy, csrf, request, run }: Props) {
           {current.items.length === 0 ? (
             <p>Nenhum CTA cadastrado.</p>
           ) : (
-            current.items.map((item) => (
-              <article key={item.id}>
-                <div className="row">
-                  <b id={`${prefix}-cta-${item.id}`}>{item.name}</b>
-                  {!archived && (
-                    <button
-                      id={`${prefix}-edit-${item.id}`}
-                      type="button"
-                      disabled={locked}
-                      aria-describedby={`${prefix}-cta-${item.id} ${prefix}-src-${item.id}`}
-                      onClick={() => startEdit(item)}
-                    >
-                      Editar CTA
-                    </button>
+            current.items
+              .filter(
+                (item) =>
+                  !inventory ||
+                  !current.discovery?.links.some(
+                    (link) => link.source === item.source,
+                  ),
+              )
+              .map((item) => (
+                <article key={item.id}>
+                  {inventory && (
+                    <small>Mapeamento salvo · sem detecção confirmada</small>
                   )}
-                </div>
-                <code id={`${prefix}-src-${item.id}`}>
-                  Link · {item.source} → Destino · {item.destination}
-                </code>
-              </article>
-            ))
+                  <div className="row">
+                    <b id={`${prefix}-cta-${item.id}`}>{item.name}</b>
+                    {!archived && (
+                      <button
+                        id={`${prefix}-edit-${item.id}`}
+                        type="button"
+                        disabled={locked}
+                        aria-describedby={`${prefix}-cta-${item.id} ${prefix}-src-${item.id}`}
+                        onClick={() => startEdit(item)}
+                      >
+                        Editar CTA
+                      </button>
+                    )}
+                  </div>
+                  <code id={`${prefix}-src-${item.id}`}>
+                    Link · {item.source} → Destino · {item.destination}
+                  </code>
+                </article>
+              ))
           )}
         </>
       )}
