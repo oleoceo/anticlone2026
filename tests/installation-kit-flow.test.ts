@@ -118,6 +118,16 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
         projectId: local.project,
         installationId: local.id,
       });
+      const primary = panel.getByRole("article", { name: "Script principal" });
+      const independent = panel.getByRole("article", {
+        name: "Script independente",
+      });
+      await primary.getByText("Destino 2 · Alternativo").waitFor();
+      await primary
+        .getByText(local.alternateEndpoint, { exact: true })
+        .waitFor();
+      await independent.getByText("Destino 1 · Padrão").waitFor();
+      await independent.getByText(local.endpoint, { exact: true }).waitFor();
       for (const [name, block] of [
         ["Bootstrap", kit.bootstrap],
         ["Legacy", kit.legacy],
@@ -130,6 +140,9 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
           ),
         ).toBe(true);
         expect(await field.inputValue()).toBe(block);
+        await (name === "Bootstrap" ? primary : independent)
+          .getByText(Buffer.byteLength(block) + " bytes")
+          .waitFor();
         expect(block).not.toContain(admin.key);
         await field.press("Control+a");
         expect(

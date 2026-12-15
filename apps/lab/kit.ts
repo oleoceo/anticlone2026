@@ -8,6 +8,10 @@ export type InstallationKit = {
   distributionRevision: string;
   endpointRevision: string;
   mode: EndpointSelection["mode"];
+  targets: Record<
+    "bootstrap" | "legacy",
+    { selection: EndpointSelection["runtime"]; url: string }
+  >;
   bootstrap: string;
   legacy: string;
 };
@@ -67,14 +71,18 @@ export function createKitReader(
         rows: [row],
       } = await Promise.race([query, timeout]);
       if (!row) return null;
-      function block(
-        part: "bootstrap" | "legacy",
-        route: string,
-        target: string,
-      ) {
+      const resolve = (selection: EndpointSelection["runtime"]) => ({
+        selection,
+        url: selection === "alternate" ? alternateEndpoint : endpoint,
+      });
+      const targets = {
+        bootstrap: resolve(row.runtime),
+        legacy: resolve(row.legacyTarget),
+      };
+      function block(part: "bootstrap" | "legacy", route: string) {
         const args = JSON.stringify([
           installationId,
-          target === "alternate" ? alternateEndpoint : endpoint,
+          targets[part].url,
           allowed,
           true,
         ]);
@@ -86,8 +94,9 @@ export function createKitReader(
         distributionRevision: row.distributionRevision,
         endpointRevision: row.endpointRevision,
         mode: row.mode,
-        bootstrap: block("bootstrap", row.bootstrap, row.runtime),
-        legacy: block("legacy", row.legacyRoute, row.legacyTarget),
+        targets,
+        bootstrap: block("bootstrap", row.bootstrap),
+        legacy: block("legacy", row.legacyRoute),
       };
     } finally {
       clearTimeout(timer);

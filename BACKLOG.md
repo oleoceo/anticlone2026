@@ -655,3 +655,6 @@ Prioridade do proprietário nas funções principais. Maestro em ac/m5-permissoe
 
 ### M5 #153 · AcessoAdmin
 Proprietário pediu acesso com usuário e senha e prévia rápida antes da VPS. Maestro em ac/m5-acesso-admin sobre cc686d9 assume autenticação opcional do painel, prévia descartável e testes. Preservar sessões, origem, CSRF e limitação de tentativas. Credenciais de demonstração somente no processo sintético, sem padrão para o painel independente.
+
+### AcessoAdmin · Revisão do kit antes da aprovação
+Proprietário pediu simplificação dos blocos, clareza dos nomes e escolha de dois endpoints. Maestro no mesmo andar e PR da prévia assume apps/lab/kit.ts, apresentação e testes. Identificar função, destino efetivo e tamanho de cada bloco, manter código auditável e independente e distinguir opções locais do cadastro HTTPS pendente. Sem disfarçar atividade ou alterar o transporte.

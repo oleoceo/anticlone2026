@@ -471,3 +471,6 @@ T6 com quatro logins independentes em PG17 e Chromium. O coletor restrito confir
 
 ### AcessoAdmin · M5 #153 sobre cc686d9
 Prévia local isolada em 4346 com conta de demonstração e banco descartável. Formulário de usuário e senha opcional no painel independente, verificação scrypt e cookies separados. A revisão de Ingestao75 motivou a separação das variáveis da prévia e da administração. Seis testes em cinco arquivos passaram com PG17 e Chromium, incluindo credenciais incorretas, recusa da chave, sessão, CSRF, saída e largura de 360 px. Build, lint e tipos aprovados. O proprietário ainda avaliará a prévia. Sem alteração da VPS.
+
+### AcessoAdmin · Revisão visual do kit
+Prévia local em 4347. O kit mostra o destino efetivo e o tamanho em bytes de cada bloco, distingue o script principal do independente e agrupa revisões técnicas. A API deriva o destino e o código da mesma leitura. O painel rejeita divergências entre a URL indicada e o código. Passaram 18 testes em 11 arquivos, build, tipos e lint. A prévia mostra apenas destinos locais. O cadastro HTTPS, a compactação dos blocos e o aceite do proprietário seguem pendentes.

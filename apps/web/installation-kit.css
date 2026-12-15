@@ -1,0 +1,40 @@
+.install-kit .kit-blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+}
+.install-kit .kit-blocks article {
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.install-kit h3,
+.install-kit .kit-blocks h4 {
+  margin: 0;
+}
+.install-kit .kit-target {
+  color: var(--accent);
+  margin-top: auto;
+  margin-bottom: 12px;
+}
+.install-kit .kit-target code {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.install-kit textarea {
+  width: 100%;
+  min-width: 0;
+  font: 13px/1.5 monospace;
+  margin: 6px 0 12px;
+  resize: vertical;
+}
+.install-kit ol {
+  padding-left: 1.4em;
+}
+.install-kit li + li {
+  margin-top: 6px;
+}

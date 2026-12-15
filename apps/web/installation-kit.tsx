@@ -1,3 +1,4 @@
+import "./installation-kit.css";
 import { useId, useRef, useState } from "react";
 import type { InstallationKit } from "../lab/kit.js";
 
@@ -19,6 +20,24 @@ function nonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+function validTarget(
+  value: unknown,
+  block: string,
+): value is InstallationKit["targets"]["legacy"] {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    !("selection" in value) ||
+    !("url" in value)
+  )
+    return false;
+  return (
+    (value.selection === "default" || value.selection === "alternate") &&
+    typeof value.url === "string" &&
+    /^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/v1\/observations$/.test(value.url) &&
+    block.includes(JSON.stringify(value.url))
+  );
+}
 function parseKit(data: unknown): InstallationKit {
   const message = "Kit de instalação inválido.";
   if (!data || typeof data !== "object" || Array.isArray(data)) {
@@ -31,6 +50,7 @@ function parseKit(data: unknown): InstallationKit {
     distributionRevision,
     endpointRevision,
     mode,
+    targets,
     bootstrap,
     legacy,
   } = row;
@@ -41,7 +61,16 @@ function parseKit(data: unknown): InstallationKit {
     !nonEmptyString(endpointRevision) ||
     (mode !== "shared" && mode !== "individual") ||
     !nonEmptyString(bootstrap) ||
-    !nonEmptyString(legacy)
+    !nonEmptyString(legacy) ||
+    !targets ||
+    typeof targets !== "object" ||
+    !("bootstrap" in targets) ||
+    !("legacy" in targets) ||
+    !validTarget(targets.bootstrap, bootstrap) ||
+    !validTarget(targets.legacy, legacy) ||
+    (mode === "shared" &&
+      (targets.bootstrap.selection !== targets.legacy.selection ||
+        targets.bootstrap.url !== targets.legacy.url))
   ) {
     throw new Error(message);
   }
@@ -51,6 +80,7 @@ function parseKit(data: unknown): InstallationKit {
     distributionRevision,
     endpointRevision,
     mode,
+    targets: { bootstrap: targets.bootstrap, legacy: targets.legacy },
     bootstrap,
     legacy,
   };
@@ -135,95 +165,114 @@ export function InstallationKitPanel({
   }
 
   return (
-    <section aria-label="Kit de instalação">
-      <button type="button" disabled={busy} onClick={load}>
-        {kit ? "Atualizar kit" : "Gerar kit"}
-      </button>
+    <section className="install-kit" aria-label="Kit de instalação">
+      <div className="row">
+        <h3>Kit de instalação</h3>
+        <button
+          type="button"
+          className="primary"
+          disabled={busy}
+          onClick={load}
+        >
+          {kit ? "Atualizar kit" : "Gerar kit"}
+        </button>
+      </div>
+      <p>
+        <strong>Somente no laboratório local.</strong> Os dois scripts enviam
+        sinais de visita para identificar cópias. Endereços HTTPS próprios ainda
+        não estão disponíveis.
+      </p>
       {kit && (
         <>
-          <h3>Kit de instalação</h3>
-          <p>
-            Use os dois blocos somente na página manual do laboratório local (
-            <code>?mode=manual</code>), antes de <code>&lt;/body&gt;</code>.
-            Eles usam as configurações salvas desta instalação. Gere o kit
-            novamente após mudanças ou reinício do laboratório.
-          </p>
-          <p>
-            Copiar não executa os blocos. Depois de abrir a página com os
-            blocos, use “Verificar recebimentos” para conferir cada fonte.
-          </p>
-          <dl className="receipts">
-            <div>
-              <dt>Modo de endpoints</dt>
-              <dd>{MODE_LABELS[kit.mode]}</dd>
-            </div>
-            <div>
-              <dt>Revisão de versões</dt>
-              <dd>{kit.distributionRevision}</dd>
-            </div>
-            <div>
-              <dt>Revisão de endpoints</dt>
-              <dd>{kit.endpointRevision}</dd>
-            </div>
-          </dl>
-          <article>
-            <h4>Bootstrap (Runtime)</h4>
-            <label htmlFor={prefix + "-bootstrap"}>Bloco Bootstrap</label>
-            <textarea
-              id={prefix + "-bootstrap"}
-              ref={bootstrapRef}
-              readOnly
-              spellCheck={false}
-              rows={5}
-              value={kit.bootstrap}
-            />
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void copyBlock("bootstrap")}
-            >
-              Copiar Bootstrap
-            </button>
-            <div aria-live="polite">
-              {feedback?.part === "bootstrap" && (
-                <p
-                  role="status"
-                  className={feedback.ok ? undefined : "warning"}
+          <p>Endpoints · {MODE_LABELS[kit.mode]}</p>
+          <div className="kit-blocks">
+            {(["bootstrap", "legacy"] as const).map((part) => {
+              const main = part === "bootstrap";
+              const label = main ? "Bootstrap" : "Legacy";
+              const target = kit.targets[part];
+              return (
+                <article
+                  key={part}
+                  aria-label={main ? "Script principal" : "Script independente"}
                 >
-                  {feedback.text}
-                </p>
-              )}
-            </div>
-          </article>
-          <article>
-            <h4>Legacy</h4>
-            <label htmlFor={prefix + "-legacy"}>Bloco Legacy</label>
-            <textarea
-              id={prefix + "-legacy"}
-              ref={legacyRef}
-              readOnly
-              spellCheck={false}
-              rows={5}
-              value={kit.legacy}
-            />
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void copyBlock("legacy")}
-            >
-              Copiar Legacy
-            </button>
-            <div aria-live="polite">
-              {feedback?.part === "legacy" && (
-                <p
-                  role="status"
-                  className={feedback.ok ? undefined : "warning"}
-                >
-                  {feedback.text}
-                </p>
-              )}
-            </div>
-          </article>
+                  <h4>{main ? "Script principal" : "Script independente"}</h4>
+                  <p>
+                    {main
+                      ? "O Bootstrap inicia o Runtime, que registra a visita."
+                      : "O Legacy registra a visita mesmo se o script principal não carregar."}
+                  </p>
+                  <div className="kit-target">
+                    <strong>
+                      Destino{" "}
+                      {target.selection === "alternate"
+                        ? "2 · Alternativo"
+                        : "1 · Padrão"}
+                    </strong>
+                    <code>{target.url}</code>
+                  </div>
+                  <div className="row">
+                    <label htmlFor={prefix + "-" + part}>Bloco {label}</label>
+                    <small>
+                      {new TextEncoder().encode(kit[part]).length} bytes
+                    </small>
+                  </div>
+                  <textarea
+                    id={prefix + "-" + part}
+                    ref={main ? bootstrapRef : legacyRef}
+                    readOnly
+                    spellCheck={false}
+                    rows={4}
+                    value={kit[part]}
+                  />
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void copyBlock(part)}
+                  >
+                    Copiar {label}
+                  </button>
+                  <div aria-live="polite">
+                    {feedback?.part === part && (
+                      <p
+                        role="status"
+                        className={feedback.ok ? undefined : "warning"}
+                      >
+                        {feedback.text}
+                      </p>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          <h4>Como conferir a instalação</h4>
+          <ol>
+            <li>
+              Confira o destino de cada bloco. Após alterar as configurações ou
+              reiniciar o laboratório, gere o kit novamente.
+            </li>
+            <li>
+              Na página manual do laboratório (<code>?mode=manual</code>), cole
+              os blocos antes de <code>&lt;/body&gt;</code>.
+            </li>
+            <li>
+              Abra a página e use “Verificar recebimentos” para conferir as duas
+              fontes. Copiar o código não registra visitas.
+            </li>
+          </ol>
+          <details>
+            <summary>Detalhes técnicos</summary>
+            <dl className="receipts">
+              <div>
+                <dt>Revisão de versões</dt>
+                <dd>{kit.distributionRevision}</dd>
+              </div>
+              <div>
+                <dt>Revisão de endpoints</dt>
+                <dd>{kit.endpointRevision}</dd>
+              </div>
+            </dl>
+          </details>
         </>
       )}
     </section>
