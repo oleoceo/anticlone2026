@@ -296,3 +296,6 @@ O ensaio calcula a referência estrutural em memória na origem sintética sem e
 
 ## ImediatoM5 · Momento do enfileiramento
 Exigir os gatilhos comuns das migrações 001 e 028. Uma restrição adiável poderia postergar o enfileiramento até o commit. Mesmo uma restrição não adiável diverge da definição instalada. A checagem é de leitura e não altera o banco.
+
+## M4B · Tráfego avaliado
+traffic filtra por existência de avaliação sintética retida na sessão vinculada à evidência HTTP da ocorrência. Exigir mesma instalação, origem, página compatível e caminho. Recebimento até a avaliação e avaliação entre abertura inclusiva e fechamento exclusivo. Vale até o primeiro vencimento da tentativa ou vínculo. Categorias podem se sobrepor. Ausência de avaliação não corresponde a unknown nem unavailable. Não inferir causa, seleção, execução, chegada ou mitigação.

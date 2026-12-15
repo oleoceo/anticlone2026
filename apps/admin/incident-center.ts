@@ -39,6 +39,7 @@ export function parseIncidentQuery(
   const {
     status,
     domain: rawDomain,
+    traffic,
     from,
     to,
     project,
@@ -49,6 +50,12 @@ export function parseIncidentQuery(
   if (
     Object.keys(extra).length ||
     domain === null ||
+    (traffic !== undefined &&
+      traffic !== "paid" &&
+      traffic !== "organic" &&
+      traffic !== "referral" &&
+      traffic !== "unknown" &&
+      traffic !== "unavailable") ||
     (status !== undefined && status !== "active" && status !== "closed") ||
     (project !== undefined &&
       (!center || typeof project !== "string" || !validId(project))) ||
@@ -62,6 +69,7 @@ export function parseIncidentQuery(
   if (!dates || typeof dates === "number") return null;
   return {
     ...dates,
+    ...(traffic ? { traffic } : {}),
     ...(status ? { status } : {}),
     ...(domain ? { domain } : {}),
     ...(project ? { project } : {}),
@@ -82,14 +90,14 @@ export async function listIncidentCenter(
  SELECT i.id,i.project_id,i.opened_at FROM public.incidents i
  WHERE ($1::uuid IS NULL OR i.project_id=$1)
  ${incidentConditions}
- AND ($6::timestamptz IS NULL OR (i.opened_at,i.id)<($6::timestamptz,$7::uuid))
+ AND ($7::timestamptz IS NULL OR (i.opened_at,i.id)<($7::timestamptz,$8::uuid))
  ORDER BY i.opened_at DESC,i.id DESC LIMIT 51)
  SELECT (to_jsonb(s)||jsonb_build_object('projectId',p.id,'projectName',p.name,'archived',p.archived)) AS item,
  to_char(c.opened_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')||'|'||c.id::text AS position
  FROM candidates c JOIN public.projects p ON p.id=c.project_id
  CROSS JOIN LATERAL (${incidentSummary} AND i.id=c.id) s
  ORDER BY c.opened_at DESC,c.id DESC`,
-    [project, status, domain, from, to, stamp, id],
+    [project, status, domain, from, to, filters.traffic, stamp, id],
   );
   return {
     items: rows.slice(0, 50).map((row) => row.item),

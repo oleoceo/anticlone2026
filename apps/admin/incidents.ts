@@ -110,9 +110,26 @@ export const incidentSummary = `
 export const incidentConditions = `AND ($2::text IS NULL OR (i.closed_at IS NULL)=($2='active'))
          AND ($3::text IS NULL OR lower(rtrim(i.hostname, '.') COLLATE "C")=$3)
          AND ($4::date IS NULL OR i.opened_at>=($4::date::timestamp AT TIME ZONE 'UTC'))
-         AND ($5::date IS NULL OR i.opened_at<(($5::date+1)::timestamp AT TIME ZONE 'UTC'))`;
+         AND ($5::date IS NULL OR i.opened_at<(($5::date+1)::timestamp AT TIME ZONE 'UTC'))
+         AND ($6::text IS NULL OR EXISTS (
+           SELECT FROM public.incident_evidence e
+           JOIN public.observations o USING (installation_id,source,event_id)
+           JOIN public.execution_attempts a ON a.project_id=e.project_id
+             AND a.installation_id=e.installation_id AND a.session_hash=o.session_hash
+             AND a.origin=o.payload->>'origin' AND a.path=o.payload->>'pagePath'
+             AND (e.page_id IS NULL OR e.page_id=a.page_id)
+           JOIN public.active_session_links l ON l.project_id=a.project_id
+             AND l.installation_id=a.installation_id AND l.origin=a.origin AND l.session_hash=a.session_hash
+           WHERE e.project_id=i.project_id AND e.incident_id=i.id AND i.hostname='127.0.0.1'
+             AND o.payload->>'context'='http' AND a.category=$6
+             AND o.received_at<=a.evaluated_at AND a.evaluated_at>=i.opened_at
+             AND (i.closed_at IS NULL OR a.evaluated_at<i.closed_at)
+             AND a.evaluated_at<=statement_timestamp()
+             AND least(a.expires_at,l.expires_at)>statement_timestamp()
+         ))`;
 
 export type IncidentFilters = {
+  traffic?: import("../../packages/analytics/traffic.js").TrafficAttribution["category"];
   status?: "active" | "closed";
   domain?: string;
   from?: string;
@@ -138,6 +155,7 @@ export async function listIncidents(
       filters.domain ?? null,
       filters.from ?? null,
       filters.to ?? null,
+      filters.traffic ?? null,
     ],
   );
   return rows[0]?.incidents ?? null;

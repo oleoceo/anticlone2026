@@ -47,6 +47,7 @@ export function ProjectActivity({
   const path = base + "/incidents";
   const [filters, setFilters] = useState<IncidentFilterValues>({
     status: "all",
+    traffic: "",
     domain: "",
     from: "",
     to: "",
@@ -54,7 +55,7 @@ export function ProjectActivity({
   const [dirty, setDirty] = useState(false);
   const query = new URLSearchParams();
   if (filters.status !== "all") query.set("status", filters.status);
-  for (const key of ["domain", "from", "to"] as const)
+  for (const key of ["traffic", "domain", "from", "to"] as const)
     if (filters[key]) query.set(key, filters[key]);
   function load() {
     void run(async () => {

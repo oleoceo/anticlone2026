@@ -26,14 +26,14 @@ export function IncidentCenter({
   request: (path: string) => Promise<unknown>;
   run: (action: () => Promise<void>) => Promise<void>;
 }) {
-  const [filters, setFilters] = useState<IncidentFilterValues>(
-    initialFilters ?? {
-      status: "all",
-      domain: "",
-      from: "",
-      to: "",
-    },
-  );
+  const [filters, setFilters] = useState<IncidentFilterValues>(() => ({
+    status: "all",
+    traffic: "",
+    domain: "",
+    from: "",
+    to: "",
+    ...initialFilters,
+  }));
   const [project, setProject] = useState(initialProject ?? "");
   const [page, setPage] = useState(initial);
   const [history, setHistory] = useState<string[]>([""]);
@@ -52,7 +52,7 @@ export function IncidentCenter({
     const params = new URLSearchParams();
     if (project) params.set("project", project);
     if (filters.status !== "all") params.set("status", filters.status);
-    for (const key of ["domain", "from", "to"] as const)
+    for (const key of ["traffic", "domain", "from", "to"] as const)
       if (filters[key]) params.set(key, filters[key]);
     const cursor = stack[stack.length - 1];
     if (cursor) params.set("cursor", cursor);

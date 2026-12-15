@@ -116,6 +116,37 @@ test("T4 • visão geral privada conta chegadas reais da cópia em 360px e excl
       { action: "page", kind: "destination", status: 200 },
     ]);
     await checkOverview(1, 0);
+    const incidentUrls = [
+      admin.url + "/projects/" + local.project + "/incidents?",
+      admin.url + "/incidents?project=" + local.project + "&",
+    ];
+    for (const endpoint of incidentUrls) {
+      for (const query of [
+        "traffic=",
+        "traffic=runtime",
+        "traffic=paid&traffic=organic",
+      ]) {
+        expect((await operator.request.get(endpoint + query)).status()).toBe(
+          400,
+        );
+      }
+      for (const category of [
+        "unknown",
+        "unavailable",
+        "paid",
+        "organic",
+        "referral",
+      ]) {
+        const res = await operator.request.get(
+          endpoint + "traffic=" + category,
+        );
+        expect(res.status()).toBe(200);
+        const result = await res.json();
+        expect(result.items ?? result).toHaveLength(
+          category === "unknown" ? 1 : 0,
+        );
+      }
+    }
     const config = (await readProjectPolicies(db, local.project))!;
     await saveProjectPolicies(db, local.project, {
       revision: config.revision,
@@ -155,6 +186,46 @@ test("T4 • visão geral privada conta chegadas reais da cópia em 360px e excl
         ]);
       await checkOverview(1, status === 200 ? 1 : 0);
     }
+    const panel = await operator.newPage();
+    await panel.setViewportSize({ width: 360, height: 740 });
+    panel.setDefaultTimeout(5000);
+    await panel.goto(admin.url);
+    await panel
+      .getByRole("navigation", { name: "Principal" })
+      .getByRole("button", { name: "Meus projetos" })
+      .press("Enter");
+    const projects = panel.getByRole("region", { name: "Lista de projetos" });
+    await projects.getByLabel("Buscar projetos").fill(local.project);
+    await projects
+      .getByRole("button")
+      .filter({ hasText: local.project })
+      .press("Enter");
+    const list = panel.getByRole("region", { name: "Incidentes do projeto" });
+    await list.getByLabel("Tráfego avaliado").selectOption("unknown");
+    await list.getByRole("button", { name: "Ver incidentes" }).press("Enter");
+    const [filtered] = await Promise.all([
+      panel.waitForResponse((res) => {
+        const u = new URL(res.url());
+        return (
+          u.pathname === "/incidents" &&
+          u.searchParams.get("traffic") === "unknown" &&
+          u.searchParams.get("project") === local.project
+        );
+      }),
+      list.getByRole("button", { name: "Abrir na Central" }).press("Enter"),
+    ]);
+    expect((await filtered.json()).items).toHaveLength(1);
+    const center = panel.getByRole("region", { name: "Central de incidentes" });
+    const traffic = center.getByLabel("Tráfego avaliado");
+    expect(await traffic.inputValue()).toBe("unknown");
+    await expect.poll(() => center.getByRole("article").count()).toBe(1);
+    expect(
+      await panel.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await center.getByRole("button", { name: "Limpar filtros" }).press("Enter");
+    expect(await traffic.inputValue()).not.toBe("unknown");
     expect(redirects).toEqual(Array(3).fill(copy + "/ordinary/start"));
   } finally {
     await closeResources(cleanup);
