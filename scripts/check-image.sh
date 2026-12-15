@@ -219,6 +219,10 @@ ALTER TABLE public.pages RENAME COLUMN cta_checked_at TO missing_column;
 SQL
 expect_refusal "container:$pg"
 echo 'ALTER TABLE public.pages RENAME COLUMN missing_column TO cta_checked_at' | sql
+# The packaged runtime must reject an incomplete proof schema even with both tables present.
+echo 'ALTER TABLE public.execution_events RENAME COLUMN status TO missing_status' | sql
+expect_refusal "container:$pg"
+echo 'ALTER TABLE public.execution_events RENAME COLUMN missing_status TO status' | sql
 # Rename only in the disposable fixture. The trigger continues to fire.
 echo 'ALTER TRIGGER observation_insert ON public.observations RENAME TO unexpected_trigger' | sql
 expect_refusal "container:$pg"

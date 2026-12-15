@@ -116,6 +116,60 @@ BEGIN
  END;
 END $$;
 SQL
+# T6 startup matrix, isolated from the preview and the integration suite.
+node --input-type=module <<'JS'
+import assert from "node:assert/strict";
+import { Client } from "pg";
+import { assertLabSchema } from "./dist/apps/lab/startup.js";
+
+const db = new Client({ connectionString: process.env.DATABASE_URL });
+await db.connect();
+async function scenario(sql, expectedError) {
+  await db.query("BEGIN");
+  try {
+    await db.query(sql);
+    if (expectedError) await assert.rejects(assertLabSchema(db), expectedError, sql);
+    else await assertLabSchema(db);
+  } finally {
+    await db.query("ROLLBACK");
+  }
+  await assertLabSchema(db);
+}
+try {
+  await assertLabSchema(db);
+  for (const [table, trigger] of [
+    ["observations", "observation_insert"],
+    ["projects", "project_recovery_generation"],
+    ["pages", "page_recovery_generation"],
+  ]) {
+    for (const mode of ["DISABLE", "ENABLE REPLICA", "ENABLE ALWAYS", "ENABLE"]) {
+      const blocked = mode === "DISABLE" || mode === "ENABLE REPLICA";
+      await scenario(
+        `ALTER TABLE public.${table} ${mode} TRIGGER ${trigger}`,
+        blocked ? { message: "Esquema indisponível" } : null,
+      );
+    }
+  }
+  for (const table of ["execution_attempts", "execution_events"]) {
+    await scenario(`ALTER TABLE public.${table} RENAME TO missing_proof`, { code: "42P01" });
+  }
+  for (const [table, column] of [
+    ["execution_attempts", "expires_at"],
+    ["execution_events", "status"],
+  ]) {
+    await scenario(
+      `ALTER TABLE public.${table} RENAME COLUMN ${column} TO missing_column`,
+      { code: "42703" },
+    );
+  }
+  await scenario("DELETE FROM public.recovery_generation WHERE singleton", {
+    message: "Esquema indisponível",
+  });
+  console.log("T6 startup OK (12 trigger modes, 2 missing tables, 2 missing columns, empty generation)");
+} finally {
+  await db.end();
+}
+JS
 npm run integration
 
 fingerprint() {
