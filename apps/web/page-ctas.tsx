@@ -323,8 +323,8 @@ export function PageCtas({ path, archived, busy, csrf, request, run }: Props) {
       {current && (
         <>
           <p>
-            Associe cada link a um destino da página original. Salvar ainda não
-            ativa redirecionamentos.
+            Escolha o destino de cada link. A aba Proteção controla se o
+            redirecionamento de CTA está habilitado e quais visitas participam.
           </p>
           <section aria-label="Links detectados no original">
             <h4>Links detectados no original</h4>
@@ -352,14 +352,30 @@ export function PageCtas({ path, archived, busy, csrf, request, run }: Props) {
                 )}
                 {current.discovery.links.map(({ source, count }, index) => {
                   const description = prefix + "-source-" + index;
+                  const mapped = current.items.find(
+                    (item) => item.source === source,
+                  );
                   return (
                     <div key={source} className="row">
                       <code id={description}>
                         {source} · {count}{" "}
                         {count === 1 ? "ocorrência" : "ocorrências"}
                       </code>
-                      {current.items.some((item) => item.source === source) ? (
-                        <span>Mapeado</span>
+                      {mapped ? (
+                        <>
+                          <span>Mapeado</span>
+                          <code>→ {mapped.destination}</code>
+                          {!archived && (
+                            <button
+                              type="button"
+                              disabled={locked || editing}
+                              aria-describedby={description}
+                              onClick={() => startEdit(mapped)}
+                            >
+                              Alterar destino
+                            </button>
+                          )}
+                        </>
                       ) : archived ? (
                         <span>Sem mapeamento</span>
                       ) : (

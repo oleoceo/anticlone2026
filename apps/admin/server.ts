@@ -4,6 +4,7 @@ import { readCtaDiscovery } from "./cta-discovery.js";
 import { listPageCtas, savePageCta, CtaConflictError } from "./page-ctas.js";
 import {
   readProjectPolicies,
+  saveRedirect,
   saveProjectPolicies,
   PolicyConflictError,
 } from "./project-policies.js";
@@ -722,6 +723,26 @@ export async function startAdmin(
           return reply.code(400).send();
         const result = await readProjectPolicies(db, req.params.id);
         return result ?? reply.code(404).send();
+      },
+    );
+    privateApi.post<{ Params: { id: string } }>(
+      "/projects/:id/redirect",
+      { bodyLimit: 1024 },
+      async (req, reply) => {
+        if (Object.keys(req.query as object).length)
+          return reply.code(400).send();
+        try {
+          const result = await saveRedirect(db, req.params.id, req.body);
+          return result ?? reply.code(404).send();
+        } catch (err) {
+          if (
+            err instanceof PolicyConflictError ||
+            err instanceof PercentageConflictError
+          )
+            return reply.code(409).send();
+          if (err instanceof TypeError) return reply.code(400).send();
+          throw err;
+        }
       },
     );
     privateApi.post<{ Params: { id: string } }>(

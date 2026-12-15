@@ -5,6 +5,7 @@ import type { ProjectDetails } from "../admin/details.js";
 
 export class PageConflict extends Error {}
 export function Pages({
+  linksRequest,
   linked,
   remove,
   refreshProject,
@@ -15,6 +16,7 @@ export function Pages({
   run,
   csrf,
 }: {
+  linksRequest: number;
   linked: boolean;
   remove: (id: string, revision: string) => Promise<boolean>;
   refreshProject: () => Promise<boolean>;
@@ -67,6 +69,12 @@ export function Pages({
     setConfirm(null);
     clearDelete();
   }
+  const seenLinks = useRef(0);
+  useEffect(() => {
+    if (!linksRequest || seenLinks.current === linksRequest || busy) return;
+    seenLinks.current = linksRequest;
+    if (!pages) void run(load);
+  }, [linksRequest, busy]);
   function togglePause(item: Page) {
     if (busy || project.archived || item.archived) return;
     void run(async () => {
@@ -116,10 +124,10 @@ export function Pages({
         </button>
       </div>
       <p>
-        Abra o catálogo e escolha “Ver CTAs” na página desejada para
-        conferir o destino de cada oferta. O catálogo inclui páginas manuais e
-        servidas pelo original. Uma resposta do servidor não confirma a execução
-        dos scripts.
+        Abra o catálogo e escolha “Ver CTAs” na página desejada para conferir o
+        destino de cada oferta. O catálogo inclui páginas manuais e servidas
+        pelo original. Uma resposta do servidor não confirma a execução dos
+        scripts.
       </p>
       {pages && results && (
         <>

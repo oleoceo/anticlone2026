@@ -24,3 +24,5 @@ Agrupar os seletores por ação e incluir ação e categoria no nome acessível.
 O projeto abre em Resumo com a situação da instalação, o próximo passo e o cadastro. Proteção reúne políticas, percentuais, origens e o ensaio local. Conversões reúne páginas e suas ofertas. Incidentes contém ocorrências e alertas. Instalação contém o código e a verificação. As cinco abas usam setas, Home e End. Apenas o painel ativo é visível e participa da navegação. Os outros permanecem montados para preservar os rascunhos.
 
 Ao invalidar a avaliação, manter o foco no campo de edição. Se a ação em andamento perdeu o foco para o corpo da página ou o link focado desapareceu, direcionar ao aviso de atualização. Não guardar o código de teste fora do formulário.
+
+Na aba Proteção, separar Redirecionamento de página (na visita) e Redirecionamento de CTA (no clique). Cada cartão reúne estado, destino ou acesso aos links, inclusão por tipo de tráfego e gravação própria. “Não incluir” corresponde a 0%. Os cartões ficam lado a lado quando há espaço e empilhados em telas estreitas. Em Conversões, cada link detectado identifica o mapeamento salvo e permite alterar seu destino.

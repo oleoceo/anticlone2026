@@ -31,12 +31,21 @@ test("T5 • políticas independentes de página e CTA com histórico UTC em 360
     });
     page.setDefaultTimeout(5000);
     const url = `${admin.url}/projects/${local.project}/policies`;
+    const redirect = url.replace("/policies", "/redirect");
     async function enter(target: Locator) {
       await target.waitFor();
       await expect.poll(() => target.isEnabled()).toBe(true);
       await target.press("Enter");
     }
     expect((await page.request.get(url)).status()).toBe(401);
+    expect(
+      (
+        await page.request.post(redirect, {
+          headers: { Origin: admin.url },
+          data: {},
+        })
+      ).status(),
+    ).toBe(401);
     await page.goto(admin.url);
     await page.getByLabel("Chave local").fill(admin.key);
     await enter(page.getByRole("button", { name: "Entrar" }));
@@ -76,22 +85,18 @@ test("T5 • políticas independentes de página e CTA com histórico UTC em 360
     const pagePath = destination("Destino da página");
     const ctaPath = destination("Destino do CTA");
 
-    async function submit(
-      label: string,
-      body?: Pick<Snapshot, "revision" | "policies">,
-    ): Promise<Snapshot> {
-      const method = body ? "POST" : "GET";
-      const [response] = await Promise.all([
-        page.waitForResponse(
-          (res) => res.url() === url && res.request().method() === method,
-        ),
-        enter(page.getByRole("button", { name: label, exact: true })),
-      ]);
-      expect(response.status()).toBe(200);
-      if (body) expect(response.request().postDataJSON()).toStrictEqual(body);
-      return response.json();
+    async function read(): Promise<Snapshot> {
+      return (await page.request.get(url)).json();
     }
-
+    async function reload() {
+      await enter(
+        page.getByRole("button", {
+          name: /Recarregar proteção|Descartar rascunhos/,
+        }),
+      );
+      await expect.poll(() => enablePage.isEnabled()).toBe(true);
+      return read();
+    }
     async function checkView(snapshot: Snapshot) {
       await enablePage.waitFor();
       await expect.poll(() => enablePage.isEnabled()).toBe(true);
@@ -102,8 +107,10 @@ test("T5 • políticas independentes de página e CTA com histórico UTC em 360
       expect(await pauseCta.isChecked()).toBe(conversion.paused);
       if (rule.destination)
         expect(await pagePath.inputValue()).toBe(rule.destination);
-      if (conversion.destination)
-        expect(await ctaPath.inputValue()).toBe(conversion.destination);
+      expect(await ctaPath.count()).toBe(0);
+      const history = page.locator(".redirect-history");
+      if (!(await history.evaluate((el) => el.hasAttribute("open"))))
+        await history.locator("summary").click();
       // O histórico deve aparecer junto da configuração, sem outra consulta manual.
       for (const change of snapshot.history) {
         expect(new Date(change.changedAt).toISOString()).toBe(change.changedAt);
@@ -122,10 +129,29 @@ test("T5 • políticas independentes de página e CTA com histórico UTC em 360
     }
 
     async function save(before: Snapshot, policies: Policies) {
-      const saved = await submit("Salvar políticas", {
-        revision: before.revision,
-        policies,
+      const action =
+        JSON.stringify(before.policies.page) === JSON.stringify(policies.page)
+          ? "conversion"
+          : "page";
+      const [res] = await Promise.all([
+        page.waitForResponse((r) => r.url() === redirect),
+        enter(
+          page.getByRole("button", {
+            name: action === "page" ? "Salvar página" : "Salvar CTA",
+            exact: true,
+          }),
+        ),
+      ]);
+      expect(res.status()).toBe(200);
+      const { enabled, paused } = policies[action];
+      expect(res.request().postDataJSON()).toStrictEqual({
+        action,
+        policyRevision: before.revision,
+        percentageRevision: expect.any(String),
+        rule: action === "page" ? policies.page : { enabled, paused },
+        rates: { paid: 0, organic: 0, referral: 0, unknown: 0 },
       });
+      const saved: Snapshot = (await res.json()).config;
       expect(saved.revision).not.toBe(before.revision);
       expect(saved.policies).toEqual(policies);
       expect(saved.history).toHaveLength(before.history.length + 1);
@@ -149,38 +175,87 @@ test("T5 • políticas independentes de página e CTA com histórico UTC em 360
         })
       ).status(),
     ).toBe(403);
-    const initial = await submit("Ver políticas");
+    expect(
+      (
+        await page.request.post(redirect, {
+          headers: { Origin: admin.url },
+          data: {},
+        })
+      ).status(),
+    ).toBe(403);
+    const initial = await read();
     const defaults = { enabled: false, paused: false, destination: null };
     expect(initial).toEqual({
       revision: expect.any(String),
       policies: { page: defaults, conversion: defaults },
       history: [],
     });
+    const headers = {
+      Origin: admin.url,
+      "X-CSRF-Token": (
+        await (await page.request.get(admin.url + "/report")).json()
+      ).csrf,
+    };
+    const data = {
+      action: "conversion",
+      rule: { enabled: true, paused: false },
+      policyRevision: initial.revision,
+      percentageRevision: (
+        await (
+          await page.request.get(url.replace("/policies", "/percentages"))
+        ).json()
+      ).revision,
+      rates: { paid: 30, organic: 0, referral: 0, unknown: 0 },
+    };
+    expect(
+      (
+        await page.request.post(redirect + "?extra=1", { headers, data })
+      ).status(),
+    ).toBe(400);
+    for (const invalid of [
+      { ...data, rule: { ...data.rule, destination: "/" } },
+      { ...data, rates: { ...data.rates, paid: 101 } },
+      { ...data, action: "other" },
+    ]) {
+      expect(
+        (
+          await page.request.post(redirect, { headers, data: invalid })
+        ).status(),
+      ).toBe(400);
+    }
+    expect(await read()).toEqual(initial);
     await checkView(initial);
 
     await pagePath.selectOption("/vendas");
     await enablePage.check();
-    await ctaPath.selectOption("/");
+    const onlyPage = await save(initial, {
+      ...initial.policies,
+      page: { enabled: true, paused: false, destination: "/vendas" },
+    });
     await enableCta.check();
     await pauseCta.check();
-    const first = await save(initial, {
+    const first = await save(onlyPage, {
       page: { enabled: true, paused: false, destination: "/vendas" },
       conversion: { enabled: true, paused: true, destination: "/" },
     });
 
     await pausePage.check();
+    const pausedPage = await save(first, {
+      ...first.policies,
+      page: { ...first.policies.page, paused: true },
+    });
     await pauseCta.uncheck();
-    const second = await save(first, {
+    const second = await save(pausedPage, {
       page: { ...first.policies.page, paused: true },
       conversion: { ...first.policies.conversion, paused: false },
     });
-    const reloaded = await submit("Recarregar políticas");
+    const reloaded = await reload();
     expect(reloaded).toEqual(second);
     await checkView(reloaded);
 
     await page.reload();
     await openProject();
-    const reopened = await submit("Ver políticas");
+    const reopened = await read();
     expect(reopened).toEqual(second);
     await checkView(reopened);
     await pausePage.uncheck();
@@ -189,24 +264,24 @@ test("T5 • políticas independentes de página e CTA com histórico UTC em 360
       policies: initial.policies,
     });
     const saveButton = page.getByRole("button", {
-      name: "Salvar políticas",
+      name: "Salvar página",
       exact: true,
     });
     const [conflict] = await Promise.all([
       page.waitForResponse(
-        (res) => res.url() === url && res.request().method() === "POST",
+        (res) => res.url() === redirect && res.request().method() === "POST",
       ),
       enter(saveButton),
     ]);
     expect(conflict.status()).toBe(409);
     await page
-      .getByText(/Políticas alteradas em outra sessão/)
+      .getByText(/Configuração alterada em outra sessão/)
       .first()
       .waitFor();
     expect(await saveButton.isDisabled()).toBe(true);
     expect(await enablePage.isChecked()).toBe(true);
     expect(await pausePage.isChecked()).toBe(false);
-    const fresh = await submit("Recarregar políticas");
+    const fresh = await reload();
     expect(fresh).toEqual(external);
     await checkView(fresh);
   } finally {

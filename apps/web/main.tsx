@@ -2,7 +2,7 @@ import { ProjectTabs, type ProjectTab } from "./project-links.js";
 import { PolicyPanel } from "./policy-panel.js";
 import { StaleCta } from "./page-ctas.js";
 import { PolicyEditor, StalePolicies } from "./project-policies.js";
-import { PercentageEditor, StalePercentages } from "./project-percentages.js";
+
 import { QueueHealthPanel } from "./queue-health.js";
 import { Storage } from "./storage.js";
 import type { IncidentFilterValues } from "./incident-filters.js";
@@ -138,6 +138,7 @@ function Panel({
     archived: boolean;
   } | null>(null);
   const [selected, setSelected] = useState<ProjectDetails | null>(null);
+  const [linksRequest, setLinksRequest] = useState(0);
   const [tab, setTab] = useState<ProjectTab>("summary");
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(initial);
@@ -256,6 +257,7 @@ function Panel({
   function openProject(id: string) {
     void run(async () => {
       const data = await request("/projects/" + id);
+      setLinksRequest(0);
       setTab("summary");
       setSelected(data);
       setArea("projects");
@@ -301,22 +303,14 @@ function Panel({
         throw Error("Confira o nome e os caminhos do CTA.");
       throw Error("CTAs indisponíveis. Atualize as páginas do projeto.");
     }
-    if (path.endsWith("/policies") && !res.ok) {
+    if (path.endsWith("/redirect") && !res.ok) {
       if (res.status === 409)
         throw new StalePolicies(
-          "Políticas alteradas em outra sessão. Recarregue as políticas antes de salvar.",
+          "Configuração alterada em outra sessão. Recarregue antes de salvar.",
         );
-      if (res.status === 400) throw Error("Confira os destinos das políticas.");
-      throw Error("Políticas indisponíveis. Atualize o projeto.");
-    }
-    if (path.endsWith("/percentages") && !res.ok) {
-      if (res.status === 409)
-        throw new StalePercentages(
-          "Percentuais alterados em outra sessão. Recarregue os percentuais antes de salvar.",
-        );
-      if (res.status === 400)
-        throw Error("Confira os percentuais de página e conversão.");
-      throw Error("Percentuais indisponíveis. Atualize o projeto.");
+      throw Error(
+        "Não foi possível confirmar a gravação. Recarregue a proteção.",
+      );
     }
     if (path.includes("/pages/") && path.endsWith("/delete") && !res.ok) {
       if (res.status === 409)
@@ -645,6 +639,7 @@ function Panel({
         headers: { ...json, "X-CSRF-Token": report!.csrf },
         body,
       });
+      setLinksRequest(0);
       setTab("summary");
       setSelected({ ...saved, installations: [] });
       setCreating(false);
@@ -1010,19 +1005,16 @@ function Panel({
                         <>
                           <section aria-label="Configurar proteção">
                             <PolicyEditor
+                              active={tab === "protection"}
+                              openLinks={() => {
+                                setTab("conversions");
+                                setLinksRequest((n) => n + 1);
+                                document
+                                  .getElementById("tab-conversions")
+                                  ?.focus();
+                              }}
                               key={
                                 "policies-" + selected.id + selected.archived
-                              }
-                              projectId={selected.id}
-                              archived={selected.archived}
-                              csrf={report.csrf}
-                              busy={busy}
-                              request={request}
-                              run={run}
-                            />
-                            <PercentageEditor
-                              key={
-                                "percentages-" + selected.id + selected.archived
                               }
                               projectId={selected.id}
                               archived={selected.archived}
@@ -1058,10 +1050,10 @@ function Panel({
                                   conferir a oferta escolhida.
                                 </p>
                                 <p>
-                                  Para mudar o exemplo, escolha “Políticas” para
-                                  ativar as ações, “Percentuais” para escolher o
-                                  tráfego e “Conversões → Ver páginas → Ver
-                                  CTAs” para definir o checkout de cada oferta.
+                                  Em Proteção, configure o tráfego de cada
+                                  redirecionamento. Em “Configurar links de
+                                  CTA”, escolha a página e confira o destino de
+                                  cada link.
                                 </p>
                                 <p>
                                   O preview reinicia com dados de exemplo. As
@@ -1084,6 +1076,7 @@ function Panel({
                       ),
                       conversions: (
                         <Pages
+                          linksRequest={linksRequest}
                           linked={selected.installations.some(
                             (i) => i.id === report.labInstallation,
                           )}

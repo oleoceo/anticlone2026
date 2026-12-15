@@ -192,8 +192,8 @@ test("T4 • navegação principal e retorno por teclado em 360, 860 e 1440 px",
         name: "Seções do projeto",
       });
       for (const [name, target] of [
-        ["Proteção", "Políticas de proteção"],
-        ["Proteção", "Percentuais de proteção"],
+        ["Proteção", "Redirecionamento de página"],
+        ["Proteção", "Redirecionamento de CTA"],
         ["Proteção", "Origens autorizadas"],
         ["Conversões", "Páginas originais"],
         ["Resumo", "Resumo do período"],

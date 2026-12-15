@@ -90,10 +90,10 @@ test("T5 • reconhecer um link do original só grava após Salvar CTA em 360 px
         .filter({ hasText: local.project })
         .click();
       await page
-        .getByRole("tab", { name: "Conversões", exact: true })
+        .getByRole("tab", { name: "Proteção", exact: true })
         .press("Enter");
-      await catalog
-        .getByRole("button", { name: "Ver páginas", exact: true })
+      await page
+        .getByRole("button", { name: /Configurar links de CTA/ })
         .click();
       await card.getByRole("button", { name: "Ver CTAs", exact: true }).click();
       await detected.waitFor();
@@ -161,6 +161,19 @@ test("T5 • reconhecer um link do original só grava após Salvar CTA em 360 px
     expect(saved).toMatchObject({ source: first, name });
     async function checkMapped() {
       await mapped.waitFor();
+      await detected
+        .getByText("→ " + saved.destination, { exact: true })
+        .waitFor();
+      await detected
+        .getByRole("button", { name: "Alterar destino" })
+        .press("Enter");
+      expect(await source.inputValue()).toBe(first);
+      expect(
+        await card
+          .getByRole("combobox", { name: "Destino oficial", exact: true })
+          .inputValue(),
+      ).toBe(saved.destination);
+      await card.getByRole("button", { name: "Cancelar edição" }).click();
       expect(await useLink.count()).toBe(2);
       await card.getByText(name, { exact: true }).waitFor();
       expect(posts).toEqual([endpoint]);

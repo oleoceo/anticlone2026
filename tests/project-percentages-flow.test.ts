@@ -30,6 +30,7 @@ test("T5 • percentuais independentes por teclado e persistência em 360 px", a
     });
     page.setDefaultTimeout(5000);
     const url = `${admin.url}/projects/${local.project}/percentages`;
+    const redirect = url.replace("/percentages", "/redirect");
     async function enter(target: Locator) {
       await target.waitFor();
       await expect.poll(() => target.isEnabled()).toBe(true);
@@ -56,15 +57,13 @@ test("T5 • percentuais independentes por teclado e persistência em 360 px", a
         .press("Enter");
     }
     const panel = page.getByRole("region", {
-      name: "Percentuais de proteção",
+      name: "Redirecionamentos",
       exact: true,
     });
-    const notice = panel.getByText("Salvar não ativa redirecionamentos.", {
-      exact: true,
-    });
+    const notice = panel.getByText(/equivale a 0%/);
     const control = (label: string) =>
       panel.getByRole("combobox", { name: label, exact: true });
-    const labels = ["Página", "Conversão"].flatMap((action) =>
+    const labels = ["Página", "CTA"].flatMap((action) =>
       ["Pago", "Orgânico", "Referência", "Direto ou desconhecido"].map(
         (category) => action + " · " + category,
       ),
@@ -72,13 +71,16 @@ test("T5 • percentuais independentes por teclado e persistência em 360 px", a
     const values = Array.from({ length: 11 }, (_, index) => String(index * 10));
     const writes: string[] = [];
     page.on("request", (req) => {
-      if (req.method() === "POST" && req.url() === url) writes.push(req.url());
+      if (req.method() === "POST" && req.url() === redirect)
+        writes.push(req.url());
     });
 
     async function submit(button: string, method: "GET" | "POST") {
       const [response] = await Promise.all([
         page.waitForResponse(
-          (res) => res.url() === url && res.request().method() === method,
+          (res) =>
+            res.url() === (method === "GET" ? url : redirect) &&
+            res.request().method() === method,
         ),
         enter(panel.getByRole("button", { name: button, exact: true })),
       ]);
@@ -89,7 +91,9 @@ test("T5 • percentuais independentes por teclado e persistência em 360 px", a
     }
     async function checkMatrix(expected: Record<string, string>) {
       await notice.waitFor();
-      expect(await panel.getByRole("combobox").count()).toBe(8);
+      expect(
+        await panel.locator("fieldset").getByRole("combobox").count(),
+      ).toBe(8);
       for (const label of labels) {
         expect(await control(label).inputValue(), label).toBe(
           expected[label] ?? "0",
@@ -115,7 +119,7 @@ test("T5 • percentuais independentes por teclado e persistência em 360 px", a
         })
       ).status(),
     ).toBe(403);
-    await submit("Ver percentuais", "GET");
+    await control(labels[0]).waitFor();
     await checkMatrix({});
     for (const label of labels) {
       const options = await control(label)
@@ -128,52 +132,62 @@ test("T5 • percentuais independentes por teclado e persistência em 360 px", a
 
     // A mesma categoria nas duas ações detecta qualquer acoplamento dos seletores.
     const pagePaid = control("Página · Pago");
-    const conversionPaid = control("Conversão · Pago");
+    const conversionPaid = control("CTA · Pago");
     await pagePaid.press("ArrowDown");
     await pagePaid.press("ArrowDown");
     await checkMatrix({ "Página · Pago": "20" });
     await conversionPaid.press("End");
     await conversionPaid.press("ArrowUp");
-    const edited = { "Página · Pago": "20", "Conversão · Pago": "90" };
+    const edited = { "Página · Pago": "20", "CTA · Pago": "90" };
     await checkMatrix(edited);
     expect(writes).toEqual([]);
-    await submit("Salvar percentuais", "POST");
-    await submit("Recarregar percentuais", "GET");
+    await submit("Salvar página", "POST");
+    await checkMatrix(edited);
+    const stored = await (await page.request.get(url)).json();
+    expect(stored.percentages.page.paid).toBe(20);
+    expect(stored.percentages.conversion.paid).toBe(0);
+    await submit("Salvar CTA", "POST");
+    await submit("Recarregar proteção", "GET");
     await checkMatrix(edited);
 
     // Uma nova montagem não pode reaproveitar os valores do rascunho.
     await page.reload();
     await openProject();
-    await submit("Ver percentuais", "GET");
+    await control(labels[0]).waitFor();
     await checkMatrix(edited);
-    expect(writes).toEqual([url]);
+    expect(writes).toEqual([redirect, redirect]);
 
     await pagePaid.press("ArrowUp");
+    await page.getByLabel("Destino da página").selectOption("/vendas");
+    await page.getByLabel("Habilitar página").check();
     await db.query(
       "UPDATE projects SET percentage_revision=gen_random_uuid(),protection_rates[1]=70 WHERE id=$1",
       [local.project],
     );
     const [conflict] = await Promise.all([
       page.waitForResponse(
-        (r) => r.url() === url && r.request().method() === "POST",
+        (r) => r.url() === redirect && r.request().method() === "POST",
       ),
-      enter(panel.getByRole("button", { name: "Salvar percentuais" })),
+      enter(panel.getByRole("button", { name: "Salvar página" })),
     ]);
     expect(conflict.status()).toBe(409);
-    const feedback = panel.getByText(/Percentuais alterados em outra sessão/);
+    const snapshot = await (
+      await page.request.get(url.replace("/percentages", "/policies"))
+    ).json();
+    expect(snapshot.history).toEqual([]);
+    expect(snapshot.policies.page.enabled).toBe(false);
+    const feedback = panel.getByText(/Configuração alterada em outra sessão/);
     await feedback.waitFor();
     await expect
       .poll(() => feedback.evaluate((el) => document.activeElement === el))
       .toBe(true);
     expect(
-      await panel
-        .getByRole("button", { name: "Salvar percentuais" })
-        .isDisabled(),
+      await panel.getByRole("button", { name: "Salvar página" }).isDisabled(),
     ).toBe(true);
     await checkMatrix({ ...edited, "Página · Pago": "10" });
-    await submit("Recarregar percentuais", "GET");
+    await submit("Descartar rascunhos e recarregar", "GET");
     await checkMatrix({ ...edited, "Página · Pago": "70" });
-    expect(writes).toEqual([url, url]);
+    expect(writes).toEqual([redirect, redirect, redirect]);
   } finally {
     await closeResources(cleanup);
   }
