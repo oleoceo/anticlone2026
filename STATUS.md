@@ -411,3 +411,6 @@ Motor 49453888142 passou após #228. Proprietário prioriza números e funcionam
 Pendências de aceite incluem distribuição em domínios externos autorizados, notificações externas, acesso privado com MFA, recuperação estimada e homologação de restauração e retorno fora do laboratório. Chegada confirmada não mede receita recuperada. Sem alteração de VPS ou produção.
 
 Revisão de Ingestao75 confirmou isolamento e apontou duas expectativas de contrato em tests/project-center.test.ts. Atualizadas para exigir cobertura indisponível sem evidências. Passaram 39 testes em 16 arquivos, incluindo paginação antes e depois do arquivamento.
+
+### M4A · Tarefas230 sobre 0925c55
+Frontend identificou diferença entre a ordem dos atalhos e os formulários. Conteúdo agrupado por tarefa na mesma tela. O aviso de arquivamento permanece no topo. A avaliação continua montada na navegação por atalhos. Passaram 44 testes em 20 arquivos com PG17 descartável e Chromium, incluindo ordem, foco visível e rascunho da avaliação em 360 × 740 e 520 × 296. Build, ESLint, tipos, Prettier e diff passaram. Preview preservado. CI pendente.

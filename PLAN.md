@@ -136,11 +136,11 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 
 ## Organização do painel após validação do motor
 
-- [ ] Agrupar Políticas, Percentuais, Páginas e CTAs em Configurar proteção.
-- [ ] Reunir o guia e a avaliação em Testar, restrito ao laboratório.
-- [ ] Reunir Resumo, Incidentes e Alertas em Acompanhar.
-- [ ] Agrupar cadastro, origens e instalações em Administrar. Manter ações irreversíveis separadas.
-- [ ] Preservar rascunhos na troca de grupos e foco pelo teclado. Validar em 360 × 740 e 520 × 296.
+- [X] Agrupar Políticas, Percentuais, Páginas e CTAs em Configurar proteção.
+- [X] Reunir o guia e a avaliação em Testar, restrito ao laboratório.
+- [X] Reunir Resumo, Incidentes e Alertas em Acompanhar.
+- [X] Agrupar cadastro, origens e instalações em Administrar. Manter ações irreversíveis separadas.
+- [X] Preservar rascunhos na troca de grupos e foco pelo teclado. Validar em 360 × 740 e 520 × 296.
 
 - [X] #153 • Primeira etapa de navegação por tarefa. Quatro grupos de atalhos com foco no título. Testar aparece apenas no projeto ativo do laboratório.
 

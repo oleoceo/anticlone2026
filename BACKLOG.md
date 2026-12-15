@@ -597,3 +597,6 @@ Maestro em tests/ordinary-flow.test.ts. Smoke local após #227 expirou em Buscar
 
 ### B15.3 · Números na Central
 O proprietário prioriza funções essenciais e números visíveis. Níveis permitidos como complemento, sem bloquear o aceite. Maestro em Numeros229, ac/numeros229. Reutilizar vínculos de M4B no resumo da Central (apps/admin/incident-center.ts, incidents.ts e apps/web/incident-center-cards.tsx). Conferir paridade, isolamento, expiração e visita em 360 px em incident-center, incident-sessions e ordinary-flow. Revalidar alertas locais, pausa, página e CTA.
+
+### M4A · Ordem de navegação por tarefa
+Maestro em Tarefas230, ac/tarefas230. Frontend identificou seções intercaladas após os atalhos. Agrupar conteúdo de apps/web/main.tsx na ordem dos atalhos e preservar rascunhos sem desmontar formulários. Validar em tests/policy-panel.test.ts com Chromium em 360 × 740 e 520 × 296.
