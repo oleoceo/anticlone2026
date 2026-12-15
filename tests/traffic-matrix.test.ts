@@ -1,4 +1,4 @@
-import { chromium } from "@playwright/test";
+import { chromium, errors } from "@playwright/test";
 import { Pool } from "pg";
 import { expect, test } from "vitest";
 import { listAlerts } from "../apps/admin/alerts.js";
@@ -38,15 +38,30 @@ test("T5 • visita explícita distingue página e CTA nas quatro categorias sin
     });
     context.setDefaultTimeout(5000);
     const page = await context.newPage();
-    const accepted = ["runtime", "legacy"].map((source) =>
-      page.waitForResponse(
-        (r) =>
-          r.url() === local.endpoint &&
-          r.request().method() === "POST" &&
-          r.status() === 202 &&
-          r.request().postDataJSON().source === source,
-      ),
-    );
+    const accepted = ["runtime", "legacy"].map(async (source) => {
+      let lastStatus: number | undefined;
+      try {
+        return await page.waitForResponse((response) => {
+          const request = response.request();
+          if (response.url() !== local.endpoint || request.method() !== "POST")
+            return false;
+          try {
+            if (request.postDataJSON()?.source !== source) return false;
+          } catch {
+            throw new Error("T5 • corpo inválido na ingestão local.");
+          }
+          lastStatus = response.status();
+          return lastStatus === 202;
+        });
+      } catch (error) {
+        if (!(error instanceof errors.TimeoutError)) throw error;
+        const detail =
+          lastStatus === undefined
+            ? "sem resposta"
+            : `último HTTP ${lastStatus}`;
+        throw new Error(`T5 • ${source} sem HTTP 202 no prazo (${detail}).`);
+      }
+    });
     const [, runtime, legacy] = await Promise.all([
       page.goto(copy + "/"),
       ...accepted,
