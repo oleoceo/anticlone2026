@@ -15,13 +15,9 @@ export function sendLocal(
       secure: false,
       ignoreTLS: true,
       name: "worker.example.test",
-      ...(message.messageId.startsWith("<probe-")
-        ? {
-            connectionTimeout: 3000,
-            greetingTimeout: 3000,
-            socketTimeout: 5000,
-          }
-        : {}),
+      connectionTimeout: 3000,
+      greetingTimeout: 3000,
+      socketTimeout: 5000,
     })
     .sendMail({
       ...message,

@@ -17,13 +17,33 @@ export async function recordReceipt(
   return result.rowCount === 1;
 }
 
-export async function reconcileReceipts(db: Pool) {
-  await db.query(`WITH confirmed AS (
+// Both queries use q for the outbox and $2 for the optional worker origin.
+// The host alone cannot distinguish two loopback ports.
+export const deliveryScope = `EXISTS (
+ SELECT FROM incidents scope_incident
+ JOIN installations scope_install ON scope_install.project_id=scope_incident.project_id
+ WHERE scope_incident.id=q.incident_id AND scope_install.id=q.installation_id
+ AND ($2::text IS NULL OR (
+   SELECT bool_and((o.payload->>'origin') IS NOT DISTINCT FROM $2)
+   FROM incident_evidence e JOIN observations o USING(installation_id,source,event_id)
+   WHERE e.incident_id=q.incident_id AND e.installation_id=q.installation_id
+ ))
+)`;
+
+export async function reconcileReceipts(
+  db: Pool,
+  scope?: { installation: string; origin: string },
+) {
+  await db.query(
+    `WITH confirmed AS (
  UPDATE notification_attempts t SET state='accepted',via=coalesce(t.via,'receipt'),reason=NULL
- FROM outbox a WHERE a.id=t.outbox_id AND a.type='initial' AND a.attempted_at IS NOT NULL
- AND a.sent_at IS NULL AND t.receipt_at IS NOT NULL AND t.state <> 'rejected'
+ FROM outbox q WHERE q.id=t.outbox_id AND q.type='initial' AND q.attempted_at IS NOT NULL
+ AND ($1::uuid IS NULL OR q.installation_id=$1) AND q.sent_at IS NULL AND t.receipt_at IS NOT NULL AND t.state <> 'rejected'
+ AND ${deliveryScope}
  RETURNING t.outbox_id,t.receipt_at)
- UPDATE outbox a SET sent_at=c.receipt_at FROM confirmed c WHERE a.id=c.outbox_id AND a.sent_at IS NULL`);
+ UPDATE outbox a SET sent_at=c.receipt_at FROM confirmed c WHERE a.id=c.outbox_id AND a.sent_at IS NULL`,
+    [scope?.installation ?? null, scope?.origin ?? null],
+  );
 }
 
 export async function finishAttempt(

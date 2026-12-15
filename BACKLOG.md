@@ -634,3 +634,6 @@ O proprietário aprovou a organização e pediu URLs de destino próprias para p
 
 ### M5 #153 · PainelLimpo
 O laboratório cria projeto e instalação antes de preparar o exemplo. O proprietário autorizou separar a inicialização. No andar PainelLimpo, ac/m5-painel-limpo sobre b3b9f2d, Maestro responde pela entrada administrativa, perfil privado no servidor e interface, pacote e ensaio T6. Validar banco vazio e reinício com cadastro, autenticação, ausência de rotas sintéticas e preservação da prévia. Apenas loopback e PG17 descartável. Serviços públicos, instalação e infraestrutura ficam fora desta entrega.
+
+### M5 #153 · FilaLocal
+O ensaio avulso sobre c5d7f76 precisa de um processo de fila independente. Maestro no andar FilaLocal, ac/m5-fila-local, responde por apps/worker, conexão local compartilhada com o painel, comando do pacote e teste T6. Limitar à instalação configurada e origens locais, preservar a reserva antes do SMTP e recuperar recibos após interrupção sem reenvio. Verificar pacote com banco descartável e coletor sintético em loopback. Sem instalação externa.
