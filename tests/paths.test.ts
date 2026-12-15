@@ -65,7 +65,22 @@ test("T1 T3 T4 • rotas sintéticas, aliases e instalações anteriores", async
         await route.fulfill({ response: old });
       } else await route.continue();
     });
-    await page.goto(copy + "/vendas");
+    // Exercise the old installation on a genuinely served document. Fulfilling
+    // the HTML through Playwright changes Chromium's loopback address-space checks.
+    await page.goto(copy + "/vendas?mode=manual");
+    const previousConfig = JSON.stringify([
+      local.id,
+      new URL("/v1/observations", local.endpoint).href,
+      local.urls,
+    ]);
+    await page.addScriptTag({
+      type: "module",
+      content: `import {bootstrap} from '/bootstrap.js';
+        import {legacy} from '/legacy.js';
+        const args=${previousConfig};
+        bootstrap(...args);
+        legacy(...args);`,
+    });
     await expect.poll(rows, { timeout: 5000 }).toHaveLength(5);
     const previous = (await rows()).filter(
       (e) => e.artifactVersion === "1.0.0",
