@@ -305,3 +305,7 @@ Dentro do projeto e da ocorrência, contar uma vez cada combinação de instala�
 
 ### B15.3 · Prioridade dos números
 O proprietário aceita níveis de relevância como recurso secundário. A prioridade é mostrar os números e verificar as funções essenciais. Não há limites numéricos aprovados. Na Central, aplicar a mesma contagem do detalhe por ocorrência e indicar cobertura parcial ou indisponível.
+
+### M4B B14 · Estimativa comercial no laboratório
+Usar as chegadas de CTA de #216E como base da projeção. Cada tentativa confirmada conta uma vez, inclusive quando a mesma sessão tem mais de uma tentativa. Não atribuir compra ou mitigação. Aplicar os parâmetros atuais do próprio projeto também ao consultar períodos anteriores. Multiplicar chegadas por taxa em pontos-base e ticket em centavos. Somar os produtos antes de dividir por 10.000, arredondando meio centavo para cima. Enviar centavos inteiros como texto. As vendas estimadas admitem quatro casas decimais.
+Projetos sem qualquer um dos dois parâmetros ficam fora da projeção. Mostrar quantas chegadas entraram e sinalizar totais parciais. Sem chegada, retornar zero se houver projeto configurado no escopo, caso contrário deixar o valor indisponível. Zero informado é válido. O total por categoria de tráfego segue a mesma regra de arredondamento, sem inventar plataforma.

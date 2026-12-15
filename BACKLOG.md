@@ -606,3 +606,6 @@ Maestro em Tarefas230, ac/tarefas230. Frontend identificou seções intercaladas
 
 ### M4C #153 · Visitas232
 Painel75 apontou que a matriz sintética usava visita explícita e o fluxo comum só exercitava uma oferta em /vendas. Impacto possível em percentuais e destinos por categoria. Uma entrega no andar Visitas232, ac/m4c-visitas232 sobre bd62604. Maestro em tests/ordinary-traffic.test.ts, PLAN e STATUS. Dependências #216C e #231. Verificar tráfego pago, orgânico e referência, 0%, ambas as rotas, três CTAs e ausência de ciclos com Chromium e PG17 descartável. Ingestao75 e Frontend revisam evidências e navegação, Painel75 confere cobertura, CarolCI conduz GitHub e CI. Sem mudança de contrato ou ambiente externo.
+
+### M4B B14 · Estimativa233
+O proprietário prioriza números observáveis. B14 depende do cadastro #35 e das chegadas #216E. Entrega única em Estimativa233, ac/m4b-estimativa233 sobre aa7c752. Maestro responde pelo contrato de apps/admin/overview.ts, painel e testes de estimativa. Usar somente chegadas de CTA do laboratório e parâmetros atuais por projeto. Distinguir falta de configuração, cobertura parcial e zero. Revisão de Ingestao75 (cálculo), Frontend (interface), Painel75 (aceite) e GitHub com CarolCI. Verificar filtros, expiração, arredondamento, isolamento e Chromium em 360 px.

@@ -42,7 +42,13 @@ test("T4 • Dashboard em 360 px conta chegadas 200 por ação e ignora destinos
 
     const lookupHash = randomBytes(32).toString("hex");
     const sessionHash = randomBytes(32).toString("hex");
-    async function check(expected: { page: number; conversion: number }) {
+    const estimate = overview.getByRole("region", {
+      name: "Estimativa comercial",
+    });
+    async function check(
+      expected: { page: number; conversion: number },
+      cents: string | null = null,
+    ) {
       const [response] = await Promise.all([
         page.waitForResponse((r) => {
           const url = new URL(r.url());
@@ -68,6 +74,11 @@ test("T4 • Dashboard em 360 px conta chegadas 200 por ação e ignora destinos
         /"(?:session_?id|session_?hash|lookup_?hash)"\s*:/i.test(json),
       ).toBe(false);
       expect(data.arrivals).toEqual(expected);
+      expect(data.estimate).toMatchObject({
+        arrivals: expected.conversion,
+        revenueCents: cents,
+      });
+      expect(data).not.toHaveProperty("groups");
       expect(data.sessionMetrics).toMatchObject({
         eligible: null,
         mitigated: null,
@@ -127,6 +138,31 @@ test("T4 • Dashboard em 360 px conta chegadas 200 por ação e ignora destinos
     await check({ page: 0, conversion: 0 });
     await record(200);
     await check({ page: 2, conversion: 1 });
+    await estimate
+      .getByText("Estimativa indisponível por cadastro incompleto.")
+      .waitFor();
+    await db.query(
+      "UPDATE projects SET ticket_cents=9700,conversion_bps=500 WHERE id=$1",
+      [local.project],
+    );
+    await check({ page: 2, conversion: 1 }, "485");
+    await estimate.getByText("R$ 4,85", { exact: true }).waitFor();
+    expect(await estimate.innerText()).toContain("1 × 5,00% × R$ 97,00");
+    await estimate.locator("summary").press("Enter");
+    await estimate.getByText("Pago", { exact: true }).waitFor();
+    expect(await estimate.locator("dd").innerText()).toContain(
+      "1 de 1 no cálculo · R$ 4,85",
+    );
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await db.query("UPDATE projects SET conversion_bps=0 WHERE id=$1", [
+      local.project,
+    ]);
+    await check({ page: 2, conversion: 1 }, "0");
+    await estimate.getByText("R$ 0,00", { exact: true }).waitFor();
   } finally {
     await closeResources(cleanup);
   }

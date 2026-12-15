@@ -1,4 +1,8 @@
 import {
+  commercialEstimate,
+  type ArrivalGroup,
+} from "../../packages/analytics/commercial-estimate.js";
+import {
   linkedSessionMetrics,
   type SessionMetrics,
 } from "../../packages/analytics/session-metrics.js";
@@ -6,6 +10,7 @@ import { parseOverviewPeriod } from "./overview-period.js";
 import type { Pool } from "pg";
 
 export type Overview = {
+  estimate: ReturnType<typeof commercialEstimate>;
   sessionMetrics: SessionMetrics;
   arrivals: { page: number; conversion: number };
   projects: number;
@@ -51,14 +56,30 @@ export async function overview(
   )
     return null;
 
-  type Row = Omit<Overview, "sessionMetrics"> & {
+  type Row = Omit<Overview, "sessionMetrics" | "estimate"> & {
+    groups: ArrivalGroup[];
+    configured: boolean;
     unlinked: number;
     linked: number;
   };
   const result = await db.query<Row>(
     `WITH selected AS (
-       SELECT id, name FROM public.projects
+       SELECT id, name, ticket_cents, conversion_bps FROM public.projects
        WHERE ($1::uuid IS NULL AND NOT archived) OR id = $1
+     ), confirmed AS (
+       SELECT a.action,a.category,p.ticket_cents,p.conversion_bps
+       FROM public.execution_attempts a
+       JOIN selected p ON p.id=a.project_id
+       JOIN public.active_session_links s USING(project_id,installation_id,origin,session_hash)
+       JOIN public.execution_events ev USING(attempt_id)
+       WHERE ev.kind='destination' AND ev.status=200
+         AND a.selected AND a.eligible
+         AND least(a.expires_at,s.expires_at)>statement_timestamp()
+         AND ($5::text IS NULL OR split_part(split_part(a.origin, '/', 3), ':', 1)=$5)
+         AND CASE WHEN $2::int IS NOT NULL THEN
+           ev.occurred_at BETWEEN now() - $2::int * interval '24 hours' AND now()
+         ELSE ev.occurred_at >= ($3::date::timestamp AT TIME ZONE 'UTC')
+           AND ev.occurred_at < (($4::date + 1)::timestamp AT TIME ZONE 'UTC') END
      ), per_installation AS (
        SELECT i.id,
               max(o.received_at) FILTER (WHERE o.source = 'runtime') AS runtime_at,
@@ -101,6 +122,7 @@ export async function overview(
        FROM openings CROSS JOIN spans GROUP BY 1
      )
      SELECT count(*)::float8 AS projects,
+            count(*) FILTER (WHERE ticket_cents IS NOT NULL AND conversion_bps IS NOT NULL)>0 AS configured,
             ARRAY(
               SELECT json_build_object(
                 'from', to_char((start_day + bucket * stride)::timestamp,'YYYY-MM-DD'),
@@ -112,21 +134,15 @@ export async function overview(
             ) AS trend,
             (SELECT count(*)::float8 FROM scoped WHERE closed_at IS NULL AND opened_at <= now()) AS active,
             (SELECT json_build_object(
-                'page', count(*) FILTER (WHERE a.action='page'),
-                'conversion', count(*) FILTER (WHERE a.action='conversion'))
-             FROM public.execution_attempts a
-             JOIN selected p ON p.id=a.project_id
-             JOIN public.active_session_links s USING(project_id,installation_id,origin,session_hash)
-             JOIN public.execution_events ev USING(attempt_id)
-             WHERE ev.kind='destination' AND ev.status=200
-               AND a.selected AND a.eligible
-               AND least(a.expires_at,s.expires_at)>statement_timestamp()
-               AND ($5::text IS NULL OR split_part(split_part(a.origin, '/', 3), ':', 1)=$5)
-               AND CASE WHEN $2::int IS NOT NULL THEN
-                 ev.occurred_at BETWEEN now() - $2::int * interval '24 hours' AND now()
-               ELSE ev.occurred_at >= ($3::date::timestamp AT TIME ZONE 'UTC')
-                 AND ev.occurred_at < (($4::date + 1)::timestamp AT TIME ZONE 'UTC') END
-            ) AS arrivals,
+                'page', count(*) FILTER (WHERE action='page'),
+                'conversion', count(*) FILTER (WHERE action='conversion'))
+             FROM confirmed) AS arrivals,
+            ARRAY(
+              SELECT json_build_object('category',category,'arrivals',count(*),
+                 'ticketCents',ticket_cents,'conversionBps',conversion_bps)
+              FROM confirmed WHERE action='conversion'
+              GROUP BY category,ticket_cents,conversion_bps ORDER BY category
+            ) AS groups,
             (SELECT count(*)::float8 FROM evidence WHERE NOT linked) AS unlinked,
             (SELECT count(DISTINCT (project_id, installation_id, origin, session_hash))::float8
              FROM evidence WHERE linked) AS linked,
@@ -154,9 +170,10 @@ export async function overview(
       : [projectId, null, period.from, period.to, domain ?? null],
   );
   if (!result.rows.length) return null;
-  const { unlinked, linked, ...overview } = result.rows[0];
+  const { unlinked, linked, groups, configured, ...overview } = result.rows[0];
   return {
     ...overview,
+    estimate: commercialEstimate(groups, projectId !== null, configured),
     sessionMetrics: linkedSessionMetrics(unlinked, linked),
   };
 }
