@@ -1,3 +1,4 @@
+import { CommercialEstimate } from "./commercial-estimate.js";
 import { SessionMetricsPanel } from "./session-metrics.js";
 import { OpeningTrend } from "./opening-trend.js";
 import { IncidentView } from "./activity.js";
@@ -176,6 +177,7 @@ export function Dashboard({
               válidas. Uma chegada não comprova compra nem mitigação.
             </p>
           </section>
+          <CommercialEstimate estimate={data.estimate} />
           <div className="overview-details">
             <CoverageSummary coverage={data.coverage} />
             <section aria-label="Incidentes recentes">

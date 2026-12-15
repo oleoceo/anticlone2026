@@ -666,3 +666,62 @@ it("T5 • chegadas respeitam arquivo, projetos, limites UTC e vencimento do ví
     }
   }
 });
+
+it("B14 • agrega por projeto e exclui CTA vencido, fora do período ou de outro domínio", async () => {
+  const a = await fixture(),
+    b = await fixture();
+  for (const f of [a, b]) {
+    await f.save(f.cta, f.click);
+    await f.save(f.cta, { ...f.arrival, path: f.cta.destination });
+  }
+  const snapshot = new Pool({ connectionString, max: 1 });
+  try {
+    await snapshot.query("BEGIN ISOLATION LEVEL REPEATABLE READ");
+    const period = { from: "2018-04-17", to: "2018-04-17" };
+    const read = async (id: string | null, domain?: string) =>
+      (await overview(snapshot, id, period, domain))!.estimate;
+    await snapshot.query(
+      "UPDATE execution_events SET occurred_at='2018-04-17T01:00:00Z' WHERE attempt_id IN ($1,$2) AND kind='destination'",
+      [a.cta.attemptId, b.cta.attemptId],
+    );
+    await snapshot.query(
+      "UPDATE projects SET ticket_cents=9700,conversion_bps=500 WHERE id=$1",
+      [a.page.projectId],
+    );
+    expect(await read(null)).toMatchObject({
+      arrivals: 2,
+      included: 1,
+      revenueCents: "485",
+      parameters: null,
+    });
+    expect((await read(a.page.projectId, "other.test")).revenueCents).toBe("0");
+    expect(
+      (await overview(snapshot, a.page.projectId, 7))!.estimate.arrivals,
+    ).toBe(0);
+    await snapshot.query(
+      "UPDATE projects SET ticket_cents=2000,conversion_bps=2500 WHERE id=$1",
+      [b.page.projectId],
+    );
+    expect(await read(null)).toMatchObject({
+      arrivals: 2,
+      included: 2,
+      revenueCents: "985",
+    });
+    await snapshot.query("UPDATE projects SET archived=true WHERE id=$1", [
+      b.page.projectId,
+    ]);
+    expect((await read(null)).revenueCents).toBe("485");
+    expect((await read(b.page.projectId)).revenueCents).toBe("500");
+    await snapshot.query(
+      "UPDATE active_session_links SET expires_at=statement_timestamp() WHERE project_id=$1",
+      [a.page.projectId],
+    );
+    expect(await read(null)).toMatchObject({ arrivals: 0, revenueCents: "0" });
+  } finally {
+    try {
+      await snapshot.query("ROLLBACK");
+    } finally {
+      await snapshot.end();
+    }
+  }
+});
