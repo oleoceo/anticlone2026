@@ -637,3 +637,6 @@ O laboratório cria projeto e instalação antes de preparar o exemplo. O propri
 
 ### M5 #153 · FilaLocal
 O ensaio avulso sobre c5d7f76 precisa de um processo de fila independente. Maestro no andar FilaLocal, ac/m5-fila-local, responde por apps/worker, conexão local compartilhada com o painel, comando do pacote e teste T6. Limitar à instalação configurada e origens locais, preservar a reserva antes do SMTP e recuperar recibos após interrupção sem reenvio. Verificar pacote com banco descartável e coletor sintético em loopback. Sem instalação externa.
+
+### M5 #153 · IngestaoLocal
+A fila independente ainda depende de uma entrada de ingestão com origens fixas. Maestro em IngestaoLocal, ac/m5-ingestao-local sobre afa38f6, responde por apps/public, comando e T6 no pacote. Manter o servidor de desenvolvimento, limitar o novo processo à instalação e às duas origens locais configuradas. Validar recusa fora do escopo, sessão, reenvio e processamento após encerrar a API. Sem comprovação de página servida, manter pagePath bloqueado. Sem exposição externa.
