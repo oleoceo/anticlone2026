@@ -19,10 +19,17 @@ bash scripts/package.sh --services-local > "$tmp/repeat.tar.gz"
 cmp "$archive" "$tmp/repeat.tar.gz"
 node "$signature" keygen "$tmp/private.pem" "$tmp/public.pem"
 node "$signature" sign-services "$tmp/private.pem" "$expected" "$archive" "$tmp/services.sig"
-if node "$signature" verify "$tmp/public.pem" "$expected" "$archive" "$tmp/services.sig" > "$tmp/refused" 2>/dev/null; then
-  exit 1
-fi
-test ! -s "$tmp/refused"
+reject_profile() {
+  local status=0
+  node "$signature" "$1" "$tmp/public.pem" "$expected" "$archive" "$2" > "$tmp/refused" 2>/dev/null || status=$?
+  test "$status" -eq 1
+  test ! -s "$tmp/refused"
+}
+for suffix in '' -diagnostic; do
+  reject_profile "verify$suffix" "$tmp/services.sig"
+  node "$signature" "sign$suffix" "$tmp/private.pem" "$expected" "$archive" "$tmp/other$suffix.sig"
+  reject_profile verify-services "$tmp/other$suffix.sig"
+done
 mkdir "$tmp/services"
 node "$signature" verify-services "$tmp/public.pem" "$expected" "$archive" "$tmp/services.sig" |
   tar --no-same-owner --no-same-permissions -xzf - -C "$tmp/services"

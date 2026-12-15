@@ -162,6 +162,14 @@ try {
   assert.equal(await count("incidents"), 0);
   await observe(copy);
   await processed(4);
+  const receipt = async () =>
+    (
+      await db.query(
+        "SELECT token, receipt_at::text FROM notification_attempts WHERE state='accepted' AND receipt_at IS NOT NULL",
+      )
+    ).rows;
+  const before = await receipt();
+  assert.equal(before.length, 1);
   await first.stop();
   await start("worker/start", worker);
   await observe(copy);
@@ -170,12 +178,21 @@ try {
   assert.equal(await count("incident_evidence"), 4);
   assert.equal(await count("outbox"), 1);
   assert.equal(await count("notification_attempts"), 1);
-  assert.equal(
-    await count(
-      "notification_attempts WHERE state='accepted' AND receipt_at IS NOT NULL",
-    ),
-    1,
+  const after = await receipt();
+  assert.equal(after.length, 1);
+  assert.ok(
+    before[0].token === after[0].token &&
+      before[0].receipt_at === after[0].receipt_at,
   );
+  const evidence = await db.query(
+    `SELECT source,count(*)::int AS events FROM incident_evidence JOIN observations USING(installation_id,source,event_id)
+  WHERE installation_id=$1 AND payload->>'origin'=$2 GROUP BY source ORDER BY source`,
+    [installation, copy],
+  );
+  assert.deepEqual(evidence.rows, [
+    { source: "legacy", events: 2 },
+    { source: "runtime", events: 2 },
+  ]);
   const [card] = await get("/projects");
   assert.equal(card.activeIncidents, 1);
   assert.equal(card.sessionMetrics.sessions, 1);
