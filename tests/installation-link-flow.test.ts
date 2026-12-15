@@ -79,8 +79,8 @@ test("T4 • disponibilidade do kit por vínculo e arquivo em 360 px", async () 
       projectId: local.project,
       installationId: local.id,
     });
-    await kit.getByLabel("Bloco Bootstrap").waitFor();
-    await kit.getByLabel("Bloco Legacy").waitFor();
+    await kit.getByLabel("Bloco principal").waitFor();
+    await kit.getByLabel("Bloco independente").waitFor();
     expect(await linked.innerText()).not.toContain(unlinkedNotice);
     expect(await linked.innerText()).not.toContain(archivedNotice);
     await checkWidth("Kit ativo");

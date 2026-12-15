@@ -1,3 +1,4 @@
+import { HttpsEditor } from "./https-plan.js";
 import { InstallationLink } from "./installation-link.js";
 import { InstallationKitPanel } from "./installation-kit.js";
 import { InstallationContexts } from "./installation-contexts.js";
@@ -142,50 +143,47 @@ export function Installations({
         </p>
       )}
       {project.installations.map((i) => (
-        <article key={i.id}>
+        <article className="install-entry" key={i.id}>
           <strong>{i.name || "Instalação sem nome"}</strong>
           <code>{i.id}</code>
           <InstallationLink
             linked={labInstallation === i.id}
             archived={project.archived}
           />
-          <InstallationCoverage runtimeAt={i.runtimeAt} legacyAt={i.legacyAt} />
-          <p>
-            Runtime {i.runtime} · Legacy {i.legacy}
-          </p>
-          <button
-            disabled={busy}
-            onClick={() =>
-              run(async () => {
-                setCheck(null);
-                const rows = (await request(path + "/" + i.id)) as Receipt[];
-                onVerify(i.id, rows);
-                setCheck({ id: i.id, rows });
-              })
-            }
-          >
-            Verificar recebimentos
-          </button>
-          {labInstallation === i.id && (
-            <DistributionEditor
-              path={path + "/" + i.id + "/distribution"}
+          <div className="setup-stage">
+            <h3>Destinos e versões</h3>
+            <HttpsEditor
+              key={i.id}
+              path={path + "/" + i.id + "/endpoints/https-plan"}
               archived={project.archived}
               csrf={csrf}
               busy={busy}
+              request={request}
               run={run}
-              request={configurationRequest}
             />
-          )}
-          {labInstallation === i.id && (
-            <EndpointEditor
-              path={path + "/" + i.id + "/endpoints"}
-              archived={project.archived}
-              csrf={csrf}
-              busy={busy}
-              run={run}
-              request={configurationRequest}
-            />
-          )}
+            <div className="setup-actions">
+              {labInstallation === i.id && (
+                <EndpointEditor
+                  path={path + "/" + i.id + "/endpoints"}
+                  archived={project.archived}
+                  csrf={csrf}
+                  busy={busy}
+                  run={run}
+                  request={configurationRequest}
+                />
+              )}
+              {labInstallation === i.id && (
+                <DistributionEditor
+                  path={path + "/" + i.id + "/distribution"}
+                  archived={project.archived}
+                  csrf={csrf}
+                  busy={busy}
+                  run={run}
+                  request={configurationRequest}
+                />
+              )}
+            </div>
+          </div>
           {labInstallation === i.id && !project.archived && (
             <>
               <div role="status">
@@ -201,6 +199,29 @@ export function Installations({
               />
             </>
           )}
+          <div className="setup-stage">
+            <h3>Verificação da instalação</h3>
+            <InstallationCoverage
+              runtimeAt={i.runtimeAt}
+              legacyAt={i.legacyAt}
+            />
+            <p>
+              Runtime {i.runtime} · Legacy {i.legacy}
+            </p>
+            <button
+              disabled={busy}
+              onClick={() =>
+                run(async () => {
+                  setCheck(null);
+                  const rows = (await request(path + "/" + i.id)) as Receipt[];
+                  onVerify(i.id, rows);
+                  setCheck({ id: i.id, rows });
+                })
+              }
+            >
+              Verificar recebimentos
+            </button>
+          </div>
           <InstallationContexts
             path={path + "/" + i.id + "/contexts"}
             busy={busy}

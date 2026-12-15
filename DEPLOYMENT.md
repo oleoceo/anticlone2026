@@ -127,3 +127,13 @@ A ativação processa também alertas pendentes da instalação no escopo da ori
 O T6 de scripts/check-services.sh usa exclusivamente o PostgreSQL 17 descartável do teste. scripts/verify-services.mjs provisiona quatro logins efêmeros no cluster e aplica scripts/service-grants.sql ao banco services_check. A conta de preparação cria a instalação de teste via painel e vincula o coletor à instalação e origem cadastradas. Cada processo recebe somente sua própria conexão. O modo RECEIPT_MODE=scoped requer a função receipt_service.confirm com proprietário sem login e privilégios limitados. O modo local anterior continua disponível para o ensaio isolado de recibos.
 
 O teste verifica acessos negados, inicialização com privilégios revogados, cadastro, ingestão, incidente, recibo, reinício e leitura no painel. As concessões são específicas do ensaio. A ingestão ainda possui exclusão direta para expurgo e os bloqueios FOR SHARE exigem permissão de atualização de uma coluna. A segregação por linha dos serviços, a gestão completa do painel e as permissões do ambiente remoto precisam de validação própria. Não aplicar os logins descartáveis na VPS.
+
+### Conta do painel • M5 #153
+
+A entrada start:admin aceita uma conta definida no ambiente do processo por ADMIN_USERNAME e ADMIN_PASSWORD. Usar um identificador de 1 a 64 caracteres ASCII (letras, números, ponto, hífen e sublinhado) e senha de pelo menos 16 caracteres, distinta do identificador, com até 256 bytes. Para trocar a conta, atualizar os valores privados e reiniciar o processo. A reinicialização encerra as sessões. Nunca incluir credenciais no pacote. A administração remota continua dependente de ambiente privado, túnel e MFA.
+
+A prévia do laboratório lê somente PREVIEW_USERNAME e PREVIEW_PASSWORD. Usar dados sintéticos e loopback. Nenhuma conta vem predefinida. Com as duas variáveis do perfil ausentes, permanece o acesso local por chave. Com configuração parcial ou inválida, o processo recusa a inicialização. No modo de conta, a chave não é aceita. O formulário indica o modo ativo.
+
+### Cadastro HTTPS por instalação
+
+Aplicar 032 após 031 e reaplicar as concessões do painel antes de iniciá-lo. A inicialização verifica leitura, inclusão e atualização de installation_https. O cadastro salva a escolha em banco e não faz requisições aos endereços. Os módulos desta revisão dependem das rotas locais do laboratório. Em retorno à versão anterior, preservar a tabela.

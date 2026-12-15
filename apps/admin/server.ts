@@ -1,3 +1,5 @@
+import { readPlan, savePlan, PlanConflict } from "./https-plan.js";
+import type { LoginCheck } from "./credentials.js";
 import { localPreview } from "../../packages/policies/checkout.js";
 import { diagnosePolicy, type LabEvaluator } from "./policy-diagnostic.js";
 import { readCtaDiscovery } from "./cta-discovery.js";
@@ -94,6 +96,7 @@ export async function startAdmin(
   labInstallation?: string,
   kit?: ReturnType<typeof createKitReader>,
   evaluator?: LabEvaluator,
+  loginCheck?: LoginCheck,
 ) {
   const app = Fastify({ forceCloseConnections: true, bodyLimit: 1024 });
   const sessions = createAdminSessions({ now });
@@ -109,7 +112,13 @@ export async function startAdmin(
     }
   >();
   const key = randomBytes(32).toString("base64url");
-  const cookie = report ? "__Host-anticlone" : "__Host-anticlone-private";
+  const cookie = loginCheck
+    ? report
+      ? "__Host-anticlone-preview-login"
+      : "__Host-anticlone-admin-login"
+    : report
+      ? "__Host-anticlone"
+      : "__Host-anticlone-private";
   const attributes = "; Path=/; HttpOnly; Secure; SameSite=Strict";
 
   let authority = "";
@@ -139,9 +148,11 @@ export async function startAdmin(
     async (req, reply) => {
       const input = (req.body as { key?: unknown } | null)?.key;
       if (
-        typeof input !== "string" ||
-        Buffer.byteLength(input) !== key.length ||
-        !timingSafeEqual(Buffer.from(input), Buffer.from(key))
+        loginCheck
+          ? !(await loginCheck(req.body))
+          : typeof input !== "string" ||
+            Buffer.byteLength(input) !== key.length ||
+            !timingSafeEqual(Buffer.from(input), Buffer.from(key))
       )
         return reply.code(401).send();
       const previous = extract(req.headers.cookie);
@@ -521,6 +532,37 @@ export async function startAdmin(
       }
     });
     const endpoints = "/projects/:id/installations/:installation/endpoints";
+    const httpsPlan = endpoints + "/https-plan";
+    privateApi.get<Target>(httpsPlan, async (req, reply) => {
+      if (Object.keys(req.query as object).length)
+        return reply.code(400).send();
+      return (
+        (await readPlan(db, req.params.id, req.params.installation)) ??
+        reply.code(404).send()
+      );
+    });
+    privateApi.post<Target>(
+      httpsPlan,
+      { bodyLimit: 2048 },
+      async (req, reply) => {
+        if (Object.keys(req.query as object).length)
+          return reply.code(400).send();
+        try {
+          return (
+            (await savePlan(
+              db,
+              req.params.id,
+              req.params.installation,
+              req.body,
+            )) ?? reply.code(404).send()
+          );
+        } catch (error) {
+          if (error instanceof PlanConflict) return reply.code(409).send();
+          if (error instanceof TypeError) return reply.code(400).send();
+          throw error;
+        }
+      },
+    );
     privateApi.get<Target>(endpoints, async (req, reply) => {
       const { id, installation } = req.params;
       if (installation !== labInstallation) return reply.code(404).send();
@@ -857,7 +899,11 @@ export async function startAdmin(
     ["admin.js", "text/javascript"],
     ["admin.css", "text/css"],
   ]) {
-    const asset = await readFile("dist/web/" + file);
+    const bytes = await readFile("dist/web/" + file);
+    const asset =
+      file === "index.html" && loginCheck
+        ? bytes.toString().replace("<body>", '<body data-login="password">')
+        : bytes;
     app.get(file === "index.html" ? "/" : "/" + file, async (_, reply) =>
       reply.type(mime).send(asset),
     );

@@ -44,7 +44,7 @@ test("T5 • ingestão local recebe Runtime e Legacy em duas origens e isola as 
     ]);
     const api = await createApp(db, { project, installation, original, copy });
     cleanup.unshift(() => api.close());
-    const endpoint = (await api.listen(listen)) + "/v1/observations";
+    const endpoint = (await api.listen(listen)) + "/events";
     for (const origin of [original, copy]) {
       await page.goto(origin);
       const accepted = ["runtime", "legacy"].map((source) =>

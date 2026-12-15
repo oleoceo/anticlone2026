@@ -16,6 +16,7 @@ test("T2 T4 • versões independentes nas páginas controladas", async () => {
     Date.now,
     local.testNotification,
     local.id,
+    local.kit,
   );
   try {
     const page = await browser.newPage({
@@ -78,6 +79,10 @@ test("T2 T4 • versões independentes nas páginas controladas", async () => {
     await legacy.selectOption("1.0.0");
     await click("Salvar versões");
     await page.getByText(/Versões salvas/).waitFor();
+    // A shared destination can contain versions with different ingestion paths.
+    await click("Gerar kit");
+    await page.getByLabel("Bloco principal", { exact: true }).waitFor();
+    await page.getByLabel("Bloco independente", { exact: true }).waitFor();
     expect(
       (await page.request.post(base, { headers, data: choices })).status(),
     ).toBe(409);

@@ -1,3 +1,4 @@
+import { configureLogin } from "../admin/credentials.js";
 import { prepareExample } from "./preview-example.js";
 import { startAdmin } from "../admin/server.js";
 import { diagnostic } from "./diagnostic.js";
@@ -8,6 +9,7 @@ import { assertLabSchema } from "./startup.js";
 import { writeSync } from "node:fs";
 
 async function main() {
+  const login = await configureLogin(process.env, "preview");
   const keyPath = ".local/admin.key";
   let closing = false;
   for (const signal of ["SIGINT", "SIGTERM"])
@@ -42,11 +44,13 @@ async function main() {
       local.id,
       local.kit,
       local,
+      login,
     );
 
     cleanup.push(() => admin.app.close());
     if (closing) return;
-    await writeFile(keyPath, admin.key, { mode: 0o600, flag: "wx" });
+    if (!login)
+      await writeFile(keyPath, admin.key, { mode: 0o600, flag: "wx" });
     console.log("Laboratório:", local.urls.join(" "));
     while (!closing) {
       try {

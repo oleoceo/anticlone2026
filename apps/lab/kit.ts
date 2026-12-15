@@ -1,3 +1,5 @@
+import { visitBlock } from "../../packages/lab/visit-module.js";
+import { eventEndpoint } from "../../packages/contracts/events.js";
 import type { Pool } from "pg";
 import type { Distribution } from "../admin/distribution.js";
 import type { EndpointSelection } from "../admin/endpoint-selection.js";
@@ -8,6 +10,12 @@ export type InstallationKit = {
   distributionRevision: string;
   endpointRevision: string;
   mode: EndpointSelection["mode"];
+  targets: Record<
+    "bootstrap" | "legacy",
+    { selection: EndpointSelection["runtime"]; url: string }
+  >;
+  compact: Record<"bootstrap" | "legacy", string>;
+  releases: Record<"bootstrap" | "legacy", string>;
   bootstrap: string;
   legacy: string;
 };
@@ -67,14 +75,24 @@ export function createKitReader(
         rows: [row],
       } = await Promise.race([query, timeout]);
       if (!row) return null;
-      function block(
-        part: "bootstrap" | "legacy",
-        route: string,
-        target: string,
-      ) {
+      const resolve = (
+        selection: EndpointSelection["runtime"],
+        release: string,
+      ) => ({
+        selection,
+        url: eventEndpoint(
+          selection === "alternate" ? alternateEndpoint : endpoint,
+          release,
+        ),
+      });
+      const targets = {
+        bootstrap: resolve(row.runtime, row.bootstrap),
+        legacy: resolve(row.legacyTarget, row.legacyRoute),
+      };
+      function block(part: "bootstrap" | "legacy", route: string) {
         const args = JSON.stringify([
           installationId,
-          target === "alternate" ? alternateEndpoint : endpoint,
+          targets[part].url,
           allowed,
           true,
         ]);
@@ -86,8 +104,26 @@ export function createKitReader(
         distributionRevision: row.distributionRevision,
         endpointRevision: row.endpointRevision,
         mode: row.mode,
-        bootstrap: block("bootstrap", row.bootstrap, row.runtime),
-        legacy: block("legacy", row.legacyRoute, row.legacyTarget),
+        targets,
+        releases: { bootstrap: row.bootstrap, legacy: row.legacyRoute },
+        compact: {
+          bootstrap: await visitBlock(
+            installationId,
+            "bootstrap",
+            row.bootstrap,
+            row.runtime,
+            targets.bootstrap.url,
+          ),
+          legacy: await visitBlock(
+            installationId,
+            "legacy",
+            row.legacyRoute,
+            row.legacyTarget,
+            targets.legacy.url,
+          ),
+        },
+        bootstrap: block("bootstrap", row.bootstrap),
+        legacy: block("legacy", row.legacyRoute),
       };
     } finally {
       clearTimeout(timer);

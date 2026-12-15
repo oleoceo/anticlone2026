@@ -5,7 +5,11 @@ import {
   cleanupExpiredSessionLinks,
   refreshSessionLink,
 } from "./session-links.js";
-import Fastify from "fastify";
+import Fastify, {
+  type FastifyInstance,
+  type RouteHandlerMethod,
+} from "fastify";
+import { EVENT_PATHS } from "../../packages/contracts/events.js";
 import rateLimit from "@fastify/rate-limit";
 import type { Pool } from "pg";
 import { parseObservation } from "../../packages/contracts/index.js";
@@ -18,6 +22,7 @@ export async function createApp(
     origin?: string,
   ) => boolean,
   heartbeatInstallation?: string,
+  registerAssets?: (app: FastifyInstance) => Promise<void>,
 ) {
   const scope = Array.isArray(config) ? undefined : config;
   const origins = Array.isArray(config)
@@ -60,7 +65,7 @@ export async function createApp(
   });
   await app.register(cors, {
     origin: origins,
-    methods: ["POST"],
+    methods: ["GET", "POST"],
     allowedHeaders: ["Content-Type"],
   });
   await app.register(rateLimit, { max: 120, timeWindow: "1 minute" });
@@ -128,7 +133,7 @@ export async function createApp(
       return reply.code(503).send({ ready: false });
     }
   });
-  app.post("/v1/observations", async (req, reply) => {
+  const receive: RouteHandlerMethod = async (req, reply) => {
     let event;
     try {
       event = parseObservation(req.body);
@@ -207,6 +212,8 @@ export async function createApp(
     } finally {
       client?.release();
     }
-  });
+  };
+  for (const path of EVENT_PATHS) app.post(path, receive);
+  if (registerAssets) await registerAssets(app);
   return app;
 }

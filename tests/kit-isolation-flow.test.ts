@@ -155,6 +155,59 @@ test("T4 • kits manuais isolados entre dois laboratórios simultâneos", async
         })),
       );
     }
+    for (const { local, kit } of [first, second]) {
+      const tab = await browser.newPage({
+        viewport: { width: 360, height: 740 },
+      });
+      try {
+        const origin = local.urls[0];
+        await tab.goto(origin + "/vendas?mode=manual");
+        const [runtime, legacy] = await Promise.all([
+          tab.waitForResponse(
+            (res) =>
+              res.request().method() === "POST" &&
+              res.url() === kit.targets.bootstrap.url,
+          ),
+          tab.waitForResponse(
+            (res) =>
+              res.request().method() === "POST" &&
+              res.url() === kit.targets.legacy.url,
+          ),
+          tab.evaluate(
+            (blocks) => {
+              for (const block of blocks) {
+                const template = document.createElement("template");
+                template.innerHTML = block;
+                const entry =
+                  template.content.querySelector("script[async][src]");
+                if (!entry) throw Error("Script ausente");
+                const script = document.createElement("script");
+                for (const attribute of entry.attributes)
+                  script.setAttribute(attribute.name, attribute.value);
+                document.body.append(script);
+              }
+            },
+            [kit.compact.bootstrap, kit.compact.legacy],
+          ),
+        ]);
+        for (const [response, source] of [
+          [runtime, "runtime"],
+          [legacy, "legacy"],
+        ] as const) {
+          expect(response.ok()).toBe(true);
+          expect(response.request().postDataJSON()).toMatchObject({
+            source,
+            installationId: local.id,
+            origin,
+          });
+        }
+        expect((await observations(local.id)).map((row) => row.source)).toEqual(
+          ["legacy", "legacy", "runtime", "runtime"],
+        );
+      } finally {
+        await tab.close();
+      }
+    }
   } finally {
     await closeResources([...cleanup, () => db.end()]);
   }

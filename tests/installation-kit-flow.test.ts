@@ -42,7 +42,7 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
       const target = new URL(request.url());
       if (
         local.urls.includes(target.origin) ||
-        target.pathname === "/v1/observations"
+        ["/events", "/v1/observations"].includes(target.pathname)
       )
         traffic.push(request.url());
     });
@@ -95,6 +95,86 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
       );
       expect(overflow, stage).toBeLessThanOrEqual(0);
     }
+    const planUrl = url.replace("/kit", "/endpoints/https-plan");
+    const plan = page.getByRole("region", { name: "Homologação HTTPS" });
+    await enter(plan.getByRole("button", { name: "Configurar endereços" }));
+    await plan
+      .getByLabel("Endereço HTTPS 1")
+      .fill("https://first.example.test/events");
+    await plan
+      .getByLabel("Endereço HTTPS 2")
+      .fill("https://second.example.test/events");
+    await plan
+      .getByLabel("Distribuição dos scripts")
+      .selectOption("individual");
+    await plan.getByLabel("Destino do independente").selectOption("2");
+    await checkWidth("Endereços em 360 px");
+    const [saved] = await Promise.all([
+      page.waitForResponse(planUrl),
+      enter(plan.getByRole("button", { name: "Salvar endereços" })),
+    ]);
+    expect(saved.status()).toBe(200);
+    expect(saved.headers()["cache-control"]).toContain("no-store");
+    const stored = await saved.json();
+    expect(stored).toMatchObject({
+      main: 1,
+      extra: 2,
+      shared: false,
+      first: "https://first.example.test/events",
+      second: "https://second.example.test/events",
+    });
+    await plan.getByText(/Cadastro salvo/).waitFor();
+    await plan
+      .getByLabel("Endereço HTTPS 1")
+      .fill("https://unsaved.example.test");
+    await enter(plan.getByRole("button", { name: "Recarregar cadastro" }));
+    await plan.getByText(/Cadastro salvo/).waitFor();
+    expect(await plan.getByLabel("Endereço HTTPS 1").inputValue()).toBe(
+      stored.first,
+    );
+    const data = saved.request().postDataJSON();
+    const headers = {
+      Origin: admin.url,
+      "X-CSRF-Token": (
+        await (await page.request.get(admin.url + "/report")).json()
+      ).csrf,
+    };
+    expect(
+      (
+        await page.request.post(planUrl, {
+          data,
+          headers: { Origin: admin.url },
+        })
+      ).status(),
+    ).toBe(403);
+    expect((await page.request.post(planUrl, { data, headers })).status()).toBe(
+      409,
+    );
+    for (const first of [
+      "http://other.example.test",
+      "https://user:pass@example.test",
+      "https://example.test?a=1",
+      "https://127.0.0.1",
+      "https://example.test/#bad",
+      stored.second,
+    ]) {
+      expect(
+        (
+          await page.request.post(planUrl, {
+            data: { ...stored, first },
+            headers,
+          })
+        ).status(),
+      ).toBe(400);
+    }
+    expect(
+      (
+        await page.request.get(
+          planUrl.replace(local.project, crypto.randomUUID()),
+        )
+      ).status(),
+    ).toBe(404);
+    expect(await (await page.request.get(planUrl)).json()).toEqual(stored);
     await page
       .getByRole("button", { name: "Ver versões", exact: true })
       .click();
@@ -106,10 +186,10 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
     await page.getByLabel("Endpoint do Runtime").selectOption("alternate");
     for (const action of ["Salvar versões", "Salvar endpoints"]) {
       await consult("Gerar kit");
-      await panel.getByLabel("Bloco Bootstrap").waitFor();
+      await panel.getByLabel("Bloco principal").waitFor();
       await enter(page.getByRole("button", { name: action, exact: true }));
-      await panel.getByLabel("Bloco Bootstrap").waitFor({ state: "detached" });
-      expect(await panel.getByLabel("Bloco Legacy").count()).toBe(0);
+      await panel.getByLabel("Bloco principal").waitFor({ state: "detached" });
+      expect(await panel.getByLabel("Bloco independente").count()).toBe(0);
       await page.getByText(/Kit anterior removido/).waitFor();
     }
     for (const action of ["Gerar kit", "Atualizar kit"]) {
@@ -118,9 +198,25 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
         projectId: local.project,
         installationId: local.id,
       });
+      expect(JSON.stringify(kit)).not.toContain("example.test");
+      const primary = panel.getByRole("article", { name: "Script principal" });
+      const independent = panel.getByRole("article", {
+        name: "Script independente",
+      });
+      expect(
+        await panel.getByText("URL de envio", { exact: true }).count(),
+      ).toBe(0);
+      await primary.getByText("Destino 2 · Alternativo").waitFor();
+      await primary
+        .getByText(new URL(local.alternateEndpoint).origin, { exact: true })
+        .waitFor();
+      await independent.getByText("Destino 1 · Padrão").waitFor();
+      await independent
+        .getByText(new URL(local.endpoint).origin, { exact: true })
+        .waitFor();
       for (const [name, block] of [
-        ["Bootstrap", kit.bootstrap],
-        ["Legacy", kit.legacy],
+        ["principal", kit.compact.bootstrap],
+        ["independente", kit.compact.legacy],
       ] as const) {
         const field = panel.getByLabel("Bloco " + name, { exact: true });
         await field.waitFor();
@@ -130,6 +226,16 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
           ),
         ).toBe(true);
         expect(await field.inputValue()).toBe(block);
+        expect(block.length).toBeLessThan(130);
+        expect(block).toMatch(
+          /^<script async src="http:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/js\/(app|events)\.[a-f0-9]{12}\.js"><\/script>$/,
+        );
+        expect(block).not.toMatch(
+          /anticlone|monitor|visita|principal|painel|bootstrap|runtime|legacy|observa/i,
+        );
+        await (name === "principal" ? primary : independent)
+          .getByText(Buffer.byteLength(block) + " bytes")
+          .waitFor();
         expect(block).not.toContain(admin.key);
         await field.press("Control+a");
         expect(
@@ -145,15 +251,15 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
             origin: admin.url,
           });
         const copy = panel.getByRole("button", {
-          name: "Copiar Legacy",
+          name: "Copiar independente",
           exact: true,
         });
         await enter(copy);
         await panel
-          .getByText("Bloco Legacy copiado.", { exact: true })
+          .getByText("Bloco independente copiado.", { exact: true })
           .waitFor();
         expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-          kit.legacy,
+          kit.compact.legacy,
         );
         expect(await copy.evaluate((el) => document.activeElement === el)).toBe(
           true,
@@ -167,11 +273,11 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
           }),
         );
         await enter(
-          panel.getByRole("button", { name: "Copiar Bootstrap", exact: true }),
+          panel.getByRole("button", { name: "Copiar principal", exact: true }),
         );
         await expect
           .poll(() =>
-            panel.getByLabel("Bloco Bootstrap").evaluate((el) => {
+            panel.getByLabel("Bloco principal").evaluate((el) => {
               const field = el as HTMLTextAreaElement;
               return (
                 document.activeElement === field &&
@@ -201,10 +307,14 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
           expect(tab.url()).toBe(manual);
           expect(await tab.locator('script[type="module"]').count()).toBe(0);
           expect(posts).toEqual([]);
-          for (const [source, block] of [
-            ["runtime", kit.bootstrap],
-            ["legacy", kit.legacy],
-          ] as const) {
+          const blocks = [
+            ["runtime", kit.compact.bootstrap],
+            ["legacy", kit.compact.legacy],
+          ] as const;
+          // On /vendas the independent script runs before the other script
+          // has even been inserted, proving it can start on its own.
+          const ordered = path === "/vendas" ? [...blocks].reverse() : blocks;
+          for (const [source, block] of ordered) {
             const [response] = await Promise.all([
               tab.waitForResponse(
                 (res) =>
@@ -217,18 +327,18 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
               tab.evaluate((html) => {
                 const template = document.createElement("template");
                 template.innerHTML = html.trim();
-                const module = template.content.querySelector(
-                  'script[type="module"]',
-                );
+                const module = template.content.querySelector("script[async]");
                 if (
                   !module ||
                   template.content.childNodes.length !== 1 ||
-                  module.hasAttribute("src")
+                  !new URL(module.getAttribute("src")!).pathname.startsWith(
+                    "/js/",
+                  )
                 )
                   throw Error("Bloco de módulo inválido");
                 const script = document.createElement("script");
-                script.type = "module";
-                script.textContent = module.textContent;
+                script.async = true;
+                script.src = module.getAttribute("src")!;
                 document.body.append(script);
               }, block),
             ]);
@@ -239,10 +349,11 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
               origin,
             });
           }
-          expect(posts, manual).toEqual([
-            local.alternateEndpoint,
-            local.endpoint,
-          ]);
+          expect(posts, manual).toEqual(
+            ordered.map(([source]) =>
+              source === "runtime" ? local.alternateEndpoint : local.endpoint,
+            ),
+          );
           await tab.close();
         }
         await local.drain();

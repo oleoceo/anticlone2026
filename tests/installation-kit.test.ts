@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { get } from "node:http";
 import { Pool } from "pg";
 import { expect, test } from "vitest";
 import {
@@ -12,6 +13,97 @@ import {
   type EndpointSelection,
 } from "../apps/admin/endpoint-selection.js";
 import { lab } from "../apps/lab/index.js";
+
+test("T4 • aliases separam as doze configurações e recusam Host adulterado", async () => {
+  if (!process.env.DATABASE_URL) throw Error("use bash scripts/check.sh");
+  const db = new Pool({ connectionString: process.env.DATABASE_URL });
+  try {
+    const local = await lab(db);
+    try {
+      const entries = new Set<string>();
+      const bundles = new Set<string>();
+      for (const release of ["alias", "1.0.0", "1.1.0"] as const) {
+        let kit = await local.kit(local.project, local.id);
+        if (!kit) throw Error("Kit ausente");
+        await setDistribution(db, local.project, local.id, {
+          revision: kit.distributionRevision,
+          bootstrap: release,
+          legacy: release,
+        });
+        for (const target of ["default", "alternate"] as const) {
+          kit = await local.kit(local.project, local.id);
+          if (!kit) throw Error("Kit ausente");
+          await saveEndpointSelection(db, local.project, local.id, {
+            revision: kit.endpointRevision,
+            mode: "shared",
+            runtime: target,
+            legacy: target,
+          });
+          kit = await local.kit(local.project, local.id);
+          if (!kit) throw Error("Kit ausente");
+          for (const part of ["bootstrap", "legacy"] as const) {
+            const source = /src="([^"]+)"/.exec(kit.compact[part])?.[1];
+            if (!source) throw Error("Endereço ausente");
+            entries.add(source);
+            const response = await fetch(source);
+            expect(response.status).toBe(200);
+            const loader = await response.text();
+            expect(loader).toContain(JSON.stringify(kit.targets[part].url));
+            const bundle = /import\('([^']+)'\)/.exec(loader)?.[1];
+            if (!bundle) throw Error("Módulo ausente");
+            expect(new URL(bundle).origin).toBe(new URL(source).origin);
+            bundles.add(new URL(bundle, source).href);
+            const delivered = await fetch(new URL(bundle, source));
+            expect(delivered.status).toBe(200);
+            const original = await fetch(
+              local.urls[0] +
+                (release === "alias"
+                  ? `/${part}.js`
+                  : `/assets/${part}/v${release}.js`),
+            );
+            expect(await delivered.text()).toBe(await original.text());
+            const authorized = await fetch(bundle, {
+              headers: { Origin: local.urls[0] },
+            });
+            expect(authorized.headers.get("access-control-allow-origin")).toBe(
+              local.urls[0],
+            );
+            await authorized.arrayBuffer();
+            const foreign = await fetch(bundle, {
+              headers: { Origin: "http://127.0.0.1:1" },
+            });
+            expect(foreign.headers.has("access-control-allow-origin")).toBe(
+              false,
+            );
+            await foreign.arrayBuffer();
+            for (const path of [source, bundle])
+              expect(
+                await new Promise<number | undefined>((resolve, reject) => {
+                  get(
+                    new URL(path, source),
+                    {
+                      headers: { Host: "127.0.0.1:1" },
+                    },
+                    (response) => {
+                      response.resume();
+                      response.on("end", () => resolve(response.statusCode));
+                    },
+                  ).on("error", reject);
+                }),
+              ).toBe(404);
+          }
+        }
+      }
+      expect(entries.size).toBe(12);
+      expect(bundles.size).toBe(12);
+      expect(new Set([...entries, ...bundles]).size).toBe(24);
+    } finally {
+      await local.close();
+    }
+  } finally {
+    await db.end();
+  }
+});
 
 test("T4 • kit local respeita revisões independentes, isolamento e indisponibilidade", async () => {
   if (!process.env.DATABASE_URL) throw Error("use bash scripts/check.sh");
@@ -29,6 +121,38 @@ test("T4 • kit local respeita revisões independentes, isolamento e indisponib
         distributionRevision: routes.revision,
         endpointRevision: targets.revision,
         mode: targets.mode,
+        compact: { bootstrap: expect.any(String), legacy: expect.any(String) },
+        releases: { bootstrap: routes.bootstrap, legacy: routes.legacy },
+        targets: {
+          bootstrap: {
+            selection: targets.runtime,
+            url:
+              routes.bootstrap === "1.0.0"
+                ? new URL(
+                    "/v1/observations",
+                    targets.runtime === "alternate"
+                      ? alternateEndpoint
+                      : endpoint,
+                  ).href
+                : targets.runtime === "alternate"
+                  ? alternateEndpoint
+                  : endpoint,
+          },
+          legacy: {
+            selection: targets.legacy,
+            url:
+              routes.legacy === "1.0.0"
+                ? new URL(
+                    "/v1/observations",
+                    targets.legacy === "alternate"
+                      ? alternateEndpoint
+                      : endpoint,
+                  ).href
+                : targets.legacy === "alternate"
+                  ? alternateEndpoint
+                  : endpoint,
+          },
+        },
         bootstrap: expect.any(String),
         legacy: expect.any(String),
       });
@@ -47,7 +171,14 @@ test("T4 • kit local respeita revisões independentes, isolamento e indisponib
         expect(block).toContain(id);
         for (const origin of local.urls) expect(block).toContain(origin);
         expect(block).toContain(
-          target === "alternate" ? alternateEndpoint : endpoint,
+          routes[part] === "1.0.0"
+            ? new URL(
+                "/v1/observations",
+                target === "alternate" ? alternateEndpoint : endpoint,
+              ).href
+            : target === "alternate"
+              ? alternateEndpoint
+              : endpoint,
         );
         expect(block).not.toContain(
           target === "alternate" ? endpoint : alternateEndpoint,

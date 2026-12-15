@@ -239,7 +239,7 @@ try {
   refuse("worker/receipts", collector);
   await db.query("GRANT SELECT(payload) ON observations TO t_recorder");
   const { line: base } = await start("public/ingestion", ingestion);
-  const endpoint = base + "/v1/observations";
+  const endpoint = base + "/events";
   assert.equal((await fetch(base + "/report")).status, 404);
   worker.WORKER_SMTP_PORT = (await start("worker/receipts", collector)).line;
   await db.query("REVOKE UPDATE(status) ON jobs FROM t_worker");

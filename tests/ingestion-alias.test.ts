@@ -25,7 +25,7 @@ async function withListeners(
     const { port } = second.address() as AddressInfo;
     const alternate = `http://${host}:${port}`;
     expect(alternate).not.toBe(first);
-    const path = "/v1/observations";
+    const path = "/events";
     await run(db, first + path, alternate + path);
   } finally {
     if (second.listening)
@@ -48,11 +48,17 @@ async function post(url: string, data: object, header = origin) {
 
 test("T3 • limite por IP compartilhado entre duas portas de loopback", async () => {
   await withListeners(async (_, primary, alternate) => {
+    const urls = [
+      primary,
+      alternate,
+      ...[primary, alternate].map(
+        (url) => new URL("/v1/observations", url).href,
+      ),
+    ];
     for (let i = 0; i < 120; i++) {
-      expect((await post(i % 2 ? primary : alternate, {})).status).toBe(400);
+      expect((await post(urls[i % urls.length], {})).status).toBe(400);
     }
-    for (const url of [primary, alternate])
-      expect((await post(url, {})).status).toBe(429);
+    for (const url of urls) expect((await post(url, {})).status).toBe(429);
   });
 }, 15000);
 
@@ -84,7 +90,11 @@ test("T3 • valida origem e deduplica observação e trabalho entre portas", as
       expect(denied.status).toBe(403);
       expect(denied.headers.has("access-control-allow-origin")).toBe(false);
     }
-    for (const url of [alternate, primary]) {
+    for (const url of [
+      alternate,
+      primary,
+      new URL("/v1/observations", primary).href,
+    ]) {
       const accepted = await post(url, payload);
       expect(accepted.status).toBe(202);
       expect(accepted.headers.get("access-control-allow-origin")).toBe(origin);
