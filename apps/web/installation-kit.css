@@ -30,10 +30,15 @@
   min-width: 0;
   font: 13px/1.5 monospace;
   margin: 6px 0 12px;
+  min-height: 10em;
   resize: vertical;
 }
 .install-kit ol {
   padding-left: 1.4em;
+}
+.install-kit ol code {
+  display: inline;
+  overflow-wrap: anywhere;
 }
 .install-kit li + li {
   margin-top: 6px;
@@ -51,6 +56,7 @@
 }
 .install-entry .setup-stage,
 .install-entry .install-kit {
+  counter-increment: stage;
   padding: 20px 0;
   border-top: 1px solid #405675;
 }
@@ -64,7 +70,6 @@
 }
 .install-entry .setup-stage > h3::before,
 .install-entry .install-kit h3::before {
-  counter-increment: stage;
   content: counter(stage, decimal-leading-zero);
   color: var(--accent);
   font: 600 14px monospace;
