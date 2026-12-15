@@ -1,3 +1,4 @@
+import type { BrevoTransport } from "./brevo.js";
 import { initialMessage } from "./message.js";
 import { deliveryScope, finishAttempt } from "./attempts.js";
 import { classifySmtpFailure } from "../lab/smtp-failure.js";
@@ -142,10 +143,15 @@ export class LocalDeliveryError extends Error {}
 export async function deliverOne(
   db: Pool,
   installationId: string,
-  smtpPort: number,
+  transport: number | BrevoTransport,
   copyOrigin?: string,
 ): Promise<boolean> {
-  if (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535)
+  const remote = typeof transport !== "number" ? transport : null;
+  if (remote && !copyOrigin) throw Error("Origem obrigatória");
+  if (
+    typeof transport === "number" &&
+    (!Number.isInteger(transport) || transport < 1 || transport > 65535)
+  )
     throw new RangeError("Invalid SMTP port");
 
   // Commit the claim before SMTP. An unfinished attempt needs reconciliation.
@@ -177,17 +183,21 @@ export async function deliverOne(
        (SELECT min(CASE WHEN pg_input_is_valid(o.payload->>'observedAt','timestamptz')
               THEN (o.payload->>'observedAt')::timestamptz END)
           FROM incident_evidence e JOIN observations o USING(installation_id, source, event_id)
-         WHERE e.incident_id=i.id) AS observed
+         WHERE e.incident_id=i.id AND e.installation_id=$1
+           AND ($2::text IS NULL OR o.payload->>'origin'=$2)) AS observed
      FROM claimed c JOIN reserved r ON r.outbox_id=c.id JOIN incidents i ON i.id=c.incident_id
      JOIN projects p ON p.id=i.project_id`,
-    [installationId, copyOrigin ?? null, recipient],
+    [installationId, copyOrigin ?? null, remote ? "brevo" : recipient],
   );
   if (!alert) return false;
 
   const message = {
-    messageId: `<${alert.token}@example.test>`,
-    subject: "AntiClone • Cópia confirmada no laboratório",
+    messageId: `<${alert.token}@${remote?.domain ?? "example.test"}>`,
+    subject: remote
+      ? "AntiClone • Incidente detectado"
+      : "AntiClone • Cópia confirmada no laboratório",
     text: initialMessage({
+      external: !!remote,
       project: alert.project,
       originalOrigin: alert.original_origin,
       hostname: alert.hostname,
@@ -201,7 +211,10 @@ export async function deliverOne(
   };
   let result;
   try {
-    result = await sendLocal(smtpPort, message);
+    result =
+      typeof transport === "number"
+        ? await sendLocal(transport, message)
+        : await transport.send(message);
   } catch (error) {
     await finishAttempt(
       db,
@@ -209,18 +222,18 @@ export async function deliverOne(
       alert.token,
       classifySmtpFailure(error),
     );
-    throw new LocalDeliveryError("Falha no transporte SMTP local");
+    throw new LocalDeliveryError("Falha no transporte SMTP");
   }
   if (
     !/^2\d{2}(?: |$)/.test(result.response) ||
     result.accepted.length !== 1 ||
-    result.accepted[0] !== recipient
+    result.accepted[0] !== (remote?.to ?? recipient)
   ) {
     await finishAttempt(db, installationId, alert.token, {
       kind: "uncertain",
       reason: "unknown",
     });
-    throw new LocalDeliveryError("Aceite SMTP local sem confirmação");
+    throw new LocalDeliveryError("Aceite SMTP sem confirmação");
   }
   await finishAttempt(db, installationId, alert.token, null);
   return true;

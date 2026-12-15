@@ -115,3 +115,9 @@ Encerre a fila antes do coletor com SIGTERM ou SIGINT. O coletor aguarda gravaç
 Com Node 24, `bash scripts/package.sh --services-local` escreve em stdout o arquivo da revisão comprometida. O perfil contém os quatro comandos locais `start:admin`, `start:ingestion`, `start:worker` e `start:receipts`, os arquivos do painel e do navegador, as migrações e o manifesto. A entrada de demonstração fica fora do pacote.
 
 O ensaio de `scripts/check.sh` gera o pacote duas vezes, compara os bytes, assina com chave temporária e verifica a separação das assinaturas dos perfis lab e diagnóstico. Em banco PG17 descartável, cria projeto e instalação pelo painel e valida o processamento após reinício da fila. A entrega termina no coletor sintético. A assinatura efêmera serve apenas ao ensaio. Este perfil exige loopback e não deve ser instalado na VPS.
+
+### Alertas automáticos via Brevo · M5 #153
+
+A fila independente usa o coletor local por padrão. Após aplicar 031, o modo opcional exige WORKER_TRANSPORT=brevo, instalação e origem controladas conforme a fila local, sem WORKER_SMTP_PORT. Injetar apenas no processo da fila SMTP_HOST=smtp-relay.brevo.com, SMTP_PORT=587, SMTP_REQUIRE_TLS=true, SMTP_USER, SMTP_PASSWORD, SMTP_FROM e SMTP_TO. Usar remetente verificado e uma única caixa autorizada. Não armazenar valores privados no repositório ou pacote.
+
+A ativação processa também alertas pendentes da instalação no escopo da origem. Conferir a fila antes de ativar e manter um único transporte por instalação. A reserva da tentativa precede o envio. O banco guarda o marcador brevo. O painel indica aceite pelo servidor SMTP, sem confirmar chegada à caixa. Resultado incerto exige conferência manual sem reenvio automático. Para interromper, pausar os alertas e encerrar a fila. Preservar 031 e o histórico ao desativar o transporte.

@@ -3,6 +3,7 @@ function singleLine(value: string): string {
 }
 
 export function initialMessage(input: {
+  external?: boolean;
   project: string;
   originalOrigin: string;
   hostname: string;
@@ -10,7 +11,9 @@ export function initialMessage(input: {
   incidentId: string;
 }): string {
   return [
-    "Cópia detectada no laboratório.",
+    input.external
+      ? "Incidente registrado pelo AntiClone."
+      : "Cópia detectada no laboratório.",
     "",
     `Projeto: ${singleLine(input.project)}`,
     `Endereço original: ${singleLine(input.originalOrigin)}`,

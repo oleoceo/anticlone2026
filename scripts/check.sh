@@ -94,6 +94,7 @@ JS
   fi
   docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/029.sql
   docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/030.sql
+  docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/031.sql
   current=$(docker exec "$id" psql -U postgres -XAtq -v ON_ERROR_STOP=1 -c 'SELECT generation FROM public.recovery_generation')
   if [[ $pass == 1 ]]; then
     initial_generation=$current

@@ -21,6 +21,7 @@ export type Incident = {
     | "Rejeição temporária"
     | "Rejeição permanente"
     | "Sem confirmação"
+    | "Aceito pela Brevo"
     | "Entregue localmente";
   runtime: number;
   legacy: number;
@@ -96,7 +97,7 @@ export const incidentSummary = `
          to_char(i.opened_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "openedAt",
          to_char(i.closed_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "closedAt",
          CASE WHEN i.alert_suppressed THEN 'Pausado na abertura' WHEN a.id IS NULL THEN 'Sem alerta'
-              WHEN a.sent_at IS NOT NULL THEN 'Entregue localmente'
+              WHEN a.sent_at IS NOT NULL AND t.recipient='brevo' THEN 'Aceito pela Brevo' WHEN a.sent_at IS NOT NULL THEN 'Entregue localmente'
               WHEN t.smtp_code BETWEEN 400 AND 499 THEN 'Rejeição temporária'
               WHEN t.smtp_code BETWEEN 500 AND 599 THEN 'Rejeição permanente'
               WHEN a.attempted_at IS NOT NULL THEN 'Sem confirmação'

@@ -287,7 +287,10 @@ export function ProjectActivity({
                   <br />
                   Tentativa · {time(a.attemptedAt)}
                   <br />
-                  Entrega · {time(a.sentAt)}
+                  {a.delivery === "Aceito pela Brevo"
+                    ? "Aceite SMTP"
+                    : "Entrega"}{" "}
+                  · {time(a.sentAt)}
                   <AttemptResult failure={a.failure} />
                   <button
                     type="button"

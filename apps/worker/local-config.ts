@@ -4,7 +4,15 @@ import { assertLabSchema } from "../lab/startup.js";
 export function localConfig(allowEphemeral = false) {
   const id = process.env.WORKER_INSTALLATION_ID ?? "";
   const copy = process.env.WORKER_COPY_ORIGIN;
-  const port = process.env.WORKER_SMTP_PORT ?? "";
+  const mode = process.env.WORKER_TRANSPORT ?? "local";
+  if (
+    mode !== "local" &&
+    (mode !== "brevo" ||
+      allowEphemeral ||
+      process.env.WORKER_SMTP_PORT !== undefined)
+  )
+    throw Error();
+  const port = mode === "brevo" ? "587" : (process.env.WORKER_SMTP_PORT ?? "");
   if (
     !validId(id) ||
     !labOrigin(copy) ||

@@ -8,7 +8,7 @@ const states = {
   paused: "Fila pausada",
   uncertain: "Sem confirmação",
   rejected: "Rejeição",
-  accepted: "Entregue localmente",
+  accepted: "Aceitos pelo servidor SMTP",
 };
 export function NotificationHistory({
   projects,
