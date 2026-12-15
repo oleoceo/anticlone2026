@@ -111,6 +111,7 @@ verify_runtime() (
   node --input-type=module < "$root/scripts/verify-restored-alerts.mjs"
   echo "Pacote $1 aprovado em restore_check."
 )
+DATABASE_URL="$restore_url" bash scripts/check-services.sh "${1:?}"
 prepare_runtime lab "$expected" lab
 DATABASE_URL="${restore_url%/*}/admin_clean" node scripts/verify-admin.mjs "$tmp/lab" "${1:?}"
 docker exec "$1" createdb -U postgres worker_check

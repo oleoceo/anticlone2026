@@ -24,8 +24,15 @@ async function main([action, ...args]) {
   }
   const diagnostic =
     action === "sign-diagnostic" || action === "verify-diagnostic";
-  requireValid(diagnostic || action === "sign" || action === "verify");
-  const domain = diagnostic ? "anticlone-diagnostic-v1" : "anticlone-lab-v1";
+  const services = action === "sign-services" || action === "verify-services";
+  requireValid(
+    services || diagnostic || action === "sign" || action === "verify",
+  );
+  const domain = services
+    ? "anticlone-services-local-v1"
+    : diagnostic
+      ? "anticlone-diagnostic-v1"
+      : "anticlone-lab-v1";
   const [keyPath, revision, archive, signature] = args;
   requireValid(args.length === 4 && /^[a-f0-9]{40}$/.test(revision));
   const bytes = readFileSync(archive);
@@ -35,7 +42,7 @@ async function main([action, ...args]) {
     bytes,
   ]);
   const pem = readFileSync(keyPath, "utf8");
-  if (action === "sign" || action === "sign-diagnostic") {
+  if (action.startsWith("sign")) {
     const key = createPrivateKey(pem);
     requireValid(key.asymmetricKeyType === "ed25519");
     save(signature, sign(null, message, key));
