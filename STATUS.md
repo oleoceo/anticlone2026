@@ -417,3 +417,9 @@ Revisão de Ingestao75 confirmou isolamento e apontou duas expectativas de contr
 
 ### M4A · Tarefas230 sobre 0925c55
 Frontend identificou diferença entre a ordem dos atalhos e os formulários. Conteúdo agrupado por tarefa na mesma tela. O aviso de arquivamento permanece no topo. A avaliação continua montada na navegação por atalhos. Passaram 44 testes em 20 arquivos com PG17 descartável e Chromium, incluindo ordem, foco visível e rascunho da avaliação em 360 × 740 e 520 × 296. Build, ESLint, tipos, Prettier e diff passaram. Preview preservado. CI pendente.
+
+### M4C · Visitas232 sobre bd62604
+A main integrou #229–231. Motor 49528398476 passou com 368 unitários e 292 integrações. Smoke conjunto 48/48 em PG17 e Chromium. Preview local iniciado em bd62604 com exemplo novo, API, diagnósticos, login e navegação conferidos.
+
+Painel75 confirmou a lacuna em visitas comuns. Os três casos de tests/ordinary-traffic.test.ts cobrem pago em / com oferta principal, orgânico em /vendas com Básico e referência em / com Premium. A página fica a 0%. Cada oferta é exercitada a 0% e 100%. Ingestao75 apontou que ausência de eventos poderia ocultar falta de decisão. A consulta exige a revisão e a categoria corretas mesmo a 0%, quando #153 desativa a ação. Frontend revisou a sincronização do clique e a conferência de status e conteúdo. O teste verifica ainda a navegação na mesma aba, a cadeia de eventos, as chegadas e o filtro de tráfego. Não infere venda ou mitigação.
+Passaram 45 testes em 13 arquivos no PG17 descartável e Chromium, build, tipos, lint, Prettier e diff. Sem alteração do produto ou do preview. A homologação em sites próprios e a estimativa comercial continuam pendentes.
