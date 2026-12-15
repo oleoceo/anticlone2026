@@ -224,6 +224,22 @@ test("T4 • visão geral privada conta chegadas reais da cópia em 360px e excl
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    await center
+      .getByRole("button", { name: "Abrir incidente" })
+      .press("Enter");
+    const sessions = panel.getByRole("region", {
+      name: "Sessões do incidente",
+    });
+    expect(await sessions.innerText()).toContain("Sessões vinculadas · 1");
+    expect(await sessions.innerText()).not.toContain("%");
+    expect(
+      await panel.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await panel
+      .getByRole("button", { name: "Lista de incidentes" })
+      .press("Enter");
     await center.getByRole("button", { name: "Limpar filtros" }).press("Enter");
     expect(await traffic.inputValue()).not.toBe("unknown");
     expect(redirects).toEqual(Array(3).fill(copy + "/ordinary/start"));

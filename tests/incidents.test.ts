@@ -208,6 +208,14 @@ test("T4 • incidentes privados, limites, entrega e expurgo", async () => {
     expect((await listIncidents(db, project))?.[0]).toEqual(retained);
     expect(await incidentDetails(db, project, id)).toEqual({
       ...retained,
+      sessionMetrics: {
+        coverage: "unavailable",
+        sessions: null,
+        unlinkedEvidence: 0,
+        eligible: null,
+        mitigated: null,
+        mitigationRate: null,
+      },
       timeline: expect.arrayContaining(
         ["opened", "queued", "attempted", "sent"].map((kind) =>
           expect.objectContaining({ kind }),

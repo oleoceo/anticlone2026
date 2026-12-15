@@ -158,3 +158,6 @@ GET /overview inclui arrivals com page e conversion no mesmo SELECT dos indicado
 
 ## M4B · Tráfego avaliado
 GET /incidents e GET /projects/:id/incidents compartilham traffic opcional (paid, organic, referral, unknown, unavailable). Omissão preserva o universo completo. EXISTS correlacionado antes da paginação, sem ampliar ingestão, persistência ou DTO. O recorte de datas continua sendo o da abertura.
+
+### Sessões da ocorrência
+IncidentDetails.sessionMetrics aplica linkedSessionMetrics à ocorrência inteira antes do cursor. A consulta privada entrega apenas os agregados de sessão e preserva as projeções explícitas das evidências.

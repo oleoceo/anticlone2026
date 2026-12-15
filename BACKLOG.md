@@ -588,3 +588,6 @@ Maestro sobre b0767e2 em apps/lab/startup.ts e scripts/check.sh. Fixar contrato 
 
 ### M4B · Filtro de tráfego avaliado sobre f2722e8
 Maestro em TrafegoM4B ac/m4b-trafegom4b controla apps/admin/incidents.ts e incident-center.ts e integração. Painel75 em FiltroPainelM4B ac/m4b-filtropainelm4b controla apps/web/incident-filters.tsx, activity.tsx e incident-center.tsx. Ingestao75 em FiltroPgM4B ac/m4b-filtropgm4b controla tests/incident-traffic.test.ts. traffic opcional paid, organic, referral, unknown ou unavailable. Aceitar somente evidência retida vinculada a sessão e tentativa vigentes no período da ocorrência. Filtro antes do limite, sem duplicar ou inferir causa. Validar PG17, teclado Chromium, lint e tipos.
+
+### M4B · Sessões por ocorrência sobre 557349b
+Maestro em SessoesM4B ac/m4b-sessoesm4b integra apps/admin/incidents.ts, apps/web/activity.tsx e fluxos de detalhe. Ingestao75 em ProvaSessoes ac/m4b-provasessoes cria tests/incident-sessions.test.ts. IncidentDetails.sessionMetrics usa linkedSessionMetrics com todas as evidências retidas da ocorrência antes de paginar. T5 PG17 e Chromium com isolamento, expiração, deduplicação e ausência de métricas inventadas.
