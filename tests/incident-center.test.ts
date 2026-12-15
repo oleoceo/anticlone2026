@@ -115,6 +115,14 @@ test("T4 • central pagina por microssegundo e UUID, filtra antes do limite e i
       lastReceivedAt: "2024-03-01T04:00:00.000Z",
     });
     expect(selected.items[1]).toEqual({
+      sessionMetrics: {
+        coverage: "unavailable",
+        unlinkedEvidence: 3,
+        sessions: null,
+        eligible: null,
+        mitigated: null,
+        mitigationRate: null,
+      },
       id: active,
       projectId: project,
       projectName: "Principal",

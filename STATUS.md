@@ -405,3 +405,9 @@ Detalhe com contagem de sessões em todas as entradas. Revisão de Ingestao75 ap
 
 ### Aceite227 · main b2da2be
 Olhei confirmou integração até #227 e Motor 49450588380 verde. As integrais de TrafegoM4B e SessoesM4B passaram com 658 e 659 testes respectivamente. Ao repetir quatro testes locais com PG17 e Chromium, ordinary-flow expirou ao procurar Buscar projetos. Atrasar a resposta de overview confirmou que Enter chegava com o botão desabilitado. Aguardar a conclusão do Dashboard resolveu o caso com o mesmo atraso. Sem atraso artificial, passaram duas repetições e o grupo de quatro testes. Build, ESLint e diff passaram. Preview preservado na instância anterior. B15.3 aguarda decisão sobre relevância.
+
+### B15.3 · Numeros229 sobre cab699d
+Motor 49453888142 passou após #228. Proprietário prioriza números e funcionamento das funções essenciais. Níveis secundários, sem bloqueio. Central exibe sessões vinculadas, cobertura parcial e evidências sem vínculo. Validação local com 368 unitários e 45 testes em 21 arquivos no PG17 descartável e Chromium, incluindo instalação, origens, ingestão, visita comum, percentuais, pausa, CTA, chegada 200, falha 503, alertas SMTP locais e Central em 360 px. Contrato atualizado para exigir indisponibilidade com três evidências sem vínculo. Build, tipos, lint, Prettier e diff passaram. Preview preservado.
+Pendências de aceite incluem distribuição em domínios externos autorizados, notificações externas, acesso privado com MFA, recuperação estimada e homologação de restauração e retorno fora do laboratório. Chegada confirmada não mede receita recuperada. Sem alteração de VPS ou produção.
+
+Revisão de Ingestao75 confirmou isolamento e apontou duas expectativas de contrato em tests/project-center.test.ts. Atualizadas para exigir cobertura indisponível sem evidências. Passaram 39 testes em 16 arquivos, incluindo paginação antes e depois do arquivamento.

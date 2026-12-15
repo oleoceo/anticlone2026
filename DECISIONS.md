@@ -302,3 +302,6 @@ traffic filtra por existência de avaliação sintética retida na sessão vincu
 
 ### Sessões no detalhe
 Dentro do projeto e da ocorrência, contar uma vez cada combinação de instalação, origem e hash com vínculo vigente no instante da consulta. Vínculos ausentes ou vencidos contam como evidências sem vínculo. O total pode mudar após expiração ou expurgo. Não somar sessões de ocorrências diferentes para inferir visitantes.
+
+### B15.3 · Prioridade dos números
+O proprietário aceita níveis de relevância como recurso secundário. A prioridade é mostrar os números e verificar as funções essenciais. Não há limites numéricos aprovados. Na Central, aplicar a mesma contagem do detalhe por ocorrência e indicar cobertura parcial ou indisponível.

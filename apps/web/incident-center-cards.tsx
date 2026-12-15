@@ -1,20 +1,9 @@
 import { useId } from "react";
 import { IncidentReceipts } from "./incident-receipts.js";
 
-export type IncidentCenterItem = {
-  id: string;
-  hostname: string;
-  projectId: string;
-  projectName: string;
-  archived: boolean;
-  openedAt: string;
-  closedAt: string | null;
-  firstReceivedAt: string | null;
-  lastReceivedAt: string | null;
-  runtime: number;
-  legacy: number;
-  delivery: string;
-};
+import type { IncidentPage } from "../admin/incident-center.js";
+
+export type IncidentCenterItem = IncidentPage["items"][number];
 
 function parseUtc(value: string) {
   const ms = Date.parse(value);
@@ -67,6 +56,15 @@ export function IncidentCenterCards({
                 )}
               </p>
             </div>
+            <p>
+              <strong>
+                Sessões vinculadas ·{" "}
+                {item.sessionMetrics.sessions ?? "Indisponível"}
+              </strong>
+              {item.sessionMetrics.coverage === "partial" && " (parcial)"}
+              <br />
+              Evidências sem vínculo · {item.sessionMetrics.unlinkedEvidence}
+            </p>
             <code>{item.id}</code>
             <UtcStamp label="Abertura" value={item.openedAt} />
             {item.closedAt && (
