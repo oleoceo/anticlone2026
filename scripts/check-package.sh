@@ -113,6 +113,9 @@ verify_runtime() (
 )
 prepare_runtime lab "$expected" lab
 DATABASE_URL="${restore_url%/*}/admin_clean" node scripts/verify-admin.mjs "$tmp/lab" "${1:?}"
+docker exec "$1" createdb -U postgres worker_check
+cat "$tmp/lab"/db/0*.sql | docker exec -i "$1" psql -Xq -U postgres -v ON_ERROR_STOP=1 -d worker_check
+(cd "$tmp/lab" && DATABASE_URL="${restore_url%/*}/worker_check" node --input-type=module < "$root/scripts/verify-worker.mjs")
 prepare_runtime previous "$previous" previous
 verify_runtime lab current
 verify_runtime previous previous

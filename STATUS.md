@@ -448,3 +448,8 @@ Após Motor aprovado em c29083c, B11–12 aceita endereço do original ou caminh
 
 ### PainelLimpo · M5 #153 sobre b3b9f2d
 Entrada privada local start:admin separada da criação de projetos, instalações e políticas de exemplo. A revisão de Ingestao75 apontou o cookie compartilhado e a verificação incompleta da migração 030. O ensaio T6 agora verifica o cookie da prévia durante login e saída, a recusa de 029 e de 030 parcial, a chave exclusiva e o cadastro preservado entre reinícios. Passaram build, tipos, lint, ensaio com dependências de execução em PG17 e Chromium e 15 testes de regressão em 14 arquivos. O pacote ainda contém o laboratório. A homologação em hosts próprios requer configuração e serviços separados conforme DEPLOYMENT.
+
+### FilaLocal · M5 #153 sobre c5d7f76
+O processo start:worker usa instalação e origens locais, com transporte sintético. Ingestao75 identificou a possibilidade de reserva e reconciliação entre projetos. A guarda compartilhada agora exige vínculo com a instalação, inclusive na chamada do laboratório. O ensaio também cobre a chamada sem filtro opcional de origem. Passaram build, tipos, lint e 35 testes em 18 arquivos. T6 em PG17 confirmou recuperação após queda entre recibo e resposta SMTP, continuidade do processamento, seis controles intactos e ausência de reenvio. A ingestão autônoma ainda usa configuração fixa e o SMTP permanece de teste. A homologação externa segue pendente.
+
+A primeira CI da FilaLocal passou nos dois ensaios de pacote e recusou a imagem pelo caminho dist/apps/local-db.js fora do padrão de subdiretórios. A conexão passou para apps/shared/local-db.ts sem ampliar a lista de arquivos permitidos.

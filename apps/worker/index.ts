@@ -1,5 +1,5 @@
 import { initialMessage } from "./message.js";
-import { finishAttempt } from "./attempts.js";
+import { deliveryScope, finishAttempt } from "./attempts.js";
 import { classifySmtpFailure } from "../lab/smtp-failure.js";
 import { recipient, sendLocal } from "../lab/smtp.js";
 import type { Pool } from "pg";
@@ -42,6 +42,7 @@ export async function processOne(
   db: Pool,
   installationId: string,
   verifiedCopyOrigin: string,
+  restrictOrigins = false,
 ): Promise<boolean> {
   const client = await db.connect();
   try {
@@ -57,9 +58,10 @@ export async function processOne(
        JOIN projects p ON p.id = i.project_id
        WHERE j.installation_id = $1 AND j.status = 'pending'
          AND j.available_at <= statement_timestamp()
+         AND (NOT $2::boolean OR (o.payload->>'origin') IN (p.original_origin,$3::text))
        ORDER BY j.available_at, j.id
        LIMIT 1 FOR UPDATE OF j SKIP LOCKED FOR SHARE OF p`,
-      [installationId],
+      [installationId, restrictOrigins, verifiedCopyOrigin],
     );
 
     const path =
@@ -135,10 +137,13 @@ export async function processOne(
   }
 }
 
+export class LocalDeliveryError extends Error {}
+
 export async function deliverOne(
   db: Pool,
   installationId: string,
   smtpPort: number,
+  copyOrigin?: string,
 ): Promise<boolean> {
   if (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535)
     throw new RangeError("Invalid SMTP port");
@@ -160,14 +165,14 @@ export async function deliverOne(
        JOIN incidents i ON i.id = q.incident_id
        JOIN projects p ON p.id = i.project_id
        WHERE q.installation_id = $1 AND q.type = 'initial'
-         AND q.attempted_at IS NULL AND q.sent_at IS NULL
+         AND q.attempted_at IS NULL AND q.sent_at IS NULL AND ${deliveryScope}
          AND NOT p.alerts_paused AND NOT p.archived
        ORDER BY q.created_at, q.id
        LIMIT 1 FOR UPDATE OF q SKIP LOCKED FOR SHARE OF p
      )
      RETURNING id, incident_id,attempted_at), reserved AS (
      INSERT INTO notification_attempts(outbox_id,recipient,attempted_at)
-     SELECT id,$2,attempted_at FROM claimed RETURNING outbox_id,token)
+     SELECT id,$3,attempted_at FROM claimed RETURNING outbox_id,token)
      SELECT r.token,c.incident_id, p.name AS project, p.original_origin, i.hostname,
        (SELECT min(CASE WHEN pg_input_is_valid(o.payload->>'observedAt','timestamptz')
               THEN (o.payload->>'observedAt')::timestamptz END)
@@ -175,7 +180,7 @@ export async function deliverOne(
          WHERE e.incident_id=i.id) AS observed
      FROM claimed c JOIN reserved r ON r.outbox_id=c.id JOIN incidents i ON i.id=c.incident_id
      JOIN projects p ON p.id=i.project_id`,
-    [installationId, recipient],
+    [installationId, copyOrigin ?? null, recipient],
   );
   if (!alert) return false;
 
@@ -204,7 +209,7 @@ export async function deliverOne(
       alert.token,
       classifySmtpFailure(error),
     );
-    throw Error("Falha no transporte SMTP local");
+    throw new LocalDeliveryError("Falha no transporte SMTP local");
   }
   if (
     !/^2\d{2}(?: |$)/.test(result.response) ||
@@ -215,7 +220,7 @@ export async function deliverOne(
       kind: "uncertain",
       reason: "unknown",
     });
-    throw Error("Aceite SMTP local sem confirmação");
+    throw new LocalDeliveryError("Aceite SMTP local sem confirmação");
   }
   await finishAttempt(db, installationId, alert.token, null);
   return true;

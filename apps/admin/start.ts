@@ -1,30 +1,13 @@
 import { mkdir, open, unlink } from "node:fs/promises";
-import { Pool } from "pg";
+import { localDatabase } from "../shared/local-db.js";
 import { assertLabSchema } from "../lab/startup.js";
 import { startAdmin } from "./server.js";
 
 async function main() {
-  const match =
-    /^postgresql:\/\/([a-z_][a-z0-9_]{0,62}):([A-Za-z0-9_-]+)@127\.0\.0\.1:([1-9][0-9]{0,4})\/([a-z_][a-z0-9_]{0,62})$/.exec(
-      process.env.DATABASE_URL ?? "",
-    );
   const port = process.env.ADMIN_PORT ?? "4345";
-  if (
-    !match ||
-    Number(match[3]) > 65535 ||
-    !/^(0|[1-9][0-9]{0,4})$/.test(port) ||
-    Number(port) > 65535
-  )
+  if (!/^(0|[1-9][0-9]{0,4})$/.test(port) || Number(port) > 65535)
     throw Error();
-  const db = new Pool({
-    host: "127.0.0.1",
-    user: match[1],
-    password: match[2],
-    port: Number(match[3]),
-    database: match[4],
-    connectionTimeoutMillis: 2000,
-    statement_timeout: 5000,
-  });
+  const db = localDatabase();
   db.on("error", () => console.error("Conexão administrativa indisponível."));
   const keyPath = ".local/private-admin.key";
   const stop = new Promise<void>((resolve) => {
