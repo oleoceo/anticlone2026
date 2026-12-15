@@ -1,3 +1,4 @@
+import { visitBlock } from "../../packages/lab/visit-module.js";
 import "./installation-kit.css";
 import { useId, useRef, useState } from "react";
 import type { InstallationKit } from "../lab/kit.js";
@@ -45,6 +46,8 @@ function parseKit(data: unknown): InstallationKit {
   }
   const row = data as Record<string, unknown>;
   const {
+    compact,
+    releases,
     projectId,
     installationId,
     distributionRevision,
@@ -55,6 +58,18 @@ function parseKit(data: unknown): InstallationKit {
     legacy,
   } = row;
   if (
+    !compact ||
+    typeof compact !== "object" ||
+    !("bootstrap" in compact) ||
+    !("legacy" in compact) ||
+    !nonEmptyString(compact.bootstrap) ||
+    !nonEmptyString(compact.legacy) ||
+    !releases ||
+    typeof releases !== "object" ||
+    !("bootstrap" in releases) ||
+    !("legacy" in releases) ||
+    !nonEmptyString(releases.bootstrap) ||
+    !nonEmptyString(releases.legacy) ||
     !nonEmptyString(projectId) ||
     !nonEmptyString(installationId) ||
     !nonEmptyString(distributionRevision) ||
@@ -68,6 +83,20 @@ function parseKit(data: unknown): InstallationKit {
     !("legacy" in targets) ||
     !validTarget(targets.bootstrap, bootstrap) ||
     !validTarget(targets.legacy, legacy) ||
+    compact.bootstrap !==
+      visitBlock(
+        installationId,
+        "bootstrap",
+        releases.bootstrap,
+        targets.bootstrap.selection,
+      ) ||
+    compact.legacy !==
+      visitBlock(
+        installationId,
+        "legacy",
+        releases.legacy,
+        targets.legacy.selection,
+      ) ||
     (mode === "shared" &&
       (targets.bootstrap.selection !== targets.legacy.selection ||
         targets.bootstrap.url !== targets.legacy.url))
@@ -75,6 +104,8 @@ function parseKit(data: unknown): InstallationKit {
     throw new Error(message);
   }
   return {
+    compact: { bootstrap: compact.bootstrap, legacy: compact.legacy },
+    releases: { bootstrap: releases.bootstrap, legacy: releases.legacy },
     projectId,
     installationId,
     distributionRevision,
@@ -131,8 +162,8 @@ export function InstallationKitPanel({
     if (!kit) return;
     const targetPath = path;
     const seq = ++loadSeq.current;
-    const text = part === "bootstrap" ? kit.bootstrap : kit.legacy;
-    const label = part === "bootstrap" ? "Bootstrap" : "Legacy";
+    const text = kit.compact[part];
+    const label = part === "bootstrap" ? "principal" : "independente";
     const target =
       part === "bootstrap" ? bootstrapRef.current : legacyRef.current;
     setCopyFeedback(null);
@@ -178,17 +209,16 @@ export function InstallationKitPanel({
         </button>
       </div>
       <p>
-        <strong>Somente no laboratório local.</strong> Os dois scripts enviam
-        sinais de visita para identificar cópias. Endereços HTTPS próprios ainda
-        não estão disponíveis.
+        <strong>Teste local</strong> · Os scripts registram visitas para
+        identificar cópias. Funcionam apenas nas duas páginas do laboratório.
       </p>
       {kit && (
         <>
-          <p>Endpoints · {MODE_LABELS[kit.mode]}</p>
+          <p>Modo · {MODE_LABELS[kit.mode]}</p>
           <div className="kit-blocks">
             {(["bootstrap", "legacy"] as const).map((part) => {
               const main = part === "bootstrap";
-              const label = main ? "Bootstrap" : "Legacy";
+              const label = main ? "principal" : "independente";
               const target = kit.targets[part];
               return (
                 <article
@@ -198,8 +228,8 @@ export function InstallationKitPanel({
                   <h4>{main ? "Script principal" : "Script independente"}</h4>
                   <p>
                     {main
-                      ? "O Bootstrap inicia o Runtime, que registra a visita."
-                      : "O Legacy registra a visita mesmo se o script principal não carregar."}
+                      ? "Inicia o monitoramento e registra a visita."
+                      : "Registra a visita mesmo se o principal não carregar."}
                   </p>
                   <div className="kit-target">
                     <strong>
@@ -208,12 +238,16 @@ export function InstallationKitPanel({
                         ? "2 · Alternativo"
                         : "1 · Padrão"}
                     </strong>
-                    <code>{target.url}</code>
+                    <code>{new URL(target.url).origin}</code>
+                    <details>
+                      <summary>URL de envio</summary>
+                      <code>{target.url}</code>
+                    </details>
                   </div>
                   <div className="row">
                     <label htmlFor={prefix + "-" + part}>Bloco {label}</label>
                     <small>
-                      {new TextEncoder().encode(kit[part]).length} bytes
+                      {new TextEncoder().encode(kit.compact[part]).length} bytes
                     </small>
                   </div>
                   <textarea
@@ -221,8 +255,8 @@ export function InstallationKitPanel({
                     ref={main ? bootstrapRef : legacyRef}
                     readOnly
                     spellCheck={false}
-                    rows={4}
-                    value={kit[part]}
+                    rows={3}
+                    value={kit.compact[part]}
                   />
                   <button
                     type="button"

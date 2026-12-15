@@ -58,6 +58,9 @@ try {
   refused();
   await assert.rejects(stat(keyPath), { code: "ENOENT" });
   await db.query(await readFile(join(cwd, "db/030.sql"), "utf8"));
+  await db.query(await readFile(join(cwd, "db/031.sql"), "utf8"));
+  refused();
+  await db.query(await readFile(join(cwd, "db/032.sql"), "utf8"));
   await db.query(
     "ALTER TABLE execution_attempts DROP CONSTRAINT execution_attempts_check1, ADD CONSTRAINT execution_attempts_check1 CHECK (destination LIKE '/pagina/%')",
   );

@@ -9,6 +9,7 @@ GRANT SELECT ON projects,installations,observations,jobs,incidents,outbox,
 GRANT SELECT(outbox_id,recipient,attempted_at,state,receipt_at,via,stage,smtp_code,reason) ON notification_attempts TO t_admin;
 GRANT SELECT(project_id,installation_id,origin,session_hash,expires_at) ON active_session_links TO t_admin;
 GRANT INSERT,UPDATE ON projects,installations TO t_admin;
+GRANT SELECT,INSERT,UPDATE ON installation_https TO t_admin;
 GRANT INSERT,UPDATE ON pages TO t_admin;
 GRANT INSERT ON policy_history,page_ctas,cta_history,page_pause_history,distribution_history,endpoint_history TO t_admin;
 GRANT INSERT,DELETE ON authorized_origins,authorized_paths TO t_admin;

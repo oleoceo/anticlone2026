@@ -1,3 +1,4 @@
+import { visitBlock } from "../../packages/lab/visit-module.js";
 import type { Pool } from "pg";
 import type { Distribution } from "../admin/distribution.js";
 import type { EndpointSelection } from "../admin/endpoint-selection.js";
@@ -12,6 +13,8 @@ export type InstallationKit = {
     "bootstrap" | "legacy",
     { selection: EndpointSelection["runtime"]; url: string }
   >;
+  compact: Record<"bootstrap" | "legacy", string>;
+  releases: Record<"bootstrap" | "legacy", string>;
   bootstrap: string;
   legacy: string;
 };
@@ -95,6 +98,21 @@ export function createKitReader(
         endpointRevision: row.endpointRevision,
         mode: row.mode,
         targets,
+        releases: { bootstrap: row.bootstrap, legacy: row.legacyRoute },
+        compact: {
+          bootstrap: visitBlock(
+            installationId,
+            "bootstrap",
+            row.bootstrap,
+            row.runtime,
+          ),
+          legacy: visitBlock(
+            installationId,
+            "legacy",
+            row.legacyRoute,
+            row.legacyTarget,
+          ),
+        },
         bootstrap: block("bootstrap", row.bootstrap),
         legacy: block("legacy", row.legacyRoute),
       };

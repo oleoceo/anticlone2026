@@ -474,3 +474,7 @@ Prévia local isolada em 4346 com conta de demonstração e banco descartável. 
 
 ### AcessoAdmin · Revisão visual do kit
 Prévia local em 4347. O kit mostra o destino efetivo e o tamanho em bytes de cada bloco, distingue o script principal do independente e agrupa revisões técnicas. A API deriva o destino e o código da mesma leitura. O painel rejeita divergências entre a URL indicada e o código. Passaram 18 testes em 11 arquivos, build, tipos e lint. A prévia mostra apenas destinos locais. O cadastro HTTPS, a compactação dos blocos e o aceite do proprietário seguem pendentes.
+
+### M5 · B9 · Instalação no PR #243
+
+A prévia apresenta destinos e versões, kit e verificação nessa ordem. Blocos de 121 e 124 bytes na versão atual do exemplo local, com carregamento independente. Cadastro privado de dois destinos HTTPS com revisão e escolha conjunta ou individual. A execução continua local. A revisão de acesso levou à validação de 032 na partida e ao mesmo escopo de projeto local na consulta e na gravação. Testes focados passaram em 13 arquivos (20 testes), com tipos, lint, build e inspeção em Chromium a 360, 520 e 1440 px. Homologação externa pendente.

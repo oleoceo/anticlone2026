@@ -294,6 +294,17 @@ function Panel({
       invalidateEvaluation((n) => n + 1);
       if (res.ok) changes.current?.postMessage("policy-inputs-changed");
     }
+    if (path.endsWith("/https-plan") && !res.ok) {
+      if (res.status === 400)
+        throw Error(
+          "Use dois endereços HTTPS diferentes, sem credenciais, parâmetros ou fragmentos.",
+        );
+      if (res.status === 409)
+        throw Error(
+          "Cadastro alterado em outra sessão. Recarregue o cadastro antes de editar.",
+        );
+      throw Error("Cadastro de homologação indisponível.");
+    }
     if (path.endsWith("/ctas/discovery") && res.status >= 500) return null;
     if (path.endsWith("/ctas/discovery") && !res.ok)
       throw Error("Atualize as páginas antes de consultar os links.");

@@ -133,3 +133,7 @@ O teste verifica acessos negados, inicialização com privilégios revogados, ca
 A entrada start:admin aceita uma conta definida no ambiente do processo por ADMIN_USERNAME e ADMIN_PASSWORD. Usar um identificador de 1 a 64 caracteres ASCII (letras, números, ponto, hífen e sublinhado) e senha de pelo menos 16 caracteres, distinta do identificador, com até 256 bytes. Para trocar a conta, atualizar os valores privados e reiniciar o processo. A reinicialização encerra as sessões. Nunca incluir credenciais no pacote. A administração remota continua dependente de ambiente privado, túnel e MFA.
 
 A prévia do laboratório lê somente PREVIEW_USERNAME e PREVIEW_PASSWORD. Usar dados sintéticos e loopback. Nenhuma conta vem predefinida. Com as duas variáveis do perfil ausentes, permanece o acesso local por chave. Com configuração parcial ou inválida, o processo recusa a inicialização. No modo de conta, a chave não é aceita. O formulário indica o modo ativo.
+
+### Cadastro HTTPS por instalação
+
+Aplicar 032 após 031 e reaplicar as concessões do painel antes de iniciá-lo. A inicialização verifica leitura, inclusão e atualização de installation_https. O cadastro salva a escolha em banco e não faz requisições aos endereços. Os módulos desta revisão dependem das rotas locais do laboratório. Em retorno à versão anterior, preservar a tabela.

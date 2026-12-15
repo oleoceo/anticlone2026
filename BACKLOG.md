@@ -658,3 +658,6 @@ Proprietário pediu acesso com usuário e senha e prévia rápida antes da VPS. 
 
 ### AcessoAdmin · Revisão do kit antes da aprovação
 Proprietário pediu simplificação dos blocos, clareza dos nomes e escolha de dois endpoints. Maestro no mesmo andar e PR da prévia assume apps/lab/kit.ts, apresentação e testes. Identificar função, destino efetivo e tamanho de cada bloco, manter código auditável e independente e distinguir opções locais do cadastro HTTPS pendente. Sem disfarçar atividade ou alterar o transporte.
+
+### AcessoAdmin · B9 e identidade da instalação
+Pedido de aplicar o wireframe e compactar a instalação. Maestro no mesmo andar do PR #243 assume o kit, telas, registro dos dois destinos HTTPS para homologação e testes. Manter finalidade explícita, aliases estáveis por versão e origem local controlada. O cadastro HTTPS é preparação privada, sem envio externo. Manter as quatro áreas do painel, cores e foco do DESIGN-SYSTEM.

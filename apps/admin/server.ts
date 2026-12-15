@@ -1,3 +1,4 @@
+import { readPlan, savePlan, PlanConflict } from "./https-plan.js";
 import type { LoginCheck } from "./credentials.js";
 import { localPreview } from "../../packages/policies/checkout.js";
 import { diagnosePolicy, type LabEvaluator } from "./policy-diagnostic.js";
@@ -531,6 +532,37 @@ export async function startAdmin(
       }
     });
     const endpoints = "/projects/:id/installations/:installation/endpoints";
+    const httpsPlan = endpoints + "/https-plan";
+    privateApi.get<Target>(httpsPlan, async (req, reply) => {
+      if (Object.keys(req.query as object).length)
+        return reply.code(400).send();
+      return (
+        (await readPlan(db, req.params.id, req.params.installation)) ??
+        reply.code(404).send()
+      );
+    });
+    privateApi.post<Target>(
+      httpsPlan,
+      { bodyLimit: 2048 },
+      async (req, reply) => {
+        if (Object.keys(req.query as object).length)
+          return reply.code(400).send();
+        try {
+          return (
+            (await savePlan(
+              db,
+              req.params.id,
+              req.params.installation,
+              req.body,
+            )) ?? reply.code(404).send()
+          );
+        } catch (error) {
+          if (error instanceof PlanConflict) return reply.code(409).send();
+          if (error instanceof TypeError) return reply.code(400).send();
+          throw error;
+        }
+      },
+    );
     privateApi.get<Target>(endpoints, async (req, reply) => {
       const { id, installation } = req.params;
       if (installation !== labInstallation) return reply.code(404).send();

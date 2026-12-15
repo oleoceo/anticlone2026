@@ -1,3 +1,4 @@
+import { visitPath } from "../../packages/lab/visit-module.js";
 import {
   isPageDestination,
   isCtaDestination,
@@ -131,6 +132,35 @@ export async function lab(
     return pending;
   }
   for (const [i, site] of [originalSite, copySite].entries()) {
+    for (const part of ["bootstrap", "legacy"] as const) {
+      for (const release of ["alias", "1.0.0", "1.1.0"]) {
+        for (const target of ["default", "alternate"]) {
+          const path = visitPath(id, part, release, target);
+          site.get(path, async (req, reply) => {
+            if (
+              "http://" + req.headers.host !== urls[i] ||
+              req.url !== path ||
+              !endpoint ||
+              !alternateEndpoint
+            )
+              return reply.code(404).send();
+            const args = JSON.stringify([
+              id,
+              target === "default" ? endpoint : alternateEndpoint,
+              urls,
+              true,
+            ]);
+            return reply
+              .header("Cache-Control", "no-store")
+              .header("Cross-Origin-Resource-Policy", "same-origin")
+              .type("text/javascript")
+              .send(
+                `import {${part}} from '${modulePath(part, release)}';${part}(...${args});`,
+              );
+          });
+        }
+      }
+    }
     for (const part of ["bootstrap", "legacy"]) {
       for (const release of new Set(["1.0.0", "1.1.0", version])) {
         const bytes = await readFile(

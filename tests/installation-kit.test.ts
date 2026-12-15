@@ -29,6 +29,8 @@ test("T4 • kit local respeita revisões independentes, isolamento e indisponib
         distributionRevision: routes.revision,
         endpointRevision: targets.revision,
         mode: targets.mode,
+        compact: { bootstrap: expect.any(String), legacy: expect.any(String) },
+        releases: { bootstrap: routes.bootstrap, legacy: routes.legacy },
         targets: {
           bootstrap: {
             selection: targets.runtime,

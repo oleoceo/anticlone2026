@@ -26,6 +26,9 @@ export async function assertLabSchema(
     SELECT id,project_id,path,first_served_at,last_served_at,name,revision,archived,paused,cta_checked_at,cta_counts FROM public.pages LIMIT 0;
     SELECT id,project_id,revision,changed_at,page_enabled,page_paused,page_destination,conversion_enabled,conversion_paused,conversion_destination FROM public.policy_history LIMIT 0;
     SELECT id,original_origin,name,description,revision,ticket_cents,conversion_bps,alerts_paused,archived,percentage_revision,protection_rates,policy_revision,policies_saved FROM public.projects LIMIT 0;
+    SELECT project_id,installation_id,revision,first_url,second_url,shared,main_target,extra_target FROM public.installation_https LIMIT 0;
+    EXPLAIN INSERT INTO public.installation_https(project_id,installation_id,first_url,second_url,shared,main_target,extra_target) VALUES(NULL,NULL,NULL,NULL,NULL,NULL,NULL);
+    EXPLAIN UPDATE public.installation_https SET revision=NULL,first_url=NULL,second_url=NULL,shared=NULL,main_target=NULL,extra_target=NULL WHERE false;
     SELECT singleton,generation FROM public.recovery_generation LIMIT 0;
   `);
   if (profile === "lab")

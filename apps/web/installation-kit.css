@@ -38,3 +38,109 @@
 .install-kit li + li {
   margin-top: 6px;
 }
+.install-entry {
+  counter-reset: stage;
+  min-width: 0;
+  container-type: inline-size;
+}
+.install-entry > code {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  margin: 4px 0 16px;
+}
+.install-entry .setup-stage,
+.install-entry .install-kit {
+  padding: 20px 0;
+  border-top: 1px solid #405675;
+}
+.install-entry .setup-stage > h3,
+.install-entry .install-kit h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 18px;
+}
+.install-entry .setup-stage > h3::before,
+.install-entry .install-kit h3::before {
+  counter-increment: stage;
+  content: counter(stage, decimal-leading-zero);
+  color: var(--accent);
+  font: 600 14px monospace;
+}
+.install-entry .coverage-label::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 8px;
+}
+.install-entry .coverage-label[data-state="Não verificada"]::before {
+  background: #ff9f99;
+}
+.install-entry .setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.install-entry .setup-actions > section {
+  min-width: 0;
+  max-width: 100%;
+}
+.install-entry .https-plan {
+  margin: 16px 0;
+  padding: 14px;
+  background: #112039;
+  border-radius: 12px;
+}
+.https-plan fieldset,
+.https-plan label,
+.https-plan select,
+.https-plan input {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.https-plan label {
+  margin-bottom: 12px;
+}
+.install-kit .kit-blocks article {
+  background: #112039;
+  border: 1px solid #405675;
+  border-top: 3px solid var(--accent);
+}
+.install-kit .kit-blocks article + article {
+  border-top-color: #9abfff;
+}
+.install-kit .kit-blocks h4 {
+  font-size: 18px;
+}
+.install-kit .kit-blocks small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.install-kit .kit-blocks summary {
+  color: var(--muted);
+  font-size: 14px;
+}
+.install-kit .kit-blocks code {
+  color: #edf4ff;
+}
+.install-kit .kit-blocks button {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+@container (max-width:460px) {
+  .install-entry .setup-actions > section,
+  .install-entry .setup-actions button,
+  .install-entry .https-plan button,
+  .install-kit .row button {
+    width: 100%;
+  }
+  .install-entry .kit-blocks article {
+    padding: 12px;
+  }
+}
