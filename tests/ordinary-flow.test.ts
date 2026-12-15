@@ -1,3 +1,4 @@
+import { listPageCtas, savePageCta } from "../apps/admin/page-ctas.js";
 import { chromium } from "@playwright/test";
 import { Pool } from "pg";
 import { expect, test } from "vitest";
@@ -205,6 +206,9 @@ test("T4 • visão geral privada conta chegadas reais da cópia em 360px e excl
       .getByRole("button")
       .filter({ hasText: local.project })
       .press("Enter");
+    await panel
+      .getByRole("tab", { name: "Incidentes", exact: true })
+      .press("Enter");
     const list = panel.getByRole("region", { name: "Incidentes do projeto" });
     await list.getByLabel("Tráfego avaliado").selectOption("unknown");
     await list.getByRole("button", { name: "Ver incidentes" }).press("Enter");
@@ -256,7 +260,25 @@ test("T4 • visão geral privada conta chegadas reais da cópia em 360px e excl
     const current = (await readProjectPolicies(db, local.project))!;
     await saveProjectPolicies(db, local.project, {
       revision: current.revision,
-      policies: config.policies,
+      policies: {
+        ...config.policies,
+        page: { ...config.policies.page, destination: "/pagina/black-friday" },
+      },
+    });
+    const pageId = (
+      await db.query(
+        "SELECT id FROM pages WHERE project_id=$1 AND path='/vendas'",
+        [local.project],
+      )
+    ).rows[0].id;
+    const offer = (await listPageCtas(db, local.project, pageId))!.find(
+      (item) => item.source === "/checkout",
+    )!;
+    await savePageCta(db, local.project, pageId, {
+      source: offer.source,
+      name: offer.name,
+      revision: offer.revision,
+      destination: "/oferta/plano-anual",
     });
     const owner = await db.connect();
     const startUrl = copy + "/ordinary/start";
@@ -293,7 +315,10 @@ test("T4 • visão geral privada conta chegadas reais da cópia em 360px e excl
     }
     expect(page.url()).toBe(copy + "/vendas");
     await page.getByRole("link", { name: "Checkout de teste →" }).click();
-    await page.waitForURL(original + "/checkout/premium");
+    await page.waitForURL(original + "/oferta/plano-anual");
+    expect(await page.locator("body").innerText()).toBe(
+      "Oferta de teste · /oferta/plano-anual",
+    );
     await expect
       .poll(async () => (await events()).slice(-3))
       .toEqual([
@@ -302,6 +327,19 @@ test("T4 • visão geral privada conta chegadas reais da cópia em 360px e excl
         { action: "conversion", kind: "destination", status: 200 },
       ]);
     await checkOverview(1, 2);
+    await page.goto(copy + "/vendas");
+    await page.waitForURL(original + "/pagina/black-friday");
+    expect(await page.locator("body").innerText()).toBe(
+      "Página de teste · /pagina/black-friday",
+    );
+    await expect
+      .poll(async () => (await events()).slice(-3))
+      .toEqual([
+        { action: "page", kind: "navigation", status: null },
+        { action: "page", kind: "redirect", status: 303 },
+        { action: "page", kind: "destination", status: 200 },
+      ]);
+    await checkOverview(2, 2);
   } finally {
     await closeResources(cleanup);
   }

@@ -1,10 +1,19 @@
+import {
+  isPageDestination,
+  type PageDestination,
+} from "../../packages/policies/checkout.js";
+import {
+  readProjectPercentages,
+  writePercentages,
+} from "./project-percentages.js";
+import { parsePercentages } from "../../packages/analytics/percentages.js";
 import type { Pool, PoolClient } from "pg";
 import { labOrigin, validId, withProject } from "./origin-access.js";
 
 export type Rule = {
   enabled: boolean;
   paused: boolean;
-  destination: "/" | "/vendas" | null;
+  destination: PageDestination | null;
 };
 type Policies = { page: Rule; conversion: Rule };
 type Change = { revision: string; changedAt: string; policies: Policies };
@@ -29,7 +38,7 @@ function fields(input: unknown, keys: string[]) {
     return d.value as unknown;
   });
 }
-function parseRule(input: unknown): Rule {
+function parseRule(input: unknown, legacy = false): Rule {
   const [enabled, paused, destination] = fields(input, [
     "enabled",
     "paused",
@@ -38,8 +47,8 @@ function parseRule(input: unknown): Rule {
   if (
     typeof enabled !== "boolean" ||
     typeof paused !== "boolean" ||
-    (destination !== "/" &&
-      destination !== "/vendas" &&
+    ((!isPageDestination(destination) ||
+      (legacy && destination !== "/" && destination !== "/vendas")) &&
       destination !== null) ||
     (enabled && destination === null)
   )
@@ -95,31 +104,90 @@ export async function saveProjectPolicies(
   if (typeof revision !== "string" || !validId(revision)) throw new TypeError();
   const [p, c] = fields(policies, ["page", "conversion"]);
   const page = parseRule(p),
-    conversion = parseRule(c);
-  return withProject(db, id, async (client) => {
-    const current = await readProjectPolicies(client, id);
-    if (!current) return null;
-    if (current.revision !== revision.toLowerCase())
-      throw new PolicyConflictError();
-    if (
-      JSON.stringify(current.policies) === JSON.stringify({ page, conversion })
-    )
-      return current;
-    await client.query(
-      `WITH updated AS (
+    conversion = parseRule(c, true);
+  return withProject(db, id, (client) =>
+    writePolicies(client, id, revision, page, conversion),
+  );
+}
+
+export async function writePolicies(
+  client: PoolClient,
+  id: string,
+  revision: string,
+  page: Rule,
+  conversion: Rule,
+) {
+  const current = await readProjectPolicies(client, id);
+  if (!current) return null;
+  if (current.revision !== revision.toLowerCase())
+    throw new PolicyConflictError();
+  if (JSON.stringify(current.policies) === JSON.stringify({ page, conversion }))
+    return current;
+  await client.query(
+    `WITH updated AS (
  UPDATE public.projects SET policies_saved=true,policy_revision=gen_random_uuid() WHERE id=$1 RETURNING id,policy_revision)
  INSERT INTO public.policy_history(project_id,revision,page_enabled,page_paused,page_destination,conversion_enabled,conversion_paused,conversion_destination)
  SELECT id,policy_revision,$2,$3,$4,$5,$6,$7 FROM updated`,
-      [
-        id,
-        page.enabled,
-        page.paused,
-        page.destination,
-        conversion.enabled,
-        conversion.paused,
-        conversion.destination,
-      ],
+    [
+      id,
+      page.enabled,
+      page.paused,
+      page.destination,
+      conversion.enabled,
+      conversion.paused,
+      conversion.destination,
+    ],
+  );
+  return readProjectPolicies(client, id);
+}
+
+// One project lock protects both revisions. Only the requested action comes from the client.
+export async function saveRedirect(db: Pool, id: string, input: unknown) {
+  const [action, policyRevision, percentageRevision, rule, rates] = fields(
+    input,
+    ["action", "policyRevision", "percentageRevision", "rule", "rates"],
+  );
+  if (
+    (action !== "page" && action !== "conversion") ||
+    typeof policyRevision !== "string" ||
+    !validId(policyRevision) ||
+    typeof percentageRevision !== "string" ||
+    !validId(percentageRevision)
+  )
+    throw new TypeError();
+  return withProject(db, id, async (client) => {
+    const config = await readProjectPolicies(client, id);
+    const traffic = await readProjectPercentages(client, id);
+    if (!config || !traffic) return null;
+    let next: Rule;
+    if (action === "page") next = parseRule(rule);
+    else {
+      const [enabled, paused] = fields(rule, ["enabled", "paused"]);
+      // Schema 024 requires a legacy path when enabled. Only the individual
+      // page_ctas mapping supplies the actual destination for a click.
+      const destination =
+        config.policies.conversion.destination ?? (enabled ? "/" : null);
+      next = parseRule({ enabled, paused, destination }, true);
+    }
+    const percentages = parsePercentages({
+      ...traffic.percentages,
+      [action]: rates,
+    });
+    const policies = { ...config.policies, [action]: next };
+    const updated = await writePolicies(
+      client,
+      id,
+      policyRevision,
+      policies.page,
+      policies.conversion,
     );
-    return readProjectPolicies(client, id);
+    const saved = await writePercentages(
+      client,
+      id,
+      percentageRevision,
+      percentages,
+    );
+    if (!updated || !saved) throw Error("Projeto indisponível.");
+    return { config: updated, traffic: saved };
   });
 }

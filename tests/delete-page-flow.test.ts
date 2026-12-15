@@ -59,6 +59,9 @@ test("T4 • excluir página arquivada preserva a irmã ativa e retorna ao Dashb
     const projects = page.getByRole("region", { name: "Lista de projetos" });
     await projects.getByLabel("Buscar projetos").fill(project);
     await projects.getByRole("button").filter({ hasText: project }).click();
+    await page
+      .getByRole("tab", { name: "Conversões", exact: true })
+      .press("Enter");
     const catalog = page.getByRole("region", { name: "Páginas originais" });
     await catalog.getByRole("button", { name: "Ver páginas" }).click();
     const cards = catalog.getByRole("article");

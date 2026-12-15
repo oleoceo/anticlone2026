@@ -100,84 +100,45 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
       name: "Avaliação local de políticas",
       exact: true,
     });
-    await panel.waitFor();
-    const sections = page.getByRole("group", {
-      name: "Seções do projeto",
-      exact: true,
-    });
-    const group = (name: string) =>
-      sections.getByRole("group", { name, exact: true });
-    async function checkGroups(linked: boolean) {
-      await sections.waitFor();
-      const groups = [
-        ["Configurar proteção", "Políticas", "Percentuais", "Páginas"],
-        ...(linked ? [["Testar", "Guia", "Avaliar"]] : []),
-        ["Acompanhar", "Resumo", "Incidentes", "Alertas"],
-        ["Administrar", "Cadastro", "Origens", "Instalações"],
-      ];
-      expect(await sections.getByRole("group").count()).toBe(groups.length);
-      for (const [name, ...labels] of groups) {
-        const buttons = group(name).getByRole("button");
-        expect(await buttons.count()).toBe(labels.length);
-        for (const label of labels) {
-          const button = group(name).getByRole("button", {
-            name: label,
-            exact: true,
-          });
-          expect(await button.isVisible()).toBe(true);
-          expect(
-            await button.evaluate((el) => {
-              const rect = el.getBoundingClientRect();
-              return (
-                rect.left >= 0 &&
-                rect.right <= innerWidth &&
-                el.scrollWidth <= el.clientWidth
-              );
-            }),
-          ).toBe(true);
-        }
-      }
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth),
-      ).toBeLessThanOrEqual(360);
-    }
-    await checkGroups(true);
-    async function checkFocus(id: string) {
+    const sections = page.getByRole("tablist", { name: "Seções do projeto" });
+    const tab = (name: string) =>
+      sections.getByRole("tab", { name, exact: true });
+    async function checkFocus(name: string) {
       await expect
         .poll(() =>
-          page.locator("#section-" + id).evaluate((el) => {
-            const rect = el.getBoundingClientRect();
+          tab(name).evaluate((el) => {
+            const r = el.getBoundingClientRect();
             return (
               el.matches(":focus-visible") &&
-              rect.top >= 0 &&
-              rect.bottom <= innerHeight
+              el.getAttribute("aria-selected") === "true" &&
+              r.top >= 0 &&
+              r.bottom <= innerHeight &&
+              r.left >= 0 &&
+              r.right <= innerWidth
             );
           }),
         )
         .toBe(true);
+      expect(await page.getByRole("tabpanel").count()).toBe(1);
     }
-    const guide = group("Testar").getByRole("button", {
-      name: "Guia",
-      exact: true,
-    });
-    await enter(guide);
-    await checkFocus("guide");
-    await enter(
-      group("Administrar").getByRole("button", {
-        name: "Cadastro",
-        exact: true,
-      }),
-    );
-    await checkFocus("registration");
-    await guide.focus();
-    await page.keyboard.press("Tab");
-    expect(
-      await group("Testar")
-        .getByRole("button", { name: "Avaliar", exact: true })
-        .evaluate((el) => el.matches(":focus-visible")),
-    ).toBe(true);
-    await page.keyboard.press("Enter");
-    await checkFocus("evaluation");
+    await sections.waitFor();
+    expect(await sections.getByRole("tab").allTextContents()).toEqual([
+      "Resumo",
+      "Proteção",
+      "Conversões",
+      "Incidentes",
+      "Instalação",
+    ]);
+    await tab("Resumo").press("End");
+    await checkFocus("Instalação");
+    await page.keyboard.press("Home");
+    await checkFocus("Resumo");
+    await page.keyboard.press("ArrowRight");
+    await checkFocus("Proteção");
+    await panel.waitFor();
+    await page
+      .getByRole("heading", { name: "Como testar a proteção" })
+      .waitFor();
     const data = {
       projectId: local.project,
       sessionId,
@@ -433,30 +394,12 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
       { width: 360, height: 740 },
     ]) {
       await page.setViewportSize(viewport);
-      const order = await page
-        .locator('h2[id^="section-"]')
-        .evaluateAll((nodes) => nodes.map((node) => node.id.slice(8)));
-      expect(order).toEqual([
-        "policies",
-        "percentages",
-        "pages",
-        "guide",
-        "evaluation",
-        "summary",
-        "incidents",
-        "alerts",
-        "registration",
-        "origins",
-        "installations",
-      ]);
-      await enter(
-        group("Configurar proteção").getByRole("button", {
-          name: "Percentuais",
-        }),
-      );
-      await checkFocus("percentages");
-      await enter(group("Testar").getByRole("button", { name: "Avaliar" }));
-      await checkFocus("evaluation");
+      await tab("Proteção").press("ArrowRight");
+      await checkFocus("Conversões");
+      await page.getByRole("heading", { name: "Páginas originais" }).waitFor();
+      expect(await panel.isVisible()).toBe(false);
+      await page.keyboard.press("ArrowLeft");
+      await checkFocus("Proteção");
       await checkDraft("late");
       expect(
         await page.evaluate(
@@ -519,10 +462,9 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
         .getByRole("button", { name: "Dashboard", exact: true }),
     );
     await openProject(id);
-    await checkGroups(false);
-    expect(await group("Testar").count()).toBe(0);
+    await enter(tab("Proteção"));
     expect(
-      await sections.getByRole("button", { name: /^(Guia|Avaliar)$/ }).count(),
+      await page.getByRole("region", { name: "Testar", exact: true }).count(),
     ).toBe(0);
     expect(await panel.count()).toBe(0);
   } finally {

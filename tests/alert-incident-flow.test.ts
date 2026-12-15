@@ -76,6 +76,9 @@ test("T4 • alertas do projeto em 360 px devolvem foco ao acionador no retorno 
       .getByRole("button")
       .filter({ hasText: local.project })
       .click();
+    await page
+      .getByRole("tab", { name: "Incidentes", exact: true })
+      .press("Enter");
     const history = page.getByRole("region", { name: "Histórico de alertas" });
     await history.getByRole("button", { name: "Ver alertas" }).click();
     const cards = history.getByRole("article");

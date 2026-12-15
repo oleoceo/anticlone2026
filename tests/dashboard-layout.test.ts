@@ -84,6 +84,7 @@ test("T4 • login e visão geral por teclado sem rolagem horizontal", async () 
       await tabTo(page, button("Meus projetos"));
       await tabTo(page, button("Incidentes"));
       await tabTo(page, button("Configurações"));
+      await tabTo(page, button("+ Novo projeto"));
       await tabTo(page, overview.getByLabel("Projeto do resumo"));
       const period = overview.getByLabel("Período de abertura");
       await tabTo(page, period);

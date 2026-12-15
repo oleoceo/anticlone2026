@@ -612,3 +612,22 @@ O proprietário prioriza números observáveis. B14 depende do cadastro #35 e da
 
 ### M4B #153 · Acoes234
 O aceite em DEPLOYMENT exige separar seleção, ação e confirmação. As chegadas #216E contam tentativas, sem deduplicação por sessão. Maestro em Acoes234 ac/m4b-acoes234 sobre 4060731 responde pelo contrato privado apps/admin/overview.ts, Dashboard e testes T4/T5. Exibir por ação sessões avaliadas, elegíveis, selecionadas, com 303 e com chegada 200. Recorte UTC por avaliação, vínculo e prova vigentes. Não inferir mitigação. Ingestao75 revisa SQL, Frontend a interface, Painel75 confere cobertura, CarolCI conduz o GitHub. Validar PG17, Chromium, filtros, reavaliação, múltiplas ofertas e 503.
+
+### M4A B3 B5–7 B11 · Painel235
+O proprietário não consegue descobrir o fluxo de uso. A implementação intercalou operação e diagnóstico e substituiu abas por rolagem. Corrigir o painel existente numa entrega em Painel235, ac/painel235 sobre 733f8d4. Base nos wireframes do briefing, preservando as quatro áreas. Maestro integra apps/web, dados privados e testes Chromium. Frontend revisa jornada e apresentação, Painel75 confere fluxos e testes, Ingestao75 revisa dados disponíveis e isolamento, CarolCI conduz GitHub. Validar nova entrada, projeto, conversões, proteção, instalação, incidentes, foco, rascunhos, telas estreitas e dados indisponíveis.
+
+### M4A B11–12 · Feedback do proprietário após a prévia do Painel235
+A navegação melhorou, mas a configuração de proteção continua confusa. Impacto alto na operação. A tela deve apresentar duas funções independentes, cada uma com seu estado, escolha de tipos de tráfego e percentual por tipo no mesmo bloco.
+
+- **Redirecionamento de página** define o destino da visita à página.
+- **Redirecionamento de CTA** atua no clique. Ao selecionar uma página autorizada, mostrar os links identificados, permitir escolher as URLs individualmente e associar a cada uma o destino correspondente. Exibir origem e destino lado a lado e distinguir links descobertos de mapeamentos salvos. Acesso direto ao inventário de Conversões a partir desta função.
+
+Dependências observadas em 22e1251. O editor pede um destino geral de CTA, mas a visita comum usa o destino mapeado por página e link. Alinhar a validação e a apresentação antes de retirar o campo. A descoberta do laboratório cobre apenas três rotas de checkout sintéticas. O suporte a outras URLs autorizadas continua pendente.
+Aceite em Chromium e PG17. Salvar e recarregar tráfego e percentuais distintos para cada função sem alterar a outra. Mapear dois links da mesma página para destinos diferentes, editar um, recarregar e verificar que o outro permaneceu intacto. Demonstrar cada função isolada e ambas juntas, inclusive quando a página permanece aberta e o CTA é acionado.
+Execução na mesma entrega Painel235 e no mesmo PR. Maestro responde pela transação privada por ação, interface e testes. Ingestao75 revisou o contrato e o isolamento. Manter os destinos autorizados do laboratório. Descoberta de URLs externas depende de escopo e validação próprios.
+
+### Painel235 · B12 Inventário de conversões
+A entrada por Proteção ainda exige percorrer controles de cadastro, pausa e arquivo para localizar os CTAs. Maestro ajusta Pages e PageCtas na mesma entrega e preserva o contrato privado. Ao entrar pelo cartão de CTA, mostrar os links da página única ou permitir escolher entre páginas. Conservar o rascunho por página e separar o gerenciamento do catálogo. Validar em Chromium com PG17, teclado, duas páginas, mapeamento, filtros e recarga.
+
+### Painel235 · B11–12 Destinos digitáveis
+O proprietário aprovou a organização e pediu URLs de destino próprias para página e CTA. O contrato atual fixa os destinos no formulário, no motor e em três restrições SQL. Maestro responde por interface, contrato, migração 030 e testes no mesmo PR. Aceitar URL completa do original ou caminho, preservar a separação entre fontes conhecidas e destinos e testar gravação, recarga, navegação, recibos e rejeição de origem alheia. Novas rotas sintéticas /pagina/<nome> e /oferta/<nome> na instância original. Sem rede externa, VPS ou produção.

@@ -1,5 +1,12 @@
 import type { TrafficAttribution } from "../analytics/traffic.js";
-import { ctaPaths, type CtaPath } from "./checkout.js";
+import {
+  isPageDestination,
+  isCtaDestination,
+  type PageDestination,
+  type CtaDestination,
+  ctaPaths,
+  type CtaPath,
+} from "./checkout.js";
 
 type Route = "/" | "/vendas";
 export type ExecutionDecision = Readonly<
@@ -24,8 +31,8 @@ export type ExecutionDecision = Readonly<
     evaluatedAt: string;
     expiresAt: string;
   } & (
-    | { action: "page"; cta: null; destination: Route }
-    | { action: "conversion"; cta: CtaPath; destination: CtaPath }
+    | { action: "page"; cta: null; destination: PageDestination }
+    | { action: "conversion"; cta: CtaPath; destination: CtaDestination }
   )
 >;
 
@@ -39,7 +46,7 @@ export type ExecutionEvent = Readonly<
       | {
           kind: "destination";
           origin: string;
-          path: Route | CtaPath;
+          path: PageDestination | CtaDestination;
           status: 200 | 503;
         }
     )
@@ -143,13 +150,13 @@ function decision(input: unknown): ExecutionDecision {
   const checkout = (p: unknown) => ctaPaths.some((path) => path === p);
   check(route(d.path));
   if (d.action === "page")
-    check(d.cta === null && r.cta === null && route(d.destination));
+    check(d.cta === null && r.cta === null && isPageDestination(d.destination));
   else
     check(
       d.action === "conversion" &&
         checkout(d.cta) &&
         uuid(r.cta) &&
-        checkout(d.destination),
+        isCtaDestination(d.destination),
     );
   check(
     ["paid", "organic", "referral", "unknown", "unavailable"].some(

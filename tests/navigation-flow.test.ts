@@ -129,7 +129,7 @@ test("T4 • navegação principal e retorno por teclado em 360, 860 e 1440 px",
       for (const button of await nav.getByRole("button").all()) {
         const size = await button.evaluate((el) => {
           const range = document.createRange();
-          range.selectNodeContents(el);
+          range.selectNodeContents(el.lastChild!);
           return {
             lines: range.getClientRects().length,
             fits: el.scrollWidth <= el.clientWidth,
@@ -188,23 +188,28 @@ test("T4 • navegação principal e retorno por teclado em 360, 860 e 1440 px",
       const back = page.getByRole("button", { name: "← Voltar", exact: true });
       await back.waitFor();
       await checkWidth(page, "Detalhe do projeto");
-      const shortcuts = page.getByRole("group", { name: "Seções do projeto" });
+      const shortcuts = page.getByRole("tablist", {
+        name: "Seções do projeto",
+      });
       for (const [name, target] of [
-        ["Políticas", "Políticas de proteção"],
-        ["Percentuais", "Percentuais de proteção"],
-        ["Origens", "Origens autorizadas"],
-        ["Páginas", "Páginas originais"],
+        ["Proteção", "Redirecionamento de página"],
+        ["Proteção", "Redirecionamento de CTA"],
+        ["Proteção", "Origens autorizadas"],
+        ["Conversões", "Páginas originais"],
         ["Resumo", "Resumo do período"],
         ["Incidentes", "Incidentes"],
-        ["Alertas", "Histórico de alertas"],
-        ["Instalações", "Instalações"],
+        ["Incidentes", "Histórico de alertas"],
+        ["Instalação", "Instalações"],
       ]) {
-        await shortcuts
-          .getByRole("button", { name, exact: true })
-          .press("Enter");
-        await expectFocus(
-          page.getByRole("heading", { name: target, exact: true }),
-        );
+        const tab = shortcuts.getByRole("tab", { name, exact: true });
+        await tab.press("Enter");
+        await expectFocus(tab);
+        const visible = page.getByRole("tabpanel");
+        expect(await visible.count()).toBe(1);
+        await visible
+          .getByRole("heading", { name: target, exact: true })
+          .waitFor();
+        await checkWidth(page, name);
       }
       await back.press("Enter");
       await expectFocus(card);

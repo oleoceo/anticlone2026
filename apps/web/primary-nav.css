@@ -143,3 +143,14 @@ main.admin-shell .dashboard:has(+ [role="status"]:last-child) {
     box-shadow: inset 3px 0 0 var(--accent);
   }
 }
+
+.primary-nav svg {
+  display: none;
+}
+@media (min-width: 64rem) {
+  .primary-nav svg {
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 10px;
+  }
+}

@@ -23,6 +23,96 @@ function time(value: string | null) {
   if (!value || !Number.isFinite(Date.parse(value))) return "Não informado";
   return new Date(value).toISOString().replace("T", " ").replace("Z", " UTC");
 }
+export function ProjectSummary({
+  projectId,
+  busy,
+  request,
+  run,
+}: Pick<ActivityProps, "projectId" | "busy" | "request" | "run">) {
+  const base = "/projects/" + projectId;
+  const [days, setDays] = useState("7");
+  const [summary, setSummary] = useState<Summary | null>(null);
+  return (
+    <section className="activity" aria-label="Resumo do período">
+      <h2 tabIndex={-1} id="section-summary">
+        Resumo do período
+      </h2>
+      <form
+        className="range"
+        onChange={() => setSummary(null)}
+        onSubmit={(event) => {
+          event.preventDefault();
+          const values = new FormData(event.currentTarget);
+          void run(async () => {
+            setSummary(null);
+            const end =
+              days === "custom"
+                ? Date.parse(values.get("end") + "T00:00:00Z") + 86400000
+                : Date.now();
+            const start =
+              days === "custom"
+                ? Date.parse(values.get("start") + "T00:00:00Z")
+                : end - Number(days) * 86400000;
+            if (!(start < end)) throw Error("Confira a ordem das datas.");
+            const params = new URLSearchParams({
+              from: new Date(start).toISOString(),
+              to: new Date(end).toISOString(),
+            });
+            setSummary((await request(base + "/summary?" + params)) as Summary);
+          });
+        }}
+      >
+        <label>
+          Período do resumo
+          <select
+            value={days}
+            disabled={busy}
+            onChange={(event) => setDays(event.target.value)}
+          >
+            {[7, 30, 90].map((n) => (
+              <option key={n} value={n}>
+                Últimos {n} dias
+              </option>
+            ))}
+            <option value="custom">Personalizado (UTC)</option>
+          </select>
+        </label>
+        {days === "custom" && (
+          <>
+            <label>
+              Início
+              <input type="date" name="start" required disabled={busy} />
+            </label>
+            <label>
+              Fim inclusivo
+              <input type="date" name="end" required disabled={busy} />
+            </label>
+          </>
+        )}
+        <button disabled={busy}>Consultar resumo</button>
+      </form>
+      {summary && (
+        <div className="metrics" aria-live="polite">
+          {Object.entries({
+            Runtime: summary.runtime,
+            Legacy: summary.legacy,
+            "Novos incidentes": summary.incidents,
+            "Alertas entregues": summary.delivered,
+          }).map(([label, value]) => (
+            <div key={label}>
+              {label}
+              <strong>{value}</strong>
+            </div>
+          ))}
+        </div>
+      )}
+      <p>
+        Runtime e Legacy contam registros recebidos. O período se aplica apenas
+        ao resumo.
+      </p>
+    </section>
+  );
+}
 export function ProjectActivity({
   openCenter,
   pageChange,
@@ -41,8 +131,6 @@ export function ProjectActivity({
   }, [busy, detail]);
   const alertIncident = useAlertIncident({ busy, request, run, pageChange });
   const [alerts, setAlerts] = useState<Alert[] | null>(null);
-  const [days, setDays] = useState("7");
-  const [summary, setSummary] = useState<Summary | null>(null);
   const base = "/projects/" + projectId;
   const path = base + "/incidents";
   const [filters, setFilters] = useState<IncidentFilterValues>({
@@ -68,86 +156,6 @@ export function ProjectActivity({
   }
   return (
     <>
-      <section className="activity" aria-label="Resumo do período">
-        <h2 tabIndex={-1} id="section-summary">
-          Resumo do período
-        </h2>
-        <form
-          className="range"
-          onChange={() => setSummary(null)}
-          onSubmit={(event) => {
-            event.preventDefault();
-            const values = new FormData(event.currentTarget);
-            void run(async () => {
-              setSummary(null);
-              const end =
-                days === "custom"
-                  ? Date.parse(values.get("end") + "T00:00:00Z") + 86400000
-                  : Date.now();
-              const start =
-                days === "custom"
-                  ? Date.parse(values.get("start") + "T00:00:00Z")
-                  : end - Number(days) * 86400000;
-              if (!(start < end)) throw Error("Confira a ordem das datas.");
-              const params = new URLSearchParams({
-                from: new Date(start).toISOString(),
-                to: new Date(end).toISOString(),
-              });
-              setSummary(
-                (await request(base + "/summary?" + params)) as Summary,
-              );
-            });
-          }}
-        >
-          <label>
-            Período do resumo
-            <select
-              value={days}
-              disabled={busy}
-              onChange={(event) => setDays(event.target.value)}
-            >
-              {[7, 30, 90].map((n) => (
-                <option key={n} value={n}>
-                  Últimos {n} dias
-                </option>
-              ))}
-              <option value="custom">Personalizado (UTC)</option>
-            </select>
-          </label>
-          {days === "custom" && (
-            <>
-              <label>
-                Início
-                <input type="date" name="start" required disabled={busy} />
-              </label>
-              <label>
-                Fim inclusivo
-                <input type="date" name="end" required disabled={busy} />
-              </label>
-            </>
-          )}
-          <button disabled={busy}>Consultar resumo</button>
-        </form>
-        {summary && (
-          <div className="metrics" aria-live="polite">
-            {Object.entries({
-              Runtime: summary.runtime,
-              Legacy: summary.legacy,
-              "Novos incidentes": summary.incidents,
-              "Alertas entregues": summary.delivered,
-            }).map(([label, value]) => (
-              <div key={label}>
-                {label}
-                <strong>{value}</strong>
-              </div>
-            ))}
-          </div>
-        )}
-        <p>
-          Runtime e Legacy contam registros recebidos. O período se aplica
-          apenas ao resumo.
-        </p>
-      </section>
       <section className="activity" aria-label="Incidentes do projeto">
         <h2 tabIndex={-1} id="section-incidents">
           Incidentes

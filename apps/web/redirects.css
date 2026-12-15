@@ -1,0 +1,126 @@
+.redirects {
+  container-type: inline-size;
+}
+.redirects h2,
+.redirects h3 {
+  margin: 0;
+}
+.redirects > p {
+  margin: 8px 0;
+}
+.redirects [role="status"]:empty {
+  margin: 0;
+}
+.redirect-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.redirect-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(14px, 2.25cqi, 24px);
+  background: var(--panel);
+  border: 1px solid #405676;
+  border-top: 3px solid var(--tone);
+  border-radius: 14px;
+  --tone: var(--accent);
+}
+.redirect-card + .redirect-card {
+  --tone: #a9caff;
+}
+.redirect-card small {
+  color: var(--tone);
+}
+.redirect-card h3 {
+  font-size: 1.25rem;
+  margin-top: 6px;
+}
+.redirect-card p {
+  margin: 8px 0 16px;
+}
+.redirect-switches {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+.redirect-switches label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.redirect-switches input[type="checkbox"] {
+  margin: 0;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--tone);
+}
+.redirect-target {
+  margin: 10px 0 18px;
+}
+.redirect-target :is(input, button) {
+  display: block;
+  width: 100%;
+  margin: 6px 0 0;
+  min-height: 48px;
+}
+.redirect-card fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.redirect-card legend {
+  padding: 0;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.redirect-card .range {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: 10px;
+}
+.redirect-card .range label {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  font-size: 0.9rem;
+}
+.redirect-card .range select {
+  width: 100%;
+  margin: 4px 0;
+  min-height: 44px;
+}
+.redirect-card .primary:enabled {
+  background: var(--tone);
+}
+.redirect-history {
+  margin-top: 20px;
+}
+.redirect-history summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.redirect-target input {
+  background: #10192b;
+  border: 1px solid var(--control-border);
+  border-radius: 9px;
+  padding: 10px;
+  color: inherit;
+  font: inherit;
+}
+@container (min-width:41rem) and (max-width:48rem) {
+  .redirect-card h3 {
+    font-size: 1.1rem;
+  }
+  .redirect-switches {
+    font-size: 0.9rem;
+  }
+  .redirect-card .range select {
+    padding-inline: 5px;
+  }
+}

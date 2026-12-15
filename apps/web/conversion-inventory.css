@@ -1,0 +1,97 @@
+.conversion-picker {
+  margin: 18px 0;
+}
+.conversion-picker label {
+  font-weight: 600;
+}
+.conversion-picker select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  background: #10192b;
+  border: 1px solid var(--control-border);
+  border-radius: 9px;
+  color: inherit;
+  padding: 11px;
+  font: inherit;
+}
+.activity article.conversion-page {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 1rem;
+  container-type: inline-size;
+}
+.conversion-page h3 {
+  margin: 0;
+}
+.conversion-page [role="status"]:empty {
+  margin: 0;
+}
+.conversion-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 16px;
+  border: 1px solid #405676;
+  background: var(--panel);
+  padding: 16px;
+  border-radius: 12px;
+  margin: 10px 0;
+}
+.conversion-link strong {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: 1.1rem;
+  letter-spacing: 0;
+}
+.conversion-link span {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--accent);
+  font-size: 0.9rem;
+  text-align: right;
+}
+.conversion-link code {
+  grid-column: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.conversion-link button {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+}
+.conversion-link:not(:has(strong)) code + button {
+  grid-row: 1;
+}
+.conversion-page fieldset {
+  margin: 18px 0;
+  padding: 16px;
+}
+@container (max-width:30rem) {
+  .conversion-link {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .conversion-link :is(button, span),
+  .conversion-link:not(:has(strong)) code + button {
+    grid-column: 1;
+    grid-row: auto;
+    text-align: left;
+  }
+  .conversion-link button {
+    margin-top: 6px;
+  }
+}
+
+.conversion-page .link-count {
+  font-size: 0.9rem;
+  margin: 8px 0;
+  color: var(--muted);
+}
+.conversion-page .link-count time {
+  font-size: inherit;
+}
+.conversion-page .conversion-link strong {
+  overflow-wrap: anywhere;
+}

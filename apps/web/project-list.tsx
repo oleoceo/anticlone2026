@@ -45,37 +45,28 @@ export function ProjectList({
 
   return (
     <section aria-label="Lista de projetos">
-      <h2>Projetos cadastrados</h2>
-      <label>
-        Situação do projeto
-        <select
-          disabled={busy}
-          value={archived ? "archived" : "current"}
-          onChange={(e) => setArchived(e.target.value === "archived")}
-        >
-          <option value="current">Não arquivados</option>
-          <option value="archived">Arquivados</option>
-        </select>
-      </label>
-      <p>
-        O cadastro local não instala scripts. Os dados são descartados ao
-        reiniciar o laboratório.
-      </p>
-      <p>
-        Completa indica que todas as instalações têm registros de Runtime e
-        Legacy. Parcial indica que há registros, mas falta alguma fonte em pelo
-        menos uma instalação.
-      </p>
-      <label>
-        Buscar projetos
-        <input
-          type="search"
-          value={search}
-          placeholder="Nome, UUID ou origem"
-          onChange={(event) => setSearch(event.target.value)}
-        />
-      </label>
-      <div className="range">
+      <div className="project-filters">
+        <label>
+          Buscar projetos
+          <input
+            type="search"
+            value={search}
+            placeholder="Nome, UUID ou origem"
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+        <label>
+          Situação do projeto
+          <select
+            disabled={busy}
+            value={archived ? "archived" : "current"}
+            onChange={(e) => setArchived(e.target.value === "archived")}
+          >
+            <option value="current">Não arquivados</option>
+            <option value="archived">Arquivados</option>
+          </select>
+        </label>
+
         <label>
           Cobertura do projeto
           <select
@@ -108,27 +99,56 @@ export function ProjectList({
             ? "Nenhum projeto encontrado com esses filtros."
             : `Projetos exibidos · ${results.length} de ${scoped.length}.`}
       </p>
-      {results.map((project) => (
-        <button
-          type="button"
-          key={project.id}
-          id={"project-" + project.id}
-          className="project"
-          disabled={busy}
-          onClick={() => open(project.id)}
-        >
-          <span>
-            {project.name}
-            <code>{project.originalOrigin}</code>
-            <code>{project.id}</code>
-            {project.alertsPaused && (
-              <p className="warning">Alertas pausados</p>
-            )}
-            <small>Cobertura · {coverageLabels[project.coverage]}</small>
-          </span>
-          <b aria-hidden>→</b>
-        </button>
-      ))}
+      <div className="project-grid">
+        {results.map((project) => (
+          <button
+            type="button"
+            key={project.id}
+            id={"project-" + project.id}
+            className="project"
+            disabled={busy}
+            onClick={() => open(project.id)}
+          >
+            <span className="card-content">
+              {project.name}
+              <code>{project.originalOrigin}</code>
+              <span className="project-id">{project.id}</span>
+              {project.alertsPaused && (
+                <p className="warning">Alertas pausados</p>
+              )}
+              <small>Cobertura · {coverageLabels[project.coverage]}</small>
+              <span className="card-numbers">
+                <span>
+                  Incidentes ativos<strong>{project.activeIncidents}</strong>
+                </span>
+                <span>
+                  Sessões
+                  {project.sessionMetrics.coverage === "partial"
+                    ? " (parcial)"
+                    : ""}
+                  <strong>
+                    {project.sessionMetrics.sessions ?? "Indisponível"}
+                  </strong>
+                </span>
+              </span>
+            </span>
+            <b aria-hidden>→</b>
+          </button>
+        ))}
+      </div>
+      <details>
+        <summary>Como interpretar a cobertura</summary>
+        <p>
+          Completa indica registros de Runtime e Legacy em todas as instalações.
+          Parcial indica que falta uma fonte em pelo menos uma instalação. O
+          cadastro não instala o código no site.
+        </p>
+        <p>
+          As sessões contam vínculos vigentes nas evidências de incidentes,
+          inclusive encerrados. No laboratório, reiniciar o exemplo descarta os
+          dados.
+        </p>
+      </details>
     </section>
   );
 }

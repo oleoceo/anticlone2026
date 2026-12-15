@@ -1,8 +1,8 @@
-import { ProjectLinks } from "./project-links.js";
+import { ProjectTabs, type ProjectTab } from "./project-links.js";
 import { PolicyPanel } from "./policy-panel.js";
 import { StaleCta } from "./page-ctas.js";
 import { PolicyEditor, StalePolicies } from "./project-policies.js";
-import { PercentageEditor, StalePercentages } from "./project-percentages.js";
+
 import { QueueHealthPanel } from "./queue-health.js";
 import { Storage } from "./storage.js";
 import type { IncidentFilterValues } from "./incident-filters.js";
@@ -25,7 +25,11 @@ import { Dashboard } from "./dashboard.js";
 import { NotificationPanel } from "./notifications.js";
 import { EndpointPanel } from "./endpoints.js";
 import { Installations } from "./installations.js";
-import { IncidentMissing, ProjectActivity } from "./activity.js";
+import {
+  IncidentMissing,
+  ProjectActivity,
+  ProjectSummary,
+} from "./activity.js";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import type {
@@ -134,6 +138,8 @@ function Panel({
     archived: boolean;
   } | null>(null);
   const [selected, setSelected] = useState<ProjectDetails | null>(null);
+  const [linksRequest, setLinksRequest] = useState(0);
+  const [tab, setTab] = useState<ProjectTab>("summary");
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(initial);
   const [message, setMessage] = useState(notice);
@@ -251,6 +257,8 @@ function Panel({
   function openProject(id: string) {
     void run(async () => {
       const data = await request("/projects/" + id);
+      setLinksRequest(0);
+      setTab("summary");
       setSelected(data);
       setArea("projects");
       setArchived(data.archived);
@@ -295,22 +303,14 @@ function Panel({
         throw Error("Confira o nome e os caminhos do CTA.");
       throw Error("CTAs indisponíveis. Atualize as páginas do projeto.");
     }
-    if (path.endsWith("/policies") && !res.ok) {
+    if (path.endsWith("/redirect") && !res.ok) {
       if (res.status === 409)
         throw new StalePolicies(
-          "Políticas alteradas em outra sessão. Recarregue as políticas antes de salvar.",
+          "Configuração alterada em outra sessão. Recarregue antes de salvar.",
         );
-      if (res.status === 400) throw Error("Confira os destinos das políticas.");
-      throw Error("Políticas indisponíveis. Atualize o projeto.");
-    }
-    if (path.endsWith("/percentages") && !res.ok) {
-      if (res.status === 409)
-        throw new StalePercentages(
-          "Percentuais alterados em outra sessão. Recarregue os percentuais antes de salvar.",
-        );
-      if (res.status === 400)
-        throw Error("Confira os percentuais de página e conversão.");
-      throw Error("Percentuais indisponíveis. Atualize o projeto.");
+      throw Error(
+        "Não foi possível confirmar a gravação. Recarregue a proteção.",
+      );
     }
     if (path.includes("/pages/") && path.endsWith("/delete") && !res.ok) {
       if (res.status === 409)
@@ -639,6 +639,8 @@ function Panel({
         headers: { ...json, "X-CSRF-Token": report!.csrf },
         body,
       });
+      setLinksRequest(0);
+      setTab("summary");
       setSelected({ ...saved, installations: [] });
       setCreating(false);
       setMessage("Projeto cadastrado.");
@@ -674,6 +676,19 @@ function Panel({
       <header>
         <div>
           <strong>
+            <svg
+              aria-hidden="true"
+              width="29"
+              height="32"
+              viewBox="0 0 32 36"
+              fill="none"
+              stroke="var(--accent)"
+              strokeWidth="2.5"
+              strokeLinejoin="round"
+            >
+              <path d="M16 2 30 7v10q0 10-14 17Q2 27 2 17V7z" />
+              <path d="m9 22 7-13 7 13-7-3z" />
+            </svg>
             Anti<span>Clone</span>
           </strong>
           <small>LABORATÓRIO</small>
@@ -796,7 +811,20 @@ function Panel({
                 </>
               ) : area === "dashboard" ? (
                 <>
-                  <h1>Dashboard</h1>
+                  <div className="row screen-heading">
+                    <h1>Dashboard</h1>
+                    <button
+                      className="primary"
+                      disabled={busy}
+                      onClick={() => {
+                        setArea("projects");
+                        setCreating(true);
+                        setMessage("");
+                      }}
+                    >
+                      + Novo projeto
+                    </button>
+                  </div>
                   <Dashboard
                     key={navVersion}
                     busy={busy}
@@ -851,266 +879,315 @@ function Panel({
                   <button disabled={busy} onClick={back}>
                     ← Voltar
                   </button>
-                  <h1>{selected.name}</h1>
-                  <ProjectLinks lab={labActive} />
+                  <h1 className="project-title">{selected.name}</h1>
+                  <p className="project-origin">{selected.originalOrigin}</p>
+
                   {selected.archived && (
                     <p className="warning">
                       Projeto arquivado. Histórico disponível para consulta.
                     </p>
                   )}
-                  <section aria-label="Configurar proteção">
-                    <p className="task-label">Configurar proteção</p>
-                    <PolicyEditor
-                      key={"policies-" + selected.id + selected.archived}
-                      projectId={selected.id}
-                      archived={selected.archived}
-                      csrf={report.csrf}
-                      busy={busy}
-                      request={request}
-                      run={run}
-                    />
-                    <PercentageEditor
-                      key={"percentages-" + selected.id + selected.archived}
-                      projectId={selected.id}
-                      archived={selected.archived}
-                      csrf={report.csrf}
-                      busy={busy}
-                      request={request}
-                      run={run}
-                    />
-                    <Pages
-                      linked={selected.installations.some(
-                        (i) => i.id === report.labInstallation,
-                      )}
-                      remove={(id, revision) =>
-                        removePage(selected.id, id, revision)
-                      }
-                      refreshProject={async () => {
-                        const fresh = await request("/projects/" + selected.id);
-                        const remount = selected.archived !== fresh.archived;
-                        if (remount) focusPages.current = true;
-                        setSelected(fresh);
-                        setArchived(fresh.archived);
-                        return remount;
-                      }}
-                      onArchive={setPageChange}
-                      key={"pages-" + selected.id + selected.archived}
-                      project={selected}
-                      csrf={report.csrf}
-                      busy={busy}
-                      request={request}
-                      run={run}
-                    />
-                  </section>
-                  {labActive && (
-                    <section aria-label="Testar">
-                      <p className="task-label">Testar</p>
+                  <ProjectTabs active={tab} select={setTab}>
+                    {{
+                      summary: (
+                        <>
+                          <ProjectStart
+                            project={selected}
+                            select={(next) => {
+                              setTab(next);
+                              document.getElementById("tab-" + next)?.focus();
+                            }}
+                          />
+                          <ProjectSummary
+                            key={selected.id + selected.archived}
+                            projectId={selected.id}
+                            run={run}
+                            request={request}
+                            busy={busy}
+                          />
+                          <section aria-label="Administrar">
+                            <h2 id="section-registration" tabIndex={-1}>
+                              Cadastro do projeto
+                            </h2>
 
-                      <section
-                        className="coverage"
-                        aria-label="Guia do laboratório"
-                      >
-                        <h2 id="section-guide" tabIndex={-1}>
-                          Como testar a proteção
-                        </h2>
-                        <p>
-                          Abra o portal AntiClone Cópia e procure “Visita de
-                          teste”. Use “Testar página” para abrir o destino da
-                          página ou “Testar CTA” para conferir a oferta
-                          escolhida.
-                        </p>
-                        <p>
-                          Para mudar o exemplo, escolha “Políticas” para ativar
-                          as ações, “Percentuais” para escolher o tráfego e
-                          “Páginas → Ver páginas → Ver CTAs” para definir o
-                          checkout de cada oferta.
-                        </p>
-                        <p>
-                          O preview reinicia com dados de exemplo. As alterações
-                          duram até o próximo reinício.
-                        </p>
-                      </section>
+                            {selected.description && (
+                              <p className="description">
+                                {selected.description}
+                              </p>
+                            )}
+                            <small>ID DO PROJETO</small>
+                            <code>{selected.id}</code>
+                            {!selected.archived && (
+                              <ProjectEditor
+                                key={"edit-" + selected.id}
+                                project={selected}
+                                busy={busy}
+                                run={run}
+                                reload={async () =>
+                                  reflectEdit(
+                                    await request("/projects/" + selected.id),
+                                  )
+                                }
+                                save={async (body) => {
+                                  reflectEdit(
+                                    await request(
+                                      "/projects/" + selected.id + "/edit",
+                                      {
+                                        method: "POST",
+                                        headers: {
+                                          ...json,
+                                          "X-CSRF-Token": report.csrf,
+                                        },
+                                        body,
+                                      },
+                                    ),
+                                  );
+                                  setMessage("Projeto atualizado.");
+                                }}
+                              />
+                            )}
+                            <ArchiveControl
+                              key={selected.id}
+                              revision={selected.revision}
+                              archived={selected.archived}
+                              busy={busy}
+                              change={() =>
+                                run(async () => {
+                                  try {
+                                    const updated = await request(
+                                      "/projects/" + selected.id + "/archive",
+                                      {
+                                        method: "POST",
+                                        headers: {
+                                          ...json,
+                                          "X-CSRF-Token": report.csrf,
+                                        },
+                                        body: JSON.stringify({
+                                          revision: selected.revision,
+                                          archived: !selected.archived,
+                                        }),
+                                      },
+                                    );
+                                    setSelected({ ...selected, ...updated });
+                                    setArchived(updated.archived);
+                                  } catch (error) {
+                                    if (!(error instanceof ProjectChanged))
+                                      throw error;
+                                    try {
+                                      const fresh: ProjectDetails =
+                                        await request(
+                                          "/projects/" + selected.id,
+                                        );
+                                      setSelected(fresh);
+                                      setArchived(fresh.archived);
+                                    } catch (refreshError) {
+                                      if (
+                                        refreshError instanceof SessionExpired
+                                      )
+                                        throw refreshError;
+                                      setSelected(null);
+                                      setStale(true);
+                                      throw Error(
+                                        "O projeto mudou e não foi possível atualizar os detalhes. Recarregue a lista.",
+                                      );
+                                    }
+                                    throw Error(
+                                      "O projeto mudou. Confira os dados atualizados antes de confirmar novamente.",
+                                    );
+                                  }
+                                })
+                              }
+                            />
+                          </section>
+                        </>
+                      ),
+                      protection: (
+                        <>
+                          <section aria-label="Configurar proteção">
+                            <PolicyEditor
+                              originalOrigin={selected.originalOrigin}
+                              active={tab === "protection"}
+                              openLinks={() => {
+                                setTab("conversions");
+                                setLinksRequest((n) => n + 1);
+                                document
+                                  .getElementById("tab-conversions")
+                                  ?.focus();
+                              }}
+                              key={
+                                "policies-" + selected.id + selected.archived
+                              }
+                              projectId={selected.id}
+                              archived={selected.archived}
+                              csrf={report.csrf}
+                              busy={busy}
+                              request={request}
+                              run={run}
+                            />
+                            <Origins
+                              key={"origins-" + selected.id + selected.archived}
+                              project={selected}
+                              csrf={report.csrf}
+                              busy={busy}
+                              request={request}
+                              run={run}
+                            />
+                          </section>
+                          {labActive && (
+                            <section aria-label="Testar">
+                              <p className="task-label">Testar</p>
 
-                      <PolicyPanel
-                        key={"evaluation-" + selected.id}
-                        version={evaluationVersion}
-                        projectId={selected.id}
-                        csrf={report.csrf}
-                        busy={busy}
-                        request={request}
-                        run={run}
-                      />
-                    </section>
-                  )}
-                  <section aria-label="Acompanhar">
-                    <p className="task-label">Acompanhar</p>
-                    <ProjectActivity
-                      openCenter={(filters, query) => {
-                        const params = new URLSearchParams(query);
-                        params.set("project", selected.id);
-                        navigate("incidents", {
-                          filters,
-                          query: params,
-                          project: selected.id,
-                        });
-                      }}
-                      pageChange={pageChange}
-                      key={
-                        selected.id + selected.archived + selected.alertsPaused
-                      }
-                      projectId={selected.id}
-                      busy={busy}
-                      run={run}
-                      request={request}
-                    />
-                  </section>
-                  <section aria-label="Administrar">
-                    <p className="task-label">Administrar</p>
-                    <h2 id="section-registration" tabIndex={-1}>
-                      Cadastro do projeto
-                    </h2>
-                    <p>{selected.originalOrigin}</p>
-                    {selected.description && (
-                      <p className="description">{selected.description}</p>
-                    )}
-                    <small>ID DO PROJETO</small>
-                    <code>{selected.id}</code>
-                    {!selected.archived && (
-                      <ProjectEditor
-                        key={"edit-" + selected.id}
-                        project={selected}
-                        busy={busy}
-                        run={run}
-                        reload={async () =>
-                          reflectEdit(await request("/projects/" + selected.id))
-                        }
-                        save={async (body) => {
-                          reflectEdit(
-                            await request(
-                              "/projects/" + selected.id + "/edit",
-                              {
-                                method: "POST",
-                                headers: {
-                                  ...json,
-                                  "X-CSRF-Token": report.csrf,
-                                },
-                                body,
-                              },
-                            ),
-                          );
-                          setMessage("Projeto atualizado.");
-                        }}
-                      />
-                    )}
-                    <ArchiveControl
-                      key={selected.id}
-                      revision={selected.revision}
-                      archived={selected.archived}
-                      busy={busy}
-                      change={() =>
-                        run(async () => {
-                          try {
-                            const updated = await request(
-                              "/projects/" + selected.id + "/archive",
-                              {
-                                method: "POST",
-                                headers: {
-                                  ...json,
-                                  "X-CSRF-Token": report.csrf,
-                                },
-                                body: JSON.stringify({
-                                  revision: selected.revision,
-                                  archived: !selected.archived,
-                                }),
-                              },
-                            );
-                            setSelected({ ...selected, ...updated });
-                            setArchived(updated.archived);
-                          } catch (error) {
-                            if (!(error instanceof ProjectChanged)) throw error;
-                            try {
-                              const fresh: ProjectDetails = await request(
-                                "/projects/" + selected.id,
-                              );
-                              setSelected(fresh);
-                              setArchived(fresh.archived);
-                            } catch (refreshError) {
-                              if (refreshError instanceof SessionExpired)
-                                throw refreshError;
-                              setSelected(null);
-                              setStale(true);
-                              throw Error(
-                                "O projeto mudou e não foi possível atualizar os detalhes. Recarregue a lista.",
-                              );
-                            }
-                            throw Error(
-                              "O projeto mudou. Confira os dados atualizados antes de confirmar novamente.",
-                            );
+                              <section
+                                className="coverage"
+                                aria-label="Guia do laboratório"
+                              >
+                                <h2 id="section-guide" tabIndex={-1}>
+                                  Como testar a proteção
+                                </h2>
+                                <p>
+                                  Abra o portal AntiClone Cópia e procure
+                                  “Visita de teste”. Use “Testar página” para
+                                  abrir o destino da página ou “Testar CTA” para
+                                  conferir a oferta escolhida.
+                                </p>
+                                <p>
+                                  Em Proteção, configure o tráfego de cada
+                                  redirecionamento. Em “Configurar links de
+                                  CTA”, escolha a página e confira o destino de
+                                  cada link.
+                                </p>
+                                <p>
+                                  O preview reinicia com dados de exemplo. As
+                                  alterações duram até o próximo reinício.
+                                </p>
+                              </section>
+
+                              <PolicyPanel
+                                key={"evaluation-" + selected.id}
+                                version={evaluationVersion}
+                                projectId={selected.id}
+                                csrf={report.csrf}
+                                busy={busy}
+                                request={request}
+                                run={run}
+                              />
+                            </section>
+                          )}
+                        </>
+                      ),
+                      conversions: (
+                        <Pages
+                          linksRequest={linksRequest}
+                          linked={selected.installations.some(
+                            (i) => i.id === report.labInstallation,
+                          )}
+                          remove={(id, revision) =>
+                            removePage(selected.id, id, revision)
                           }
-                        })
-                      }
-                    />
-                    <Origins
-                      key={"origins-" + selected.id + selected.archived}
-                      project={selected}
-                      csrf={report.csrf}
-                      busy={busy}
-                      request={request}
-                      run={run}
-                    />
-                    <Installations
-                      labInstallation={report.labInstallation}
-                      key={"inst-" + selected.id + selected.archived}
-                      project={selected}
-                      csrf={report.csrf}
-                      busy={busy}
-                      request={request}
-                      run={run}
-                      onVerify={(id, rows) =>
-                        setSelected({
-                          ...selected,
-                          installations: selected.installations.map((item) =>
-                            item.id !== id
-                              ? item
-                              : {
-                                  ...item,
-                                  runtimeAt:
-                                    rows.find((r) => r.source === "runtime")
-                                      ?.receivedAt ?? null,
-                                  legacyAt:
-                                    rows.find((r) => r.source === "legacy")
-                                      ?.receivedAt ?? null,
-                                  runtime:
-                                    rows.find((r) => r.source === "runtime")
-                                      ?.total ?? 0,
-                                  legacy:
-                                    rows.find((r) => r.source === "legacy")
-                                      ?.total ?? 0,
+                          refreshProject={async () => {
+                            const fresh = await request(
+                              "/projects/" + selected.id,
+                            );
+                            const remount =
+                              selected.archived !== fresh.archived;
+                            if (remount) focusPages.current = true;
+                            setSelected(fresh);
+                            setArchived(fresh.archived);
+                            return remount;
+                          }}
+                          onArchive={setPageChange}
+                          key={"pages-" + selected.id + selected.archived}
+                          project={selected}
+                          csrf={report.csrf}
+                          busy={busy}
+                          request={request}
+                          run={run}
+                        />
+                      ),
+                      incidents: (
+                        <ProjectActivity
+                          openCenter={(filters, query) => {
+                            const params = new URLSearchParams(query);
+                            params.set("project", selected.id);
+                            navigate("incidents", {
+                              filters,
+                              query: params,
+                              project: selected.id,
+                            });
+                          }}
+                          pageChange={pageChange}
+                          key={
+                            selected.id +
+                            selected.archived +
+                            selected.alertsPaused
+                          }
+                          projectId={selected.id}
+                          busy={busy}
+                          run={run}
+                          request={request}
+                        />
+                      ),
+                      installation: (
+                        <Installations
+                          labInstallation={report.labInstallation}
+                          key={"inst-" + selected.id + selected.archived}
+                          project={selected}
+                          csrf={report.csrf}
+                          busy={busy}
+                          request={request}
+                          run={run}
+                          onVerify={(id, rows) =>
+                            setSelected({
+                              ...selected,
+                              installations: selected.installations.map(
+                                (item) =>
+                                  item.id !== id
+                                    ? item
+                                    : {
+                                        ...item,
+                                        runtimeAt:
+                                          rows.find(
+                                            (r) => r.source === "runtime",
+                                          )?.receivedAt ?? null,
+                                        legacyAt:
+                                          rows.find(
+                                            (r) => r.source === "legacy",
+                                          )?.receivedAt ?? null,
+                                        runtime:
+                                          rows.find(
+                                            (r) => r.source === "runtime",
+                                          )?.total ?? 0,
+                                        legacy:
+                                          rows.find(
+                                            (r) => r.source === "legacy",
+                                          )?.total ?? 0,
+                                      },
+                              ),
+                            })
+                          }
+                          onCreate={(entry) => {
+                            setSelected({
+                              ...selected,
+                              installations: [
+                                {
+                                  id: entry.id,
+                                  name: entry.name,
+                                  runtimeAt: null,
+                                  legacyAt: null,
+                                  runtime: 0,
+                                  legacy: 0,
                                 },
-                          ),
-                        })
-                      }
-                      onCreate={(entry) => {
-                        setSelected({
-                          ...selected,
-                          installations: [
-                            {
-                              id: entry.id,
-                              name: entry.name,
-                              runtimeAt: null,
-                              legacyAt: null,
-                              runtime: 0,
-                              legacy: 0,
-                            },
-                            ...selected.installations.filter(
-                              (i) => i.id !== entry.id,
-                            ),
-                          ],
-                        });
-                        setMessage("Instalação cadastrada.");
-                      }}
-                    />
-                  </section>
+                                ...selected.installations.filter(
+                                  (i) => i.id !== entry.id,
+                                ),
+                              ],
+                            });
+                            setMessage("Instalação cadastrada.");
+                          }}
+                        />
+                      ),
+                    }}
+                  </ProjectTabs>
                 </>
               ) : (
                 <>
@@ -1161,3 +1238,56 @@ function Panel({
   );
 }
 createRoot(document.getElementById("root")!).render(<Admin />);
+
+function ProjectStart({
+  project,
+  select,
+}: {
+  project: ProjectDetails;
+  select: (tab: ProjectTab) => void;
+}) {
+  const total = project.installations.length;
+  const connected = project.installations.filter(
+    (i) => i.runtimeAt || i.legacyAt,
+  ).length;
+  const pending = !total || connected < total;
+  return (
+    <div className="project-start">
+      <div>
+        <small>INSTALAÇÃO</small>
+        <h2>
+          {!total
+            ? "Nenhuma instalação cadastrada"
+            : connected + " de " + total + " com sinal recebido"}
+        </h2>
+        <p>
+          {project.archived
+            ? "Consulte os registros anteriores."
+            : !total
+              ? "Cadastre uma instalação para acompanhar os recebimentos do site."
+              : pending
+                ? "Confira o código instalado e verifique os recebimentos."
+                : "Confira as regras de página e de conversão antes de ativar a proteção."}
+        </p>
+      </div>
+      <button
+        className="primary"
+        onClick={() =>
+          select(
+            project.archived
+              ? "incidents"
+              : pending
+                ? "installation"
+                : "protection",
+          )
+        }
+      >
+        {project.archived
+          ? "Consultar incidentes"
+          : pending
+            ? "Ver instalação"
+            : "Configurar proteção"}
+      </button>
+    </div>
+  );
+}

@@ -29,7 +29,7 @@ const snapshot: LabSnapshot = {
   pagePaused: false,
   protectionPaused: false,
   page: policy,
-  conversion: policy,
+  conversion: { ...policy, destination: original + "/checkout" },
   percentages: { page: rates, conversion: { ...rates, unknown: 0 } },
 };
 it.each([
@@ -136,7 +136,7 @@ it.each([
     const config = {
       ...snapshot,
       page: { ...policy, enabled: page },
-      conversion: { ...policy, enabled: conversion },
+      conversion: { ...snapshot.conversion, enabled: conversion },
       percentages: { page: rates, conversion: rates },
     };
     expect(evaluateLab(config, context, [], true)).toMatchObject({
@@ -155,3 +155,21 @@ it.each([
     ).toMatchObject({ mode, selected: 0 });
   },
 );
+
+it.each([
+  "/",
+  "/vendas",
+  "/pagina/teste",
+  "/oferta/../checkout",
+  "/oferta/abc?x",
+  "/oferta/" + "a".repeat(65),
+])("recusa destino de CTA %s", (path) => {
+  expect(
+    evaluateLab(
+      { ...snapshot, conversion: { ...policy, destination: original + path } },
+      context,
+      [],
+      true,
+    ).conversion.blockers,
+  ).toContain("invalid_destination");
+});

@@ -1,3 +1,14 @@
+import {
+  destinationPath,
+  isPageDestination,
+} from "../../packages/policies/checkout.js";
+import type { ProjectPercentages } from "../admin/project-percentages.js";
+import {
+  parsePercentages,
+  type Percentages,
+} from "../../packages/analytics/percentages.js";
+import { PercentageFields } from "./percentage-fields.js";
+import "./redirects.css";
 import { useEffect, useRef, useState } from "react";
 import type { ProjectPolicies } from "../admin/project-policies.js";
 
@@ -6,51 +17,20 @@ export class StalePolicies extends Error {}
 type PolicySet = ProjectPolicies["policies"];
 type PolicyKey = keyof PolicySet;
 type Rule = PolicySet["page"];
-type Destination = Exclude<Rule["destination"], null>;
+
 type HistoryEntry = ProjectPolicies["history"][number];
 
 type Props = {
+  originalOrigin: string;
   projectId: string;
+  active: boolean;
+  openLinks: () => void;
   archived: boolean;
   csrf: string;
   busy: boolean;
-  request: (path: string, options?: RequestInit) => Promise<ProjectPolicies>;
+  request: (path: string, options?: RequestInit) => Promise<unknown>;
   run: (action: () => Promise<void>) => Promise<void>;
 };
-
-const DESTINATIONS: readonly Destination[] = ["/", "/vendas"];
-
-const SECTIONS: readonly {
-  key: PolicyKey;
-  legend: string;
-  enableLabel: string;
-  pauseLabel: string;
-  destinationLabel: string;
-  missingWarning: string;
-}[] = [
-  {
-    key: "page",
-    legend: "Política de página",
-    enableLabel: "Habilitar página",
-    pauseLabel: "Pausar página",
-    destinationLabel: "Destino da página",
-    missingWarning:
-      "Habilitar página exige escolher um destino da origem original do laboratório.",
-  },
-  {
-    key: "conversion",
-    legend: "Política de CTA",
-    enableLabel: "Habilitar CTA",
-    pauseLabel: "Pausar CTA",
-    destinationLabel: "Destino do CTA",
-    missingWarning:
-      "Habilitar CTA exige escolher um destino da origem original do laboratório.",
-  },
-];
-
-function isDestination(value: unknown): value is Destination {
-  return value === "/" || value === "/vendas";
-}
 
 function parseRule(value: unknown): Rule {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -61,7 +41,7 @@ function parseRule(value: unknown): Rule {
   if (
     typeof enabled !== "boolean" ||
     typeof paused !== "boolean" ||
-    (destination !== null && !isDestination(destination)) ||
+    (destination !== null && !isPageDestination(destination)) ||
     (enabled && destination === null)
   ) {
     throw new Error("Configuração de políticas inválida.");
@@ -130,27 +110,12 @@ function parseProjectPolicies(value: unknown): ProjectPolicies {
   };
 }
 
-function clonePolicies(policies: PolicySet): PolicySet {
-  return {
-    page: { ...policies.page },
-    conversion: { ...policies.conversion },
-  };
-}
-
 function sameRule(a: Rule, b: Rule): boolean {
   return (
     a.enabled === b.enabled &&
     a.paused === b.paused &&
     a.destination === b.destination
   );
-}
-
-function samePolicies(a: PolicySet, b: PolicySet): boolean {
-  return sameRule(a.page, b.page) && sameRule(a.conversion, b.conversion);
-}
-
-function hasMissingDestination(rule: Rule): boolean {
-  return rule.enabled && rule.destination === null;
 }
 
 function describeRule(rule: Rule, action: PolicyKey): string {
@@ -170,260 +135,316 @@ function describeRule(rule: Rule, action: PolicyKey): string {
       : rule.paused
         ? "Pausado"
         : "Sem pausa";
-  const destination = rule.destination
-    ? "Destino " + rule.destination
-    : "Sem destino";
+  const destination =
+    action === "conversion"
+      ? "Destino por link"
+      : rule.destination
+        ? "Destino " + rule.destination
+        : "Sem destino";
   return `${enabled} · ${paused} · ${destination}`;
 }
 
+type Settings = { config: ProjectPolicies; traffic: ProjectPercentages };
+function readSettings({ config, traffic }: Settings): Settings {
+  if (!traffic?.revision) throw Error("Tráfego indisponível");
+  return {
+    config: parseProjectPolicies(config),
+    traffic: {
+      revision: traffic.revision,
+      percentages: parsePercentages(traffic.percentages),
+    },
+  };
+}
+
 export function PolicyEditor({
+  originalOrigin,
+  active,
+  openLinks,
   projectId,
   archived,
-  csrf,
   busy,
+  csrf,
   request,
   run,
 }: Props) {
-  const [state, setState] = useState<{
-    projectId: string;
-    saved: ProjectPolicies;
-    draft: PolicySet;
-    stale: boolean;
-  } | null>(null);
-  const [feedback, setFeedback] = useState<{
-    projectId: string;
-    text: string;
-  } | null>(null);
-  const [statusTick, setStatusTick] = useState(0);
-  const activeProjectId = useRef(projectId);
-  activeProjectId.current = projectId;
+  const base = "/projects/" + projectId;
+  const [address, setAddress] = useState("");
+  const invalidAddress =
+    !!address.trim() &&
+    !isPageDestination(destinationPath(address, originalOrigin));
+  function showAddress(rule: Rule) {
+    setAddress(rule.destination ? originalOrigin + rule.destination : "");
+  }
+  const [saved, setSaved] = useState<Settings | null>(null);
+  const [rules, setRules] = useState<PolicySet | null>(null);
+  const [rates, setRates] = useState<Percentages | null>(null);
+  const [stale, setStale] = useState(false);
+  const [notice, setNotice] = useState("");
+  const started = useRef(false);
+  const [loading, setLoading] = useState(false);
   const status = useRef<HTMLParagraphElement>(null);
   const focus = useRef(false);
-
-  const current = state?.projectId === projectId ? state : null;
-  const notice = feedback?.projectId === projectId ? feedback.text : "";
-
   useEffect(() => {
     if (!busy && focus.current) {
       focus.current = false;
       status.current?.focus();
     }
-  }, [busy, notice, statusTick]);
-
-  const dirty =
-    current !== null && !samePolicies(current.saved.policies, current.draft);
-  const invalid =
-    current !== null &&
-    (hasMissingDestination(current.draft.page) ||
-      hasMissingDestination(current.draft.conversion));
-  const locked = archived || (current?.stale ?? false) || busy;
-
-  function patchRule(key: PolicyKey, patch: Partial<Rule>) {
-    if (locked || !current) return;
-    setFeedback({ projectId, text: "" });
-    setState((prev) =>
-      prev && prev.projectId === projectId
-        ? {
-            ...prev,
-            draft: {
-              ...prev.draft,
-              [key]: { ...prev.draft[key], ...patch },
-            },
-          }
-        : prev,
-    );
-  }
-
-  function update(write: boolean) {
-    if (
-      busy ||
-      (write && (archived || !current || current.stale || !dirty || invalid))
-    ) {
-      return;
+  }, [busy, notice]);
+  async function load() {
+    setLoading(true);
+    setNotice("");
+    try {
+      const [config, traffic] = await Promise.all([
+        request(base + "/policies"),
+        request(base + "/percentages"),
+      ]);
+      const data = readSettings({ config, traffic } as Settings);
+      setSaved(data);
+      showAddress(data.config.policies.page);
+      setRules(data.config.policies);
+      setRates(data.traffic.percentages);
+      setStale(false);
+    } catch {
+      setNotice("Não foi possível carregar a proteção. Tente novamente.");
+    } finally {
+      setLoading(false);
     }
-    const requestedId = projectId;
-    const payload =
-      write && current
-        ? JSON.stringify({
-            revision: current.saved.revision,
-            policies: current.draft,
-          })
-        : undefined;
+  }
+  useEffect(() => {
+    if (active && !started.current) {
+      started.current = true;
+      void load();
+    }
+  }, [active]);
+  const locked = busy || loading || archived || stale;
+  function save(action: PolicyKey) {
+    if (
+      !saved ||
+      !rules ||
+      !rates ||
+      locked ||
+      (action === "page" && invalidAddress)
+    )
+      return;
+    const { enabled, paused } = rules[action];
+    const body = JSON.stringify({
+      action,
+      policyRevision: saved.config.revision,
+      percentageRevision: saved.traffic.revision,
+      rule: action === "page" ? rules.page : { enabled, paused },
+      rates: rates[action],
+    });
     void run(async () => {
-      setFeedback({ projectId: requestedId, text: "" });
+      setNotice("");
       try {
-        const result = parseProjectPolicies(
-          await request(
-            "/projects/" + requestedId + "/policies",
-            write
-              ? {
-                  method: "POST",
-                  headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRF-Token": csrf,
-                  },
-                  body: payload,
-                }
-              : undefined,
-          ),
+        const next = readSettings(
+          (await request(base + "/redirect", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRF-Token": csrf,
+            },
+            body,
+          })) as Settings,
         );
-        if (activeProjectId.current !== requestedId) return;
-        setState({
-          projectId: requestedId,
-          saved: result,
-          draft: clonePolicies(result.policies),
-          stale: false,
-        });
-        setFeedback({
-          projectId: requestedId,
-          text: write
-            ? "Políticas salvas. Configuração salva sem execução."
-            : "Políticas carregadas.",
-        });
+        setSaved(next);
+        if (action === "page") showAddress(next.config.policies.page);
+        setRules({ ...rules, [action]: next.config.policies[action] });
+        setRates({ ...rates, [action]: next.traffic.percentages[action] });
+        setNotice(
+          action === "page"
+            ? "Redirecionamento de página salvo."
+            : "Redirecionamento de CTA salvo.",
+        );
       } catch (error) {
-        if (activeProjectId.current !== requestedId) return;
-        if (error instanceof StalePolicies) {
-          setState((prev) =>
-            prev && prev.projectId === requestedId
-              ? { ...prev, stale: true }
-              : prev,
-          );
-          setFeedback({ projectId: requestedId, text: error.message });
-          return;
-        }
-        setFeedback({
-          projectId: requestedId,
-          text: write
-            ? "Gravação não confirmada. Confira a mensagem e recarregue as políticas."
-            : "Não foi possível carregar as políticas.",
-        });
-        throw error;
+        setStale(true);
+        setNotice(
+          error instanceof StalePolicies
+            ? error.message
+            : "Gravação não confirmada. Recarregue a proteção.",
+        );
       } finally {
-        if (activeProjectId.current === requestedId) {
-          focus.current = true;
-          setStatusTick((tick) => tick + 1);
-        }
+        focus.current = true;
       }
     });
   }
-
+  const dirty = (action: PolicyKey) =>
+    !!(
+      saved &&
+      rules &&
+      rates &&
+      (!sameRule(saved.config.policies[action], rules[action]) ||
+        JSON.stringify(saved.traffic.percentages[action]) !==
+          JSON.stringify(rates[action]))
+    );
   return (
-    <section className="activity" aria-label="Políticas de proteção">
-      <h2 id="section-policies" tabIndex={-1}>
-        Políticas de proteção
-      </h2>
+    <section className="redirects" aria-label="Redirecionamentos">
+      <div className="row">
+        <h2>Redirecionamentos</h2>
+        <button disabled={busy || loading} onClick={() => void load()}>
+          {dirty("page") || dirty("conversion")
+            ? "Descartar rascunhos e recarregar"
+            : "Recarregar proteção"}
+        </button>
+      </div>
       <p>
-        Ative a ação e salve. O destino de página pode ser / ou /vendas. Para
-        testar uma oferta, configure também o checkout em Páginas.
+        Escolha o percentual de cada tipo de tráfego. “Não incluir” equivale a
+        0%.
       </p>
-      <button type="button" disabled={busy} onClick={() => update(false)}>
-        {current ? "Recarregar políticas" : "Ver políticas"}
-      </button>
-      <p ref={status} role="status" tabIndex={-1}>
-        {notice}
+      {archived && (
+        <p>Projeto arquivado. Configurações somente para leitura.</p>
+      )}
+      <p role="status" ref={status} tabIndex={-1}>
+        {loading ? "Carregando proteção…" : notice}
       </p>
-      {current && (
+      {saved && rules && rates && (
         <>
-          <p>
-            Configure página e CTA de forma independente. Habilitar uma política
-            exige selecionar um destino da origem original do laboratório.
-          </p>
-          {SECTIONS.map((section) => {
-            const rule = current.draft[section.key];
-            const missing = hasMissingDestination(rule);
-            return (
-              <fieldset key={section.key} disabled={locked}>
-                <legend>{section.legend}</legend>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={rule.enabled}
+          <div className="redirect-grid">
+            {(["page", "conversion"] as const).map((action) => {
+              const page = action === "page",
+                label = page ? "página" : "CTA",
+                rule = rules[action];
+              const patch = (change: Partial<Rule>) => {
+                setNotice("");
+                setRules({ ...rules, [action]: { ...rule, ...change } });
+              };
+              const missing =
+                page && (invalidAddress || (rule.enabled && !rule.destination));
+              const empty = Object.values(rates[action]).every((v) => v === 0);
+              const title = "Redirecionamento de " + label;
+              return (
+                <section
+                  key={action}
+                  className="redirect-card"
+                  aria-label={title}
+                >
+                  <small>{page ? "NA VISITA" : "NO CLIQUE"}</small>
+                  <h3>{title}</h3>
+                  <p>
+                    {page
+                      ? "Leva a visita à página escolhida no site original."
+                      : "Cada link da página pode levar a uma oferta diferente."}
+                  </p>
+                  <div className="redirect-switches">
+                    <label>
+                      <input
+                        type="checkbox"
+                        disabled={locked}
+                        checked={rule.enabled}
+                        onChange={(e) => patch({ enabled: e.target.checked })}
+                      />{" "}
+                      Habilitar {label}
+                    </label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        disabled={locked}
+                        checked={rule.paused}
+                        onChange={(e) => patch({ paused: e.target.checked })}
+                      />{" "}
+                      Pausar {label}
+                    </label>
+                  </div>
+                  <div className="redirect-target">
+                    {page ? (
+                      <>
+                        <label>
+                          Destino da página
+                          <input
+                            disabled={locked}
+                            value={address}
+                            placeholder={
+                              originalOrigin + "/pagina/black-friday"
+                            }
+                            aria-invalid={invalidAddress}
+                            aria-describedby="page-url-help"
+                            onChange={(e) => {
+                              setAddress(e.target.value);
+                              const path = destinationPath(
+                                e.target.value,
+                                originalOrigin,
+                              );
+                              patch({
+                                destination: isPageDestination(path)
+                                  ? path
+                                  : null,
+                              });
+                            }}
+                          />
+                        </label>
+                        <small id="page-url-help">
+                          Cole a URL de {originalOrigin} ou digite /, /vendas ou
+                          /pagina/black-friday. Personalize o nome após
+                          /pagina/.
+                        </small>
+                      </>
+                    ) : (
+                      <>
+                        <span>Destinos por página e link</span>
+                        <button disabled={busy} onClick={openLinks}>
+                          Configurar links de CTA →
+                        </button>
+                      </>
+                    )}
+                  </div>
+                  <PercentageFields
+                    only={action}
                     disabled={locked}
-                    onChange={(event) => {
-                      patchRule(section.key, { enabled: event.target.checked });
+                    value={rates}
+                    onChange={(v) => {
+                      setRates(v);
+                      setNotice("");
                     }}
-                  />{" "}
-                  {section.enableLabel}
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={rule.paused}
-                    disabled={locked}
-                    onChange={(event) => {
-                      patchRule(section.key, { paused: event.target.checked });
-                    }}
-                  />{" "}
-                  {section.pauseLabel}
-                </label>
-                <div className="range">
-                  <label>
-                    {section.destinationLabel}
-                    <select
-                      disabled={locked}
-                      value={rule.destination ?? ""}
-                      onChange={(event) => {
-                        const raw = event.target.value;
-                        patchRule(section.key, {
-                          destination: isDestination(raw) ? raw : null,
-                        });
-                      }}
+                  />
+                  <p className={missing ? "warning" : ""}>
+                    {missing
+                      ? "Informe um destino válido no site original."
+                      : !rule.enabled
+                        ? "Desativado"
+                        : rule.paused
+                          ? "Pausado"
+                          : empty
+                            ? "Nenhum tráfego incluído."
+                            : page
+                              ? "Habilitado"
+                              : "Habilitado para links mapeados"}
+                    {dirty(action) ? " · Alterações não salvas" : ""}
+                  </p>
+                  {!archived && (
+                    <button
+                      className="primary"
+                      disabled={locked || missing || !dirty(action)}
+                      onClick={() => save(action)}
                     >
-                      <option value="">Nenhum destino</option>
-                      {DESTINATIONS.map((path) => (
-                        <option key={path} value={path}>
-                          {path}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-                {missing && <p className="warning">{section.missingWarning}</p>}
-              </fieldset>
-            );
-          })}
-          {dirty && !archived && (
-            <p className="warning">
-              Alterações não salvas. Recarregar descarta o rascunho.
+                      Salvar {label}
+                    </button>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+          <details className="redirect-history">
+            <summary>Histórico de políticas</summary>
+            <p>
+              Até 25 alterações de estado e destino em UTC. Percentuais não
+              fazem parte deste histórico.
             </p>
-          )}
-          {archived ? (
-            <p>Projeto arquivado. As políticas estão somente para leitura.</p>
-          ) : (
-            <button
-              type="button"
-              disabled={busy || current.stale || !dirty || invalid}
-              onClick={() => update(true)}
-            >
-              Salvar políticas
-            </button>
-          )}
-          <section aria-label="Histórico de políticas">
-            <h3>Histórico de políticas</h3>
-            <p>Até 25 gravações reais mais recentes em UTC.</p>
-            {current.saved.history.length === 0 ? (
+            {!saved.config.history.length && (
               <p>Nenhuma gravação registrada.</p>
-            ) : (
-              current.saved.history.slice(0, 25).map((entry, index) => {
-                const iso = parseUtc(entry.changedAt);
-                return (
-                  <article key={`${entry.revision}-${index}`}>
-                    <small>
-                      <time dateTime={iso ?? entry.changedAt}>
-                        {iso ? formatUtc(iso) : entry.changedAt}
-                      </time>
-                    </small>
-                    <code>Revisão · {entry.revision}</code>
-                    <p>Página · {describeRule(entry.policies.page, "page")}</p>
-                    <p>
-                      CTA ·{" "}
-                      {describeRule(entry.policies.conversion, "conversion")}
-                    </p>
-                  </article>
-                );
-              })
             )}
-          </section>
+            {saved.config.history.map((entry) => (
+              <article key={entry.revision}>
+                <time dateTime={entry.changedAt}>
+                  {formatUtc(entry.changedAt)}
+                </time>
+                <p>Página · {describeRule(entry.policies.page, "page")}</p>
+                <p>
+                  CTA · {describeRule(entry.policies.conversion, "conversion")}
+                </p>
+                <code>Revisão · {entry.revision}</code>
+              </article>
+            ))}
+          </details>
         </>
       )}
     </section>

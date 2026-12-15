@@ -129,6 +129,9 @@ test("T1 T3 T4 • rotas sintéticas, aliases e instalações anteriores", async
     await fetch(original + "/vendas", { method: "HEAD" });
     await fetch(original + "/checkout");
     await fetch(original + "/nao-existe");
+    await page
+      .getByRole("tab", { name: "Conversões", exact: true })
+      .press("Enter");
     await page.getByText("Ver páginas").click();
     await page.getByText("Nenhuma página cadastrada.").waitFor();
     await fetch(original + "/vendas?private=abc");
@@ -152,6 +155,9 @@ test("T1 T3 T4 • rotas sintéticas, aliases e instalações anteriores", async
     expect(await pages.locator("time").count()).toBe(2);
     expect(await pages.innerText()).not.toContain("private");
     const [served] = (await catalog())!;
+    await page
+      .getByRole("tab", { name: "Incidentes", exact: true })
+      .press("Enter");
     await page.getByText("Ver incidentes").click();
     await page.getByRole("button", { name: /127.0.0.1 · Confirmado/ }).click();
     await page.getByText("Evidências por fonte").waitFor();
@@ -171,18 +177,59 @@ test("T1 T3 T4 • rotas sintéticas, aliases e instalações anteriores", async
       expect(await page.getByText(text, { exact: true }).count()).toBe(count);
     }
     const opened = page.getByRole("region", { name: "Incidentes do projeto" });
+    await page
+      .getByRole("tab", { name: "Conversões", exact: true })
+      .press("Enter");
+    const incidentTab = page.getByRole("tab", {
+      name: "Incidentes",
+      exact: true,
+    });
+    const archiveUrl =
+      admin.url +
+      "/projects/" +
+      local.project +
+      "/pages/" +
+      served.id +
+      "/archive";
+    let resolve!: () => void;
+    const pending = new Promise<void>((done) => {
+      resolve = done;
+    });
+    await page.route(
+      archiveUrl,
+      async (route) => {
+        const response = await route.fetch();
+        await pending;
+        await route.fulfill({ response });
+      },
+      { times: 1 },
+    );
     await pages.getByRole("button", { name: "Arquivar página" }).click();
     await pages
       .getByRole("button", { name: "Confirmar arquivamento da página" })
       .click();
+    // A resposta chega entre o foco na aba e o Enter do operador.
+    await incidentTab.focus();
+    resolve();
+    await pages.getByRole("button", { name: "Restaurar página" }).waitFor();
+    expect(
+      await incidentTab.evaluate((el) => el === document.activeElement),
+    ).toBe(true);
+    await page.keyboard.press("Enter");
     await opened
       .getByText("Página arquivada", { exact: true })
       .first()
       .waitFor();
+    await page
+      .getByRole("tab", { name: "Conversões", exact: true })
+      .press("Enter");
     await pages.getByRole("button", { name: "Restaurar página" }).click();
     await pages
       .getByRole("button", { name: "Confirmar restauração da página" })
       .click();
+    await page
+      .getByRole("tab", { name: "Incidentes", exact: true })
+      .press("Enter");
     await opened
       .getByText("Página arquivada", { exact: true })
       .first()

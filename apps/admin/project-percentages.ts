@@ -67,18 +67,27 @@ export async function saveProjectPercentages(
   const percentages = parsePercentages(
     Object.getOwnPropertyDescriptor(input, "percentages")?.value,
   );
-  return withProject(db, projectId, async (client) => {
-    const current = await readProjectPercentages(client, projectId);
-    if (!current) return null;
-    if (current.revision !== revision.toLowerCase())
-      throw new PercentageConflictError();
-    const rates = pack(percentages);
-    const before = pack(current.percentages);
-    if (rates.every((rate, index) => rate === before[index])) return current;
-    const { rows } = await client.query<{ revision: string }>(
-      "UPDATE public.projects SET protection_rates=$2, percentage_revision=gen_random_uuid() WHERE id=$1 RETURNING percentage_revision AS revision",
-      [projectId, rates],
-    );
-    return { revision: rows[0].revision, percentages };
-  });
+  return withProject(db, projectId, (client) =>
+    writePercentages(client, projectId, revision, percentages),
+  );
+}
+
+export async function writePercentages(
+  client: PoolClient,
+  projectId: string,
+  revision: string,
+  percentages: Percentages,
+) {
+  const current = await readProjectPercentages(client, projectId);
+  if (!current) return null;
+  if (current.revision !== revision.toLowerCase())
+    throw new PercentageConflictError();
+  const rates = pack(percentages);
+  const before = pack(current.percentages);
+  if (rates.every((rate, index) => rate === before[index])) return current;
+  const { rows } = await client.query<{ revision: string }>(
+    "UPDATE public.projects SET protection_rates=$2, percentage_revision=gen_random_uuid() WHERE id=$1 RETURNING percentage_revision AS revision",
+    [projectId, rates],
+  );
+  return { revision: rows[0].revision, percentages };
 }

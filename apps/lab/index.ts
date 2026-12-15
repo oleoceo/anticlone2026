@@ -1,3 +1,7 @@
+import {
+  isPageDestination,
+  isCtaDestination,
+} from "../../packages/policies/checkout.js";
 import { registerOrdinary } from "./ordinary.js";
 import type { OrdinarySignals } from "./ordinary-policy.js";
 import { registerVisit, visitPanel } from "./visit.js";
@@ -141,6 +145,25 @@ export async function lab(
       }
     }
     if (i === 0) {
+      for (const kind of ["pagina", "oferta"]) {
+        site.get("/" + kind + "/:slug", async (req, reply) => {
+          const path =
+            kind === "pagina" ? req.url.replace(/\?mode=manual$/, "") : req.url;
+          if (
+            "http://" + req.headers.host !== urls[0] ||
+            !(kind === "pagina"
+              ? isPageDestination(path)
+              : isCtaDestination(path))
+          )
+            return reply.code(404).send();
+          return reply
+            .type("text/plain; charset=utf-8")
+            .send(
+              (kind === "pagina" ? "Página" : "Oferta") + " de teste · " + path,
+            );
+        });
+      }
+
       const links = new WeakMap<object, number[]>();
       site.addHook("onSend", async (req, reply, payload) => {
         if (

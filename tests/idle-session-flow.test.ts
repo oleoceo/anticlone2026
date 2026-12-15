@@ -133,7 +133,7 @@ test("T4 • sessão ociosa expira e o novo login descarta o projeto da sessão 
         .getAttribute("aria-pressed"),
     ).toBe("true");
     expect(
-      await page.getByRole("group", { name: "Seções do projeto" }).count(),
+      await page.getByRole("tablist", { name: "Seções do projeto" }).count(),
     ).toBe(0);
     await projects.click();
     await search.waitFor();

@@ -1,12 +1,17 @@
 import type { Pool } from "pg";
 import { validId, labOrigin, withProject } from "./origin-access.js";
-import { ctaPaths, type CtaPath } from "../../packages/policies/checkout.js";
+import {
+  isCtaDestination,
+  type CtaDestination,
+  ctaPaths,
+  type CtaPath,
+} from "../../packages/policies/checkout.js";
 export { ctaPaths, type CtaPath };
 export type Cta = {
   id: string;
   revision: string;
   source: CtaPath;
-  destination: CtaPath;
+  destination: CtaDestination;
   name: string;
 };
 export class CtaConflictError extends Error {}
@@ -26,12 +31,12 @@ function parse(input: unknown) {
     return d.value;
   };
   const source = ctaPaths.find((path) => path === field("source"));
-  const destination = ctaPaths.find((path) => path === field("destination"));
+  const destination = field("destination");
   const revision = field("revision"),
     raw = field("name");
   if (
     !source ||
-    !destination ||
+    !isCtaDestination(destination) ||
     typeof raw !== "string" ||
     (revision !== null && (typeof revision !== "string" || !validId(revision)))
   )

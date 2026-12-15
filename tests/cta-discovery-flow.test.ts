@@ -89,10 +89,12 @@ test("T5 • reconhecer um link do original só grava após Salvar CTA em 360 px
         .getByRole("button")
         .filter({ hasText: local.project })
         .click();
-      await catalog
-        .getByRole("button", { name: "Ver páginas", exact: true })
+      await page
+        .getByRole("tab", { name: "Proteção", exact: true })
+        .press("Enter");
+      await page
+        .getByRole("button", { name: /Configurar links de CTA/ })
         .click();
-      await card.getByRole("button", { name: "Ver CTAs", exact: true }).click();
       await detected.waitFor();
     }
 
@@ -139,6 +141,9 @@ test("T5 • reconhecer um link do original só grava após Salvar CTA em 360 px
     await checkWidth();
 
     const name = "Plano local T5";
+    await card
+      .getByLabel("Destino oficial")
+      .fill(local.urls[0] + "/oferta/plano-anual");
     await card.getByLabel("Nome do CTA", { exact: true }).fill(name);
     const [response] = await Promise.all([
       page.waitForResponse(
@@ -158,12 +163,35 @@ test("T5 • reconhecer um link do original só grava após Salvar CTA em 360 px
     expect(saved).toMatchObject({ source: first, name });
     async function checkMapped() {
       await mapped.waitFor();
+      await detected
+        .getByText("→ " + saved.destination, { exact: true })
+        .waitFor();
+      await detected
+        .getByRole("button", { name: "Alterar destino" })
+        .press("Enter");
+      expect(await source.inputValue()).toBe(first);
+      expect(
+        await card
+          .getByRole("textbox", { name: "Destino oficial", exact: true })
+          .inputValue(),
+      ).toBe(local.urls[0] + saved.destination);
+      await card.getByRole("button", { name: "Cancelar edição" }).click();
       expect(await useLink.count()).toBe(2);
       await card.getByText(name, { exact: true }).waitFor();
       expect(posts).toEqual([endpoint]);
       await checkWidth();
     }
     await checkMapped();
+    for (const width of [780, 1360, 360]) {
+      await page.setViewportSize({ width, height: 740 });
+      const badge = await mapped.boundingBox();
+      const action = await detected
+        .getByRole("button", { name: "Alterar destino" })
+        .boundingBox();
+      if (!badge || !action) throw Error("Mapeamento oculto");
+      expect(badge.y + badge.height).toBeLessThanOrEqual(action.y);
+      await checkWidth();
+    }
     await page.reload();
     await openCtas();
     await checkMapped();

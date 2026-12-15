@@ -44,6 +44,9 @@ test("T2 T4 • versões independentes nas páginas controladas", async () => {
       .getByRole("region", { name: "Lista de projetos" })
       .locator(".project")
       .click();
+    await page
+      .getByRole("tab", { name: "Instalação", exact: true })
+      .press("Enter");
     const click = (name: string) =>
       page.getByRole("button", { name, exact: true }).click();
     await click("Ver versões");

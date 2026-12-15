@@ -1,4 +1,4 @@
-import { ctaPaths } from "./checkout.js";
+import { isPageDestination, isCtaDestination } from "./checkout.js";
 import { classifyTraffic } from "../analytics/traffic.js";
 import {
   selectTrafficShare,
@@ -61,14 +61,15 @@ export function evaluateLab(
       blockers.push("paused");
     if (policy.enabled !== true) blockers.push("inactive");
     if (action === "page" && withinPageDeadline !== true) blockers.push("late");
+    const path =
+      typeof policy.destination === "string" &&
+      policy.destination.startsWith(snapshot.original + "/")
+        ? policy.destination.slice(snapshot.original.length)
+        : null;
     if (
-      ![snapshot.original + "/", snapshot.original + "/vendas"].includes(
-        policy.destination ?? "",
-      ) &&
-      !(
-        action === "conversion" &&
-        ctaPaths.some((path) => policy.destination === snapshot.original + path)
-      )
+      !(action === "conversion"
+        ? isCtaDestination(path)
+        : isPageDestination(path))
     )
       blockers.push("invalid_destination");
     if (

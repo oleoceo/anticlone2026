@@ -6,11 +6,11 @@ type Category = keyof Percentages["page"];
 const STEPS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100] as const;
 
 const ACTIONS: readonly { key: Action; prefix: string; legend: string }[] = [
-  { key: "page", prefix: "Página", legend: "Percentuais de página" },
+  { key: "page", prefix: "Página", legend: "Tráfego da página" },
   {
     key: "conversion",
-    prefix: "Conversão",
-    legend: "Percentuais de conversão",
+    prefix: "CTA",
+    legend: "Tráfego do CTA",
   },
 ];
 
@@ -32,10 +32,12 @@ function parseStep(raw: string): number | null {
 }
 
 export function PercentageFields({
+  only,
   value,
   onChange,
   disabled,
 }: {
+  only: Action;
   value: Percentages;
   onChange: (next: Percentages) => void;
   disabled: boolean;
@@ -56,14 +58,15 @@ export function PercentageFields({
 
   return (
     <>
-      {ACTIONS.map((action) => (
+      {ACTIONS.filter((a) => a.key === only).map((action) => (
         <fieldset key={action.key} disabled={disabled}>
           <legend>{action.legend}</legend>
           <div className="range">
             {CATEGORIES.map((category) => (
               <label key={category.key}>
-                {action.prefix} · {category.label}
+                {category.label}
                 <select
+                  aria-label={action.prefix + " · " + category.label}
                   disabled={disabled}
                   value={String(value[action.key][category.key])}
                   onChange={(event) => {
@@ -72,7 +75,7 @@ export function PercentageFields({
                 >
                   {STEPS.map((step) => (
                     <option key={step} value={String(step)}>
-                      {step}%
+                      {step === 0 ? "Não incluir" : step + "%"}
                     </option>
                   ))}
                 </select>

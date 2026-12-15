@@ -51,6 +51,9 @@ test("T4 • endpoints por fonte nas duas páginas controladas", async () => {
         .getByRole("region", { name: "Lista de projetos" })
         .locator(".project")
         .click();
+      await page
+        .getByRole("tab", { name: "Instalação", exact: true })
+        .press("Enter");
       await editor
         .getByRole("button", { name: "Ver endpoints da instalação" })
         .click();
