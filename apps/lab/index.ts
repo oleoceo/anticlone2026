@@ -1,3 +1,5 @@
+import { registerOrdinary } from "./ordinary.js";
+import type { OrdinarySignals } from "./ordinary-policy.js";
 import { registerVisit, visitPanel } from "./visit.js";
 import { paintPanel } from "./paint.js";
 import { copyTrials } from "./copy-trial.js";
@@ -22,7 +24,11 @@ import { createApp } from "../public/app.js";
 import { processOne, deliverOne } from "../worker/index.js";
 
 const host = "127.0.0.1";
-export async function lab(db: Pool, fixed = false) {
+export async function lab(
+  db: Pool,
+  fixed = false,
+  ordinarySignals: OrdinarySignals = [],
+) {
   await reconcileReceipts(db);
   const originalSite = Fastify({ forceCloseConnections: true }),
     copySite = Fastify({ forceCloseConnections: true });
@@ -70,6 +76,15 @@ export async function lab(db: Pool, fixed = false) {
       copy: urls[1],
     }),
   }));
+  const ordinary = await registerOrdinary(
+    db,
+    originalSite,
+    copySite,
+    urls,
+    project,
+    id,
+    ordinarySignals,
+  );
   copySite.addHook("onRequest", async (req, reply) => {
     if (Object.hasOwn(req.query as object, "trial"))
       return trials.serve(req, reply, req.url.split("?")[0]);
@@ -177,9 +192,19 @@ export async function lab(db: Pool, fixed = false) {
       async () => "Checkout de teste · Plano Premium",
     );
     site.get("/checkout", async () => "Checkout de teste");
-    for (const path of ["/", "/vendas"])
+    for (const path of ["/", "/vendas"] as const)
       site.get(path, async (req, reply) => {
         if (!endpoint) return reply.code(503).send();
+        let preparation: Promise<string> | undefined;
+        if (
+          i === 1 &&
+          req.method === "GET" &&
+          req.url === path &&
+          "http://" + req.headers.host === urls[1]
+        ) {
+          reply.header("Cache-Control", "no-store");
+          preparation = ordinary(path, performance.now()).catch(() => "");
+        }
         served.add(urls[i]);
         served.add(urls[i] + path);
         const mode = (req.query as { mode?: string }).mode;
@@ -210,6 +235,7 @@ export async function lab(db: Pool, fixed = false) {
             urls,
             true,
           ]);
+        const common = (await preparation) ?? "";
         return reply.type("text/html")
           .send(`<!doctype html><html lang="pt-BR"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>AntiClone • Laboratório</title>
    <style>body{margin:10vh auto;width:min(86%,680px);font:18px/1.6 system-ui;background:#10192b;color:#edf4ff}small,a{color:#6ee7c3}h1{line-height:1.1}section{padding:24px;background:#1a2940;border-radius:18px}strong{font-size:28px}nav{display:flex;gap:24px;flex-wrap:wrap}</style>
@@ -219,7 +245,7 @@ export async function lab(db: Pool, fixed = false) {
    <nav aria-label="Planos de teste"><a href="/checkout/basico">Plano Básico</a><a href="/checkout/premium">Plano Premium</a></nav>
    <p>Rota sintética · ${path}</p><nav><a href="/vendas">Página de vendas</a><a href="${urls[1 - i]}">Abrir ${i ? "original" : "cópia"}</a><a href="/?mode=legacy">Só Legacy</a><a href="/?mode=runtime">Só Runtime</a></nav>
    ${i === 0 ? liveCheckoutPanel(urls[0]) : sessionCode(urls[1], id)}
-   ${i === 1 ? visitPanel(urls[1], id, path) : ""}
+   ${i === 1 ? visitPanel(urls[1], id, path) : ""}${common}
    ${paintPanel}
    ${diagnosticPanel}
    <script>async function refresh(){try{const s=await (await fetch('/stats')).json();document.querySelector('#stats').textContent='Runtime '+s.runtime+' · Legacy '+s.legacy+' · Incidentes '+s.incidents+' · E-mails locais '+s.emails}catch{document.querySelector('#stats').textContent='Dados indisponíveis'}}refresh();setInterval(refresh,2000)</script>

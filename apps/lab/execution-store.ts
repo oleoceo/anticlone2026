@@ -193,11 +193,53 @@ async function replay(client: PoolClient, d: ExecutionDecision, now: string) {
 }
 
 // Uso interno. O servidor fornece o escopo da instância e os sinais de destino.
-export function createExecutionStore(
+export function createExecutionStore(db: Pool, instance: Instance) {
+  const write = transaction(db, instance);
+  // Eventos explícitos passam inalterados pela validação de #216A.
+  return (input: unknown, signal: unknown = null) => write(input, () => signal);
+}
+
+type InternalSignal =
+  | "navigation"
+  | "click"
+  | "pageDeadline"
+  | "redirect"
+  | "uncertain"
+  | 200
+  | 503;
+
+// Horário do banco após adquirir os bloqueios, sem ajustar eventos externos.
+export function createLabRecorder(
+  db: Pool,
+  instance: Instance,
+  withinPageDeadline?: () => boolean,
+) {
+  const write = transaction(db, instance, withinPageDeadline);
+  return (d: ExecutionDecision, signal: InternalSignal | null = null) =>
+    write(d, (at, decision) => {
+      if (signal === null) return null;
+      if (signal === 200 || signal === 503)
+        return {
+          kind: "destination",
+          at,
+          status: signal,
+          origin: decision.original,
+          path: decision.destination,
+        };
+      if (signal === "redirect") return { kind: signal, at, status: 303 };
+      return { kind: signal, at };
+    });
+}
+
+function transaction(
   db: Pool,
   { projectId, installationId, original, copy }: Instance,
+  withinPageDeadline?: () => boolean,
 ) {
-  return async (input: unknown, signal: unknown = null): Promise<Execution> => {
+  return async (
+    input: unknown,
+    event: (now: string, d: ExecutionDecision) => unknown,
+  ): Promise<Execution> => {
     let client: PoolClient;
     try {
       client = await db.connect();
@@ -222,10 +264,26 @@ export function createExecutionStore(
       const pageId = await lockScope(client, d);
       const created = await snapshot(client, d, pageId);
       const prior = await replay(client, d, await clock(client));
-      const result = advanceExecution(prior, d, signal, await clock(client));
-      const added = result.events[prior.events.length];
+      const timestamp = await clock(client);
+      let result = advanceExecution(prior, d, event(timestamp, d), timestamp);
+      let added = result.events[prior.events.length];
       if (created || added?.kind === "navigation" || added?.kind === "click")
         await validateStart(client, d, pageId);
+      // A espera pelos locks pode consumir toda a janela da página.
+      if (
+        added?.kind === "navigation" &&
+        withinPageDeadline &&
+        !withinPageDeadline()
+      ) {
+        const now = await clock(client);
+        result = advanceExecution(
+          prior,
+          d,
+          { kind: "pageDeadline", at: now },
+          now,
+        );
+        added = result.events[prior.events.length];
+      }
       if (added) {
         const write = await client.query(
           `

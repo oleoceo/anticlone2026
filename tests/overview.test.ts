@@ -44,6 +44,7 @@ test("T4 • visão geral por projeto, estado e período móvel em UTC", async (
       active: 0,
       opened: 0,
       coverage: emptyCoverage,
+      arrivals: { page: 0, conversion: 0 },
       sessionMetrics: unavailable,
       recent: [],
     });
@@ -84,6 +85,7 @@ test("T4 • visão geral por projeto, estado e período móvel em UTC", async (
       active: 2,
       opened: 2,
       coverage: emptyCoverage,
+      arrivals: { page: 0, conversion: 0 },
       sessionMetrics: unavailable,
       recent: [latest, edge],
     });
@@ -106,6 +108,7 @@ test("T4 • visão geral por projeto, estado e período móvel em UTC", async (
       active: 6,
       opened: 6,
       coverage: emptyCoverage,
+      arrivals: { page: 0, conversion: 0 },
       sessionMetrics: unavailable,
       recent: [first, ...tied.slice(0, 4)],
     });

@@ -7,6 +7,7 @@ import type { Pool } from "pg";
 
 export type Overview = {
   sessionMetrics: SessionMetrics;
+  arrivals: { page: number; conversion: number };
   projects: number;
   active: number;
   opened: number;
@@ -110,6 +111,22 @@ export async function overview(
               ORDER BY bucket
             ) AS trend,
             (SELECT count(*)::float8 FROM scoped WHERE closed_at IS NULL AND opened_at <= now()) AS active,
+            (SELECT json_build_object(
+                'page', count(*) FILTER (WHERE a.action='page'),
+                'conversion', count(*) FILTER (WHERE a.action='conversion'))
+             FROM public.execution_attempts a
+             JOIN selected p ON p.id=a.project_id
+             JOIN public.active_session_links s USING(project_id,installation_id,origin,session_hash)
+             JOIN public.execution_events ev USING(attempt_id)
+             WHERE ev.kind='destination' AND ev.status=200
+               AND a.selected AND a.eligible
+               AND least(a.expires_at,s.expires_at)>statement_timestamp()
+               AND ($5::text IS NULL OR split_part(split_part(a.origin, '/', 3), ':', 1)=$5)
+               AND CASE WHEN $2::int IS NOT NULL THEN
+                 ev.occurred_at BETWEEN now() - $2::int * interval '24 hours' AND now()
+               ELSE ev.occurred_at >= ($3::date::timestamp AT TIME ZONE 'UTC')
+                 AND ev.occurred_at < (($4::date + 1)::timestamp AT TIME ZONE 'UTC') END
+            ) AS arrivals,
             (SELECT count(*)::float8 FROM evidence WHERE NOT linked) AS unlinked,
             (SELECT count(DISTINCT (project_id, installation_id, origin, session_hash))::float8
              FROM evidence WHERE linked) AS linked,

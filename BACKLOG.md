@@ -550,7 +550,21 @@ Tarefa local, somente páginas e destinos sintéticos da instância autorizada. 
 ### Fases técnicas para concluir #216 sem perder requisitos
 - [X] #216A • Contrato puro `packages/policies/execution.ts`: snapshot de elegibilidade separado da seleção; decisão vinculada a projeto/instalação/origem/rota/sessão sintética e revisões; `pageDeadline` cancela uma página selecionada antes da navegação; histórico monotônico; 303 não confirma; chegada 200 e falha 503 do destino local são distintas. 21 testes focados, 368 unitários totais, lint, typecheck e revisão aprovados.
 - [X] #216B • Persistir tentativas/provas de forma transacional e idempotente, com vencimento próprio mesmo após renovação do vínculo, isolamento por projeto/instalação/origem/sessão e remoção integral junto ao expurgo/exclusão. Não registrar UUID em claro, tráfego bruto, query, click ID ou erro bruto. Cobrir concorrência e T6 antes da integração ao laboratório.
-- [ ] #216C • Integrar somente no laboratório loopback: visita comum e ensaio explícito separados; CTA só após clique; página sujeita à janela anti-flicker; original permanece intacto; sem ciclos e sem renovação de sessão. T3/T4 PG17 e Chromium com falhas, reinícios e revisões concorrentes.
+- [X] #216C • Integrar somente no laboratório loopback: visita comum e ensaio explícito separados; CTA só após clique; página sujeita à janela anti-flicker; original permanece intacto; sem ciclos e sem renovação de sessão. T3/T4 PG17 e Chromium com falhas, reinícios e revisões concorrentes.
 - [X] #216D • Validar restauração, rollback, migração repetida e retenção zero de todas as novas provas em T6. Complementar T5 com renovação real do vínculo antes do vencimento próprio da tentativa e falha SQL seguida de rollback da limpeza.
 - [X] #216D • Maestro em Prova216D (ac/m5-prova216d), apps/lab/execution-store.ts e tests/execution-connection.test.ts. Sanitizar falhas de conexão e validar liberação após rollback.
 - [ ] #216E • Exibir chegada confirmada separadamente no painel e manter taxa/estado de mitigação nulos até decisão do proprietário sobre o significado de mitigação e o denominador (todas as sessões elegíveis ou apenas as selecionadas).
+
+### #216C • Visita216C
+Base `11506c2`. A preparação depende de #216A, #216B, da evidência processada e da página servida. O navegador escolhe somente uma ação previamente selecionada pelo servidor. O ensaio explícito continua em `/visit-test`. A prova de chegada exige o GET local concluído. Cobertura em `tests/ordinary-visit.test.ts` e `tests/ordinary-flow.test.ts`, inclusive disputa com edição de oferta e prazo vencido sob bloqueio. Revisão independente antes da integração. A restauração com exclusão específica de provas segue em #216D e o painel em #216E.
+
+Revisão #216C • A chegada antecipada aguarda a gravação do 303, com prazo e descarte em falha. Corte e sinais internos usam o PostgreSQL. A cobertura inclui a liberação após 403, relógios divergentes, ordem invertida, fechamento, timeout, validação explícita de eventos e colisão de recibos entre abas. A integração com o trabalho paralelo #216D deve preservar o tratamento de conexão dessa etapa ao conciliar `execution-store.ts`.
+
+### #216E • Chegadas216E em ac/m4b-chegadas216e sobre 45c7fbc
+Maestro integra overview.ts, dashboard.tsx e testes PG17. Frontend escreve apenas tests/arrival-flow.test.ts. Painel75 revisa. A resposta arrivals contém page e conversion, contagens de tentativas confirmadas com HTTP 200 no período UTC, somente provas vigentes por projeto e domínio. Sem taxas. Chromium 360 px e regressões do Dashboard.
+
+### Aceite216 • ac/m4c-aceite216
+Ingestao75 cobre em tests/ordinary-flow.test.ts a chegada real da visita comum até a visão geral privada, sem novas fixtures de prova. Comparar tentativas de página e CTA, 503 e HTTP 200, taxa nula. Validar Chromium, PG17 e suíte completa com pacote do HEAD combinado.
+
+### Limites216 • ac/m4b-limites216
+Maestro cobre em tests/execution-store.test.ts a validade do vínculo antes da limpeza, isolamento, arquivo e fronteiras UTC no PostgreSQL 17. Painel75 revisa.

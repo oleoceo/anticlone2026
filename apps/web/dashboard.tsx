@@ -166,6 +166,16 @@ export function Dashboard({
           </div>
           <OpeningTrend trend={data.trend} />
           <SessionMetricsPanel metrics={data.sessionMetrics} />
+          <section className="coverage" aria-label="Chegadas confirmadas">
+            <h2>Chegadas confirmadas</h2>
+            <p>Página · {data.arrivals.page}</p>
+            <p>Conversão (CTA) · {data.arrivals.conversion}</p>
+            <p>
+              Cada tentativa conta uma vez quando o destino local responde com
+              HTTP 200 no período selecionado (UTC). Só entram provas ainda
+              válidas. Uma chegada não comprova compra nem mitigação.
+            </p>
+          </section>
           <div className="overview-details">
             <CoverageSummary coverage={data.coverage} />
             <section aria-label="Incidentes recentes">

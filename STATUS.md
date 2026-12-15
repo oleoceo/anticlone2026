@@ -266,11 +266,11 @@ Revisão independente #78 aplicada. Limites de ano em ambos os campos, erro de p
 ## #135 • Ensaio de restauração depois de exclusões
 - [X] eabbbaf • 347 testes unitários e 253 de integração. O backup sintético anterior à exclusão foi recusado antes da inicialização. O backup novo não continha as marcas de teste dos alvos. A página irmã permaneceu ativa. A troca de pacotes eabbbaf → f7b226a → eabbbaf preservou essas garantias e os três alertas sem reenvio.
 - [ ] O ensaio depende da referência atual em uma origem íntegra. Validação externa, expurgo físico, WAL e perda da origem pendentes com Hermes em M5. #135 permanece aberta.
-- [ ] Próxima prioridade do motor #153. Separar configuração, seleção e confirmação na visita comum do laboratório. Preservar o fluxo explícito. Não inferir mitigação de um clique ou do retorno HTTP.
+- [X] #216C • Configuração, seleção e chegada separadas na visita comum local. Fluxo explícito preservado.
 
 ## #153 • Seleção e chegada no laboratório
 - [X] bdfb3b8 • Visita comum com as duas regras habilitadas, duas fontes e uma sessão. No ensaio explícito, perda da resposta 303 seguida de nova tentativa com chegada confirmada pelo Chromium. Um alerta. Taxa de mitigação indisponível. scripts/check.sh passou com 347 testes unitários, 254 de integração e T6 com retorno a e58eaec.
-- [ ] A confirmação de execução por sessão continua pendente. A visita comum permanece em monitoramento.
+- [X] #216C • A primeira visita monitora. Uma nova visita com evidência anterior da sessão e da rota pode executar as ações autorizadas.
 - [X] 7ea1164 • Após receber 303, o navegador chegou ao destino com HTTP 503 e nenhuma mitigação foi inferida. A terceira tentativa chegou ao checkout com HTTP 200 e conteúdo esperado. 601 testes locais e T6 aprovados.
 
 ## M5 • Assinatura e reinstalação locais
@@ -336,6 +336,18 @@ As lacunas P3 permanecem: não há teste com `refreshSessionLink` renovando efet
 
 O ensaio dos pacotes e imagens usou o histórico já confirmado em Git (`268b3fb`, `27b2681`, `268b3fb`). Repetir após integração para incluir os arquivos novos no pacote. A emissão dos sinais pelo servidor fica em #216C. As fixtures de restauração com provas diretamente ligadas aos alvos de exclusão ficam em #216D. Nenhuma visita comum foi habilitada.
 
+## M4C #216C • Visita comum no laboratório
+
+Andar Visita216C, branch `ac/m4c-visita216c`, base `11506c2`. A cópia prepara as decisões por documento e usa #216B para validar revisões e registrar eventos. O primeiro acesso monitora. A visita seguinte exige evidência anterior da mesma sessão e rota. O laboratório recebe sinais sintéticos por instância, com a categoria desconhecida para o conjunto vazio e indisponível para ausência de medição. A avaliação e a prova não renovam a sessão. Permanecem as regras normais de ingestão de #214.
+
+A janela da página é conferida novamente no repositório após os bloqueios. O CTA depende de clique confiável no navegador. A resposta 303 é registrada após o envio. O servidor do destino observa a conclusão do GET para distinguir 200 de 503 sem modificar o HTML do original. Desafios e recibos são efêmeros e não sobrevivem ao reinício. A visita de teste continua em nova aba. Sem mudança na API pública, esquema, painel ou métricas.
+
+A revisão identificou uma corrida entre a chegada e o 303. A promessa agora existe antes da publicação do recibo e só autoriza a chegada depois de finish e persistência dentro do prazo. Erro, fechamento prematuro, timeout e recibos ambíguos liberam a espera sem atribuir chegada. Chaves são geradas de forma assíncrona antes da abertura do listener. Um UUID inválido libera o ticket imediatamente. O banco fornece o corte e os instantes dos eventos internos. Eventos explícitos continuam com a validação original.
+
+Os 33 testes focados passaram. Os 18 novos casos incluem ordem invertida, relógios divergentes, 257 recusas seguidas, conflito de cookies entre abas, Chromium em 360 px, disputa por oferta alterada, vencimento da página durante bloqueio, reenvio, reinício, isolamento e chegada com falha. Passaram ESLint, TypeScript, Prettier, 368 unitários, build, auditoria npm e 283 integrações.
+
+`bash scripts/check.sh` completo terminou com código 0. T6 conferiu restauração, integridade, permissões e imagens. Os pacotes vieram do histórico Git (`11506c2` → `268b3fb` → `11506c2`). Repetir o ensaio de pacote após integrar #216C. Pronto para revisão independente, em especial a correlação de chegada, o tempo limite sob disputa e o isolamento do ensaio explícito. #216D e #216E permanecem separados.
+
 ## #216D • Falhas de conexão no registro de provas
 Maestro em Prova216D, base 11506c2. Frontend revisou aquisição e descarte. A regressão falhou antes da correção. Após a revisão, também foi sanitizado TypeError durante a consulta e verificada a devolução do cliente após rollback bem-sucedido. Passaram 12 testes focados de conexão e persistência em PG17 descartável. O teste de falhas usa um pool sintético. Renovação real, rollback do expurgo e T6 de exclusão seguem pendentes.
 
@@ -345,3 +357,21 @@ Após timeout intermitente no T5, DiagnosticoT5 mantém 5 s e exige HTTP 202 por
 ### #216D • Retencao216D em e1b9d39
 - T6 em PG17 descartável conferiu três tentativas e nove eventos 029 na origem e no backup anterior. Após excluir o projeto e a página, verificou resíduos e preservação da prova da irmã no vínculo compartilhado. Controles negativos cobriram evento ausente, perda da tentativa, cascata e rollback. A restauração posterior à exclusão da irmã também conferiu ausência da prova.
 - Ensaio focado aprovado. Primeira execução integral de `bash scripts/check.sh` parou com 267/268 integrações por timeout de 5 s em `tests/traffic-matrix.test.ts:42`. Repetição integral sem ajustes terminou com código 0, 368/368 unitários e 268/268 integrações, auditoria sem vulnerabilidades, repetição de 029, recuperação, pacotes, imagens e retorno e1b9d39 → 11506c2 → e1b9d39 aprovados. Nenhum SIGTERM observado nestas duas execuções.
+
+## #216E • Chegadas confirmadas
+Chegadas216E sobre 45c7fbc. Dashboard, API e 20 testes focados aprovados com PostgreSQL 17 e Chromium. O teste do painel usa provas sintéticas gravadas no banco. A integração com o emissor de Visita216C foi verificada em Aceite216.
+
+## Aceite216 • Visita comum e visão geral privada
+
+Andar Aceite216, branch `ac/m4c-aceite216`, HEAD combinado `492fcb7`. O T4 em `tests/ordinary-flow.test.ts` usa a mesma instância local e o mesmo PostgreSQL 17 para a visita Chromium em 360 px e o servidor administrativo. Um contexto separado confirma 401 sem sessão, autentica e consulta `GET /overview` para o projeto sintético, domínio 127.0.0.1 e período de sete dias. As provas vêm dos handlers da visita existente, sem inserção direta de tentativas ou eventos.
+
+O monitoramento inicial e o ensaio explícito mantiveram página e CTA em 0/0. A chegada 200 de página levou a 1/0. A preparação sem clique e o checkout 503 mantiveram 1/0. O checkout 200 levou a 1/1. Em todas as leituras autenticadas houve uma sessão e os campos `eligible`, `mitigated` e `mitigationRate` permaneceram nulos.
+
+Instalação offline, 18 testes focados, Prettier, ESLint, TypeScript, 368 unitários, build, auditoria npm e 288 integrações aprovados.
+
+`bash scripts/check.sh` integral terminou com código 0. T6 validou reaplicação da 029 com provas, restauração em banco separado, prontidão, pacotes e imagens isoladas. O retorno de versão foi `492fcb7` → `31e1941` → `492fcb7`. SHA-256 do pacote do laboratório combinado `66ac6786652edd341362ea70021e3864531282c68aae04c8d9aaf3db4081fe53`. O teste de aceite rodou no worktree. O pacote contém o produto do HEAD combinado.
+
+## Limites216 • Cobertura de chegadas
+Base 492fcb7. 17 testes focados aprovados no PG17, TypeScript, ESLint e revisão Painel75. O teste cobre o dia bissexto em UTC até o microssegundo, arquivo na consulta global e individual e vencimento do vínculo antes do expurgo, preservando o outro projeto.
+
+Em ed0cace, os limites foram cobertos. Em seguida, tests/arrival-flow.test.ts verificou no Chromium a resposta privada com Cache-Control no-store e sem chaves ou hashes de sessão das fixtures. Build, TypeScript, ESLint e teste PG17 a 360 px aprovados.
