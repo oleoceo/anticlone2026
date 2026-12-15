@@ -2,7 +2,11 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { afterAll, expect, it } from "vitest";
 import { createExecutionStore } from "../apps/lab/execution-store.js";
-import { cleanupExpiredSessionLinks } from "../apps/public/session-links.js";
+import {
+  cleanupExpiredSessionLinks,
+  refreshSessionLink,
+  sessionLookupHash,
+} from "../apps/public/session-links.js";
 import { deletePage } from "../apps/admin/delete-page.js";
 import { deleteProject } from "../apps/admin/delete-project.js";
 import type { ExecutionDecision } from "../packages/policies/execution.js";
@@ -19,6 +23,7 @@ async function fixture() {
   const projectId = randomUUID(),
     installationId = randomUUID(),
     pageId = randomUUID(),
+    sessionId = randomUUID(),
     sessionHash = hash();
   const original = "http://127.0.0.1:53216",
     copy = "http://127.0.0.1:53217";
@@ -59,7 +64,13 @@ async function fixture() {
   } = await db.query(
     `INSERT INTO active_session_links(project_id,installation_id,origin,lookup_hash,session_hash,expires_at)
     VALUES ($1,$2,$3,$4,$5,now()+interval '24 hours') RETURNING expires_at::text AS exact,expires_at`,
-    [projectId, installationId, copy, hash(), sessionHash],
+    [
+      projectId,
+      installationId,
+      copy,
+      sessionLookupHash(projectId, installationId, copy, sessionId),
+      sessionHash,
+    ],
   );
   const event = randomUUID();
   await db.query(
@@ -122,6 +133,7 @@ async function fixture() {
     click,
     arrival,
     save,
+    sessionId,
     exact: link.exact,
   };
 }
@@ -447,4 +459,127 @@ it("T5 • o prazo próprio da tentativa vence mesmo com o vínculo ativo", asyn
   }
   expect(await counts(page.attemptId)).toEqual({ attempts: 0, events: 0 });
   expect(await save(cta, click)).toEqual(active);
+});
+
+it("T5 • renovar o vínculo não estende o prazo da prova anterior", async () => {
+  const { page, nav, arrival, cta, click, save, sessionId, exact } =
+    await fixture();
+  const { installationId, origin, sessionHash } = page;
+  const short = {
+    ...page,
+    expiresAt: new Date(Date.parse(page.evaluatedAt) + 2000).toISOString(),
+  };
+  await save(short, nav);
+  const renewed = await refreshSessionLink(
+    db,
+    installationId,
+    origin,
+    sessionId,
+  );
+  expect(renewed).toBe(sessionHash);
+  const { rows } = await db.query(
+    `SELECT s.expires_at::text AS expiry, s.expires_at > $2::timestamptz AS extended,
+            a.expires_at = $3::timestamptz AND a.expires_at > clock_timestamp() AS unchanged
+       FROM active_session_links s
+       JOIN execution_attempts a USING(project_id,installation_id,origin,session_hash)
+      WHERE a.attempt_id=$1`,
+    [short.attemptId, exact, short.expiresAt],
+  );
+  expect(rows).toMatchObject([{ extended: true, unchanged: true }]);
+  const active = await save(cta, click);
+  await expect
+    .poll(
+      async () =>
+        (
+          await db.query(
+            "SELECT clock_timestamp() >= $1::timestamptz AS expired",
+            [short.expiresAt],
+          )
+        ).rows[0].expired,
+      { timeout: 5000 },
+    )
+    .toBe(true);
+  await expect(save(short, arrival)).rejects.toThrow(TypeError);
+  await cleanupExpiredSessionLinks(db);
+  expect(await counts(short.attemptId)).toEqual({ attempts: 0, events: 0 });
+  expect(await counts(cta.attemptId)).toEqual({ attempts: 1, events: 1 });
+  expect(await save(cta, click)).toEqual(active);
+  const retained = await db.query(
+    `SELECT s.expires_at::text AS expiry, o.session_hash
+       FROM active_session_links s JOIN observations o USING(installation_id,session_hash)
+      WHERE s.installation_id=$1 AND s.origin=$2`,
+    [installationId, origin],
+  );
+  expect(retained.rows).toEqual([
+    { expiry: rows[0].expiry, session_hash: sessionHash },
+  ]);
+}, 10000);
+
+it("T5 • falha SQL no expurgo reverte vínculo, prova e evento antes da nova tentativa", async () => {
+  const { page, nav, save } = await fixture();
+  await save(page, nav);
+  const blocker = await db.connect();
+  const client = await db.connect().catch((error) => {
+    blocker.release();
+    throw error;
+  });
+  try {
+    await blocker.query("BEGIN");
+    const locked = await blocker.query(
+      "SELECT FROM observations WHERE installation_id=$1 FOR UPDATE",
+      [page.installationId],
+    );
+    expect(locked.rowCount).toBe(1);
+    await client.query("BEGIN");
+    await client.query("SET LOCAL lock_timeout='250ms'");
+    // A expiração fica invisível às demais limpezas da suíte.
+    await client.query(
+      "UPDATE active_session_links SET expires_at=now() WHERE installation_id=$1",
+      [page.installationId],
+    );
+    await client.query("SAVEPOINT cleanup");
+    await expect(cleanupExpiredSessionLinks(client)).rejects.toMatchObject({
+      code: "55P03",
+    });
+    await client.query("ROLLBACK TO SAVEPOINT cleanup");
+    await blocker.query("ROLLBACK");
+    const restored = await client.query(
+      `SELECT e.kind, o.session_hash
+       FROM active_session_links s JOIN execution_attempts a USING(project_id,installation_id,origin,session_hash)
+       JOIN execution_events e USING(attempt_id)
+       JOIN observations o USING(installation_id,session_hash)
+       WHERE a.attempt_id=$1 AND s.expires_at <= statement_timestamp()`,
+      [page.attemptId],
+    );
+    expect(restored.rows).toEqual([
+      { kind: "navigation", session_hash: page.sessionHash },
+    ]);
+    await cleanupExpiredSessionLinks(client);
+    await client.query("COMMIT");
+  } finally {
+    const results = await Promise.allSettled(
+      [blocker, client].map((connection) => connection.query("ROLLBACK")),
+    );
+    blocker.release(results[0].status === "rejected");
+    client.release(results[1].status === "rejected");
+    for (const result of results)
+      if (result.status === "rejected") throw result.reason;
+  }
+  expect(await counts(page.attemptId)).toEqual({ attempts: 0, events: 0 });
+  expect(
+    (
+      await db.query(
+        "SELECT FROM active_session_links WHERE installation_id=$1",
+        [page.installationId],
+      )
+    ).rowCount,
+  ).toBe(0);
+  expect(
+    (
+      await db.query(
+        "SELECT session_hash FROM observations WHERE installation_id=$1",
+        [page.installationId],
+      )
+    ).rows,
+  ).toEqual([{ session_hash: null }]);
 });
