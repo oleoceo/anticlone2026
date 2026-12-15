@@ -299,3 +299,6 @@ Exigir os gatilhos comuns das migrações 001 e 028. Uma restrição adiável po
 
 ## M4B · Tráfego avaliado
 traffic filtra por existência de avaliação sintética retida na sessão vinculada à evidência HTTP da ocorrência. Exigir mesma instalação, origem, página compatível e caminho. Recebimento até a avaliação e avaliação entre abertura inclusiva e fechamento exclusivo. Vale até o primeiro vencimento da tentativa ou vínculo. Categorias podem se sobrepor. Ausência de avaliação não corresponde a unknown nem unavailable. Não inferir causa, seleção, execução, chegada ou mitigação.
+
+### Sessões no detalhe
+Dentro do projeto e da ocorrência, contar uma vez cada combinação de instalação, origem e hash com vínculo vigente no instante da consulta. Vínculos ausentes ou vencidos contam como evidências sem vínculo. O total pode mudar após expiração ou expurgo. Não somar sessões de ocorrências diferentes para inferir visitantes.

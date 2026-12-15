@@ -1,3 +1,7 @@
+import {
+  linkedSessionMetrics,
+  type SessionMetrics,
+} from "../../packages/analytics/session-metrics.js";
 import { parseOverviewPeriod } from "./overview-period.js";
 import { displayVersion } from "../../packages/contracts/index.js";
 import type { Pool } from "pg";
@@ -72,6 +76,7 @@ function buildTimeline(
   return events.sort((a, b) => b.at.localeCompare(a.at));
 }
 export type IncidentDetails = Incident & {
+  sessionMetrics: SessionMetrics;
   timeline: TimelineEvent[];
   evidence: Evidence[];
   nextEvidenceCursor: string | null;
@@ -210,6 +215,8 @@ export async function incidentDetails(
   const { rows } = await db.query<
     AlertTimes & {
       incident: Incident;
+      linked: number;
+      unlinked: number;
       evidence: Evidence[];
       position: string | null;
       routes: IncidentDetails["routes"];
@@ -221,7 +228,8 @@ export async function incidentDetails(
      LEFT JOIN public.outbox initial ON initial.incident_id=s.id AND initial.type='initial'
      CROSS JOIN LATERAL (
        WITH validated AS (
-         SELECT e.installation_id, e.source, e.event_id, o.received_at,e.page_checked_at,e.page_id,e.page_archived,e.page_served,
+         SELECT l.session_hash, l.origin AS linked_origin,
+                e.installation_id, e.source, e.event_id, o.received_at,e.page_checked_at,e.page_id,e.page_archived,e.page_served,
                 o.payload->>'artifactVersion' AS version,
                 o.payload->>'observedAt' AS observed_at,
                 o.payload->>'pagePath' AS path,
@@ -234,6 +242,10 @@ export async function incidentDetails(
                      THEN o.payload->>'origin' END AS origin
          FROM public.incident_evidence e
          JOIN public.observations o USING (installation_id, source, event_id)
+         LEFT JOIN public.active_session_links l
+           ON l.project_id=e.project_id AND l.installation_id=e.installation_id
+          AND l.origin=o.payload->>'origin' AND l.session_hash=o.session_hash
+          AND l.expires_at>statement_timestamp()
          WHERE e.project_id=p.id AND e.incident_id=s.id
        ), classified AS (
          SELECT validated.*,
@@ -247,7 +259,10 @@ export async function incidentDetails(
          ORDER BY received_at DESC, installation_id, source, event_id
          LIMIT 51
        )
-       SELECT ARRAY(
+       SELECT (SELECT count(DISTINCT (installation_id,linked_origin,session_hash))::float8
+               FROM validated WHERE session_hash IS NOT NULL) AS linked,
+              (SELECT count(*)::float8 FROM validated WHERE session_hash IS NULL) AS unlinked,
+              ARRAY(
          SELECT json_build_object(
            'pagePath', page_path,
            'runtime', count(*) FILTER (WHERE source='runtime'),
@@ -298,6 +313,7 @@ export async function incidentDetails(
   return row
     ? {
         ...row.incident,
+        sessionMetrics: linkedSessionMetrics(row.unlinked, row.linked),
         timeline: buildTimeline(row.incident, row),
         routes: row.routes,
         evidence: row.evidence,

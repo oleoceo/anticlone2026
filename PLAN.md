@@ -85,7 +85,8 @@ Maestri e maestri-manager para coordenação. maestri-workspace e maestri-portal
 - [X] Procedência e paginação das evidências retidas • #100
 - [X] Central com filtros do projeto • #101
 - [X] Tendência de aberturas por período • #102
-- [  ] Relevância e sessões de incidentes após métricas do motor
+- [X] Sessões vinculadas no detalhe do incidente com cobertura e expiração
+- [  ] Relevância dos incidentes
 - [X] Filtro de tráfego avaliado nas sessões vinculadas aos incidentes do laboratório M4B
 - [  ] Distribuição e configuração de endpoints externos autorizados
 - [  ] Notificações externas e gestão de credenciais em ambiente autorizado

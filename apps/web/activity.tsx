@@ -461,6 +461,25 @@ export function IncidentView({
         firstReceivedAt={detail.firstReceivedAt}
         lastReceivedAt={detail.lastReceivedAt}
       />
+      <section aria-label="Sessões do incidente">
+        <h3>Sessões do incidente</h3>
+        <p>
+          {detail.sessionMetrics.sessions === null ? (
+            "Sessões indisponíveis"
+          ) : (
+            <>
+              Sessões vinculadas · {detail.sessionMetrics.sessions}
+              {detail.sessionMetrics.coverage === "partial" && " (parcial)"}
+            </>
+          )}
+        </p>
+        <p>Evidências sem vínculo · {detail.sessionMetrics.unlinkedEvidence}</p>
+        <p>
+          Inclui todas as páginas de evidências retidas desta ocorrência. Uma
+          sessão com vínculo vigente conta uma vez, mesmo com duas fontes. A
+          contagem não identifica visitantes únicos.
+        </p>
+      </section>
       <IncidentTimeline events={detail.timeline} />
       {detail.routes.length > 0 && (
         <section aria-label="Caminhos do incidente">
