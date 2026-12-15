@@ -1,5 +1,5 @@
 import { mkdir, open, unlink } from "node:fs/promises";
-import { localDatabase } from "../local-db.js";
+import { localDatabase } from "../shared/local-db.js";
 import { assertLabSchema } from "../lab/startup.js";
 import { startAdmin } from "./server.js";
 

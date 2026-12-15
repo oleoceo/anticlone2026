@@ -451,3 +451,5 @@ Entrada privada local start:admin separada da criação de projetos, instalaçõ
 
 ### FilaLocal · M5 #153 sobre c5d7f76
 O processo start:worker usa instalação e origens locais, com transporte sintético. Ingestao75 identificou a possibilidade de reserva e reconciliação entre projetos. A guarda compartilhada agora exige vínculo com a instalação, inclusive na chamada do laboratório. O ensaio também cobre a chamada sem filtro opcional de origem. Passaram build, tipos, lint e 35 testes em 18 arquivos. T6 em PG17 confirmou recuperação após queda entre recibo e resposta SMTP, continuidade do processamento, seis controles intactos e ausência de reenvio. A ingestão autônoma ainda usa configuração fixa e o SMTP permanece de teste. A homologação externa segue pendente.
+
+A primeira CI da FilaLocal passou nos dois ensaios de pacote e recusou a imagem pelo caminho dist/apps/local-db.js fora do padrão de subdiretórios. A conexão passou para apps/shared/local-db.ts sem ampliar a lista de arquivos permitidos.

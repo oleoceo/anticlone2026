@@ -1,5 +1,5 @@
 import { setTimeout as wait } from "node:timers/promises";
-import { localDatabase } from "../local-db.js";
+import { localDatabase } from "../shared/local-db.js";
 import { labOrigin, validId } from "../admin/origin-access.js";
 import { assertLabSchema } from "../lab/startup.js";
 import { reconcileReceipts } from "./attempts.js";
