@@ -15,6 +15,7 @@
     "start": "node dist/apps/public/server.js",
     "start:admin": "node dist/apps/admin/start.js",
     "start:worker": "node dist/apps/worker/start.js",
+    "start:ingestion": "node dist/apps/public/ingestion.js",
     "start:diagnostic": "node dist/apps/public/diagnostic.js",
     "preview:start": "npm run build && bash scripts/preview.sh",
     "preview:stop": "bash scripts/control.sh stop",

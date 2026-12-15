@@ -1,21 +1,30 @@
 import type { Pool, PoolClient } from "pg";
 import { createHash, randomBytes } from "node:crypto";
 
+export type LocalScope = {
+  installation: string;
+  project: string;
+  original: string;
+  copy: string;
+};
+
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function cleanupExpiredSessionLinks(
   db: Pool | PoolClient,
+  scope?: LocalScope,
 ): Promise<void> {
-  await db.query(`
+  await db.query(
+    `
     WITH expired AS (
       DELETE FROM public.active_session_links
-      WHERE expires_at <= statement_timestamp()
+      WHERE expires_at <= statement_timestamp() AND ($1::uuid IS NULL OR (installation_id=$1 AND project_id=$2 AND origin=ANY($3::text[])))
       RETURNING project_id, installation_id, origin, session_hash
     ), expired_attempts AS (
       -- A cascata já cobre as tentativas dos vínculos removidos nesta instrução.
       DELETE FROM public.execution_attempts AS a
-      WHERE a.expires_at <= statement_timestamp()
+      WHERE a.expires_at <= statement_timestamp() AND ($1::uuid IS NULL OR (a.installation_id=$1 AND a.project_id=$2 AND a.origin=ANY($3::text[])))
         AND NOT EXISTS (
           SELECT FROM expired AS e
           WHERE (e.project_id, e.installation_id, e.origin, e.session_hash)
@@ -28,7 +37,13 @@ export async function cleanupExpiredSessionLinks(
     WHERE o.installation_id = e.installation_id
       AND o.session_hash = e.session_hash
       AND (o.payload->>'origin' = e.origin OR NULLIF(o.payload->>'origin', '') IS NULL)
-  `);
+  `,
+    [
+      scope?.installation ?? null,
+      scope?.project ?? null,
+      scope ? [scope.original, scope.copy] : null,
+    ],
+  );
 }
 
 export async function refreshSessionLink(
@@ -36,6 +51,7 @@ export async function refreshSessionLink(
   installationId: unknown,
   origin: unknown,
   sessionId: unknown,
+  scope?: LocalScope,
 ): Promise<string | null> {
   if (
     typeof installationId !== "string" ||
@@ -56,7 +72,7 @@ export async function refreshSessionLink(
     !["http:", "https:"].includes(parsed.protocol)
   )
     return null;
-  await cleanupExpiredSessionLinks(db);
+  await cleanupExpiredSessionLinks(db, scope);
   const {
     rows: [installation],
   } = await db.query<{ project_id: string }>(
@@ -89,7 +105,7 @@ export async function refreshSessionLink(
     );
     if (result.rows.length) return result.rows[0].session_hash;
     // Expired between cleanup and the row lock. Remove old evidence links before retrying.
-    await cleanupExpiredSessionLinks(db);
+    await cleanupExpiredSessionLinks(db, scope);
   }
   return null;
 }

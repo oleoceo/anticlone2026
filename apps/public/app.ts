@@ -1,6 +1,7 @@
 import cors from "@fastify/cors";
 import type { PoolClient } from "pg";
 import {
+  type LocalScope,
   cleanupExpiredSessionLinks,
   refreshSessionLink,
 } from "./session-links.js";
@@ -11,20 +12,44 @@ import { parseObservation } from "../../packages/contracts/index.js";
 
 export async function createApp(
   db: Pool,
-  origins: string[] = [],
+  config: string[] | LocalScope = [],
   allow?: (
     event: ReturnType<typeof parseObservation>,
     origin?: string,
   ) => boolean,
   heartbeatInstallation?: string,
 ) {
+  const scope = Array.isArray(config) ? undefined : config;
+  const origins = Array.isArray(config)
+    ? config
+    : [config.original, config.copy];
+  if (scope) {
+    heartbeatInstallation = scope.installation;
+    // Only the synthetic site process can attest that a page was served.
+    allow = (event, origin) =>
+      event.installationId === scope.installation &&
+      event.context === "http" &&
+      !!origin &&
+      origins.includes(origin) &&
+      origin === event.origin &&
+      event.pagePath === undefined;
+  }
+  async function current(client: Pool | PoolClient) {
+    if (!scope) return true;
+    const result = await client.query(
+      `SELECT FROM public.installations i JOIN public.projects p ON p.id=i.project_id
+    WHERE i.id=$1 AND i.project_id=$2 AND p.original_origin=$3 AND NOT p.archived FOR SHARE OF p,i`,
+      [scope.installation, scope.project, scope.original],
+    );
+    return result.rowCount === 1;
+  }
   const app = Fastify({ forceCloseConnections: true, bodyLimit: 4096 });
   let expiryTimer: ReturnType<typeof setInterval> | undefined;
   app.addHook("onReady", async () => {
-    await cleanupExpiredSessionLinks(db);
+    await cleanupExpiredSessionLinks(db, scope);
     expiryTimer = setInterval(
       () => {
-        void cleanupExpiredSessionLinks(db).catch(() => undefined);
+        void cleanupExpiredSessionLinks(db, scope).catch(() => undefined);
       },
       5 * 60 * 1000,
     );
@@ -66,23 +91,38 @@ export async function createApp(
     ) {
       return reply.code(400).send({ error: "invalid_session" });
     }
+    let client: PoolClient | undefined;
     try {
+      if (scope) {
+        client = await db.connect();
+        await client.query("BEGIN");
+        if (!(await current(client))) {
+          await client.query("ROLLBACK");
+          return reply.code(403).send({ error: "outside_lab" });
+        }
+      }
       const sessionHash = await refreshSessionLink(
-        db,
+        client ?? db,
         installationId,
         origin,
         sessionId,
+        scope,
       );
+      if (client) await client.query(sessionHash ? "COMMIT" : "ROLLBACK");
       if (!sessionHash) return reply.code(404).send({ error: "unavailable" });
       return reply.code(204).send();
     } catch {
+      if (client) await client.query("ROLLBACK").catch(() => undefined);
       return reply.code(503).send({ error: "unavailable" });
+    } finally {
+      client?.release();
     }
   });
   app.get("/live", async () => ({ live: true }));
   app.get("/ready", async (_, reply) => {
     try {
       await db.query("SELECT 1 FROM observations, jobs LIMIT 0");
+      if (!(await current(db))) return reply.code(503).send({ ready: false });
       return { ready: true };
     } catch {
       return reply.code(503).send({ ready: false });
@@ -107,7 +147,11 @@ export async function createApp(
     try {
       client = await db.connect();
       await client.query("BEGIN");
-      if (!event.sessionId) await cleanupExpiredSessionLinks(client);
+      if (!(await current(client))) {
+        await client.query("ROLLBACK");
+        return reply.code(403).send({ error: "outside_lab" });
+      }
+      if (!event.sessionId) await cleanupExpiredSessionLinks(client, scope);
 
       let sessionHash: string | null = null;
       if (event.sessionId && event.origin) {
@@ -116,6 +160,7 @@ export async function createApp(
           event.installationId,
           event.origin,
           event.sessionId,
+          scope,
         );
         if (!sessionHash) {
           await client.query("ROLLBACK");

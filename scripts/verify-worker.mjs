@@ -11,7 +11,6 @@ import {
   recordReceipt,
   reconcileReceipts,
 } from "./dist/apps/worker/attempts.js";
-import { createApp } from "./dist/apps/public/app.js";
 
 const connectionString = process.env.DATABASE_URL;
 if (
@@ -80,38 +79,149 @@ try {
     "INSERT INTO installations(id,project_id) VALUES($1,$3),($2,$3)",
     [id, other, project],
   );
-  const api = await createApp(db, [copy, original]);
-  try {
-    for (const [installationId, origin] of [
-      [other, copy],
-      [id, "http://127.0.0.1:4444"],
-      [id, copy],
-    ]) {
-      const payload = {
-        installationId,
-        eventId: crypto.randomUUID(),
-        schemaVersion: 1,
-        source: "legacy",
-        artifactVersion: "1.0.0",
-        context: "http",
-        origin,
-      };
-      for (let i = 0; i < 2; i++)
-        assert.equal(
-          (
-            await api.inject({
-              method: "POST",
-              url: "/v1/observations",
-              headers: { origin },
-              payload,
-            })
-          ).statusCode,
-          202,
-        );
-    }
-  } finally {
-    await api.close();
+  // Outside-scope controls must be present before the scoped listener starts.
+  const outside = "http://127.0.0.1:4444";
+  for (const [installation, origin] of [
+    [other, copy],
+    [id, outside],
+  ]) {
+    await db.query(
+      "INSERT INTO observations(installation_id,source,event_id,payload) VALUES ($1,'legacy',gen_random_uuid(),jsonb_build_object('context','http','origin',$2::text))",
+      [installation, origin],
+    );
   }
+  await db.query(
+    `INSERT INTO active_session_links(project_id,installation_id,origin,lookup_hash,session_hash,expires_at)
+    SELECT $1,installation,origin,repeat('1',64),repeat('2',64),statement_timestamp()-interval '1 second'
+    FROM (VALUES ($2::uuid,$3::text),($4::uuid,$5::text),($4,$3),($4,$6::text)) AS links(installation,origin)`,
+    [project, other, copy, id, outside, original],
+  );
+  const config = {
+    DATABASE_URL: connectionString,
+    INGESTION_INSTALLATION_ID: id,
+    INGESTION_COPY_ORIGIN: copy,
+    INGESTION_PORT: "0",
+  };
+  const entry = ["dist/apps/public/ingestion.js"];
+  for (const bad of [
+    { INGESTION_COPY_ORIGIN: original },
+    { INGESTION_COPY_ORIGIN: "https://outside.test" },
+    { INGESTION_INSTALLATION_ID: crypto.randomUUID() },
+    { INGESTION_PORT: "65536" },
+  ]) {
+    const result = spawnSync(process.execPath, entry, {
+      env: { ...config, ...bad },
+      timeout: 5000,
+      killSignal: "SIGKILL",
+    });
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout.length, 0);
+  }
+  const api = spawn(process.execPath, entry, {
+    env: config,
+    timeout: 20000,
+    killSignal: "SIGKILL",
+  });
+  const stopped = once(api, "exit");
+  try {
+    const [line] = await Promise.race([
+      once(api.stdout, "data"),
+      stopped.then(() => {
+        throw Error("Ingestão indisponível");
+      }),
+    ]);
+    const url = line.toString().trim();
+    assert.match(url, /^http:\/\/127\.0\.0\.1:[0-9]+$/);
+    const status = async (path) => (await fetch(url + path)).status;
+    assert.equal(await status("/live"), 200);
+    assert.equal(await status("/ready"), 200);
+    assert.equal(await status("/report"), 404);
+    const post = async (path, body, origin) =>
+      fetch(url + path, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(origin ? { Origin: origin } : {}),
+        },
+        body: JSON.stringify(body),
+      });
+    const sessionId = crypto.randomUUID();
+    const payload = {
+      installationId: id,
+      eventId: crypto.randomUUID(),
+      schemaVersion: 1,
+      source: "legacy",
+      artifactVersion: "1.0.0",
+      context: "http",
+      origin: copy,
+      sessionId,
+    };
+    const obs = "/v1/observations",
+      heartbeat = "/v1/sessions/heartbeat";
+    for (const [change, origin] of [
+      [{}, undefined],
+      [{}, original],
+      [{ origin: outside }, outside],
+      [{ installationId: other }, copy],
+      [{ artifactVersion: "1.1.0", pagePath: "/vendas" }, copy],
+    ]) {
+      const response = await post(obs, { ...payload, ...change }, origin);
+      assert.equal(response.status, 403);
+      if (origin === outside)
+        assert.equal(response.headers.get("access-control-allow-origin"), null);
+    }
+    assert.equal(await pending(), 2);
+    let expires;
+    for (let i = 0; i < 2; i++) {
+      const response = await post(obs, payload, copy);
+      assert.equal(response.status, 202);
+      assert.equal(response.headers.get("access-control-allow-origin"), copy);
+      const links = await db.query(
+        "SELECT expires_at::text FROM active_session_links WHERE installation_id=$1 AND origin=$2",
+        [id, copy],
+      );
+      assert.equal(links.rowCount, 1);
+      if (i === 0) expires = links.rows[0].expires_at;
+      else assert.equal(links.rows[0].expires_at, expires);
+    }
+    const beat = { installationId: id, sessionId };
+    assert.equal((await post(heartbeat, beat, copy)).status, 204);
+    assert.equal((await post(heartbeat, beat, outside)).status, 400);
+    assert.equal(
+      (await post(heartbeat, { ...beat, installationId: other }, copy)).status,
+      400,
+    );
+    await db.query("UPDATE projects SET archived=true WHERE id=$1", [project]);
+    assert.equal(await status("/ready"), 503);
+    assert.equal(
+      (await post(obs, { ...payload, eventId: crypto.randomUUID() }, copy))
+        .status,
+      403,
+    );
+    assert.equal((await post(heartbeat, beat, copy)).status, 403);
+    await db.query("UPDATE projects SET archived=false WHERE id=$1", [project]);
+    assert.equal(await status("/ready"), 200);
+    const expired = await db.query(
+      "SELECT installation_id,origin FROM active_session_links WHERE expires_at<now() ORDER BY origin",
+    );
+    assert.deepEqual(expired.rows, [
+      { installation_id: other, origin: copy },
+      { installation_id: id, origin: outside },
+    ]);
+    assert.equal(
+      (
+        await db.query(
+          "SELECT FROM observations WHERE event_id=$1 AND session_hash IS NOT NULL AND NOT(payload ? 'sessionId')",
+          [payload.eventId],
+        )
+      ).rowCount,
+      1,
+    );
+  } finally {
+    api.kill("SIGTERM");
+    assert.deepEqual(await stopped, [0, null]);
+  }
+  console.log("T6 ingestão HTTP por instalação e sessão aprovada.");
   assert.equal(await pending(), 3);
   await new Promise((resolve, reject) => {
     smtp.once("error", reject);
