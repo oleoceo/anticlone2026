@@ -853,241 +853,264 @@ function Panel({
                   </button>
                   <h1>{selected.name}</h1>
                   <ProjectLinks lab={labActive} />
-                  {labActive && (
-                    <section
-                      className="coverage"
-                      aria-label="Guia do laboratório"
-                    >
-                      <h2 id="section-guide" tabIndex={-1}>
-                        Como testar a proteção
-                      </h2>
-                      <p>
-                        Abra o portal AntiClone Cópia e procure “Visita de
-                        teste”. Use “Testar página” para abrir o destino da
-                        página ou “Testar CTA” para conferir a oferta escolhida.
-                      </p>
-                      <p>
-                        Para mudar o exemplo, escolha “Políticas” para ativar as
-                        ações, “Percentuais” para escolher o tráfego e “Páginas
-                        → Ver páginas → Ver CTAs” para definir o checkout de
-                        cada oferta.
-                      </p>
-                      <p>
-                        O preview reinicia com dados de exemplo. As alterações
-                        duram até o próximo reinício.
-                      </p>
-                    </section>
-                  )}
-                  <h2 id="section-registration" tabIndex={-1}>
-                    Cadastro do projeto
-                  </h2>
-                  <p>{selected.originalOrigin}</p>
-                  {selected.description && (
-                    <p className="description">{selected.description}</p>
-                  )}
-                  <small>ID DO PROJETO</small>
-                  <code>{selected.id}</code>
-                  {selected.archived ? (
+                  {selected.archived && (
                     <p className="warning">
                       Projeto arquivado. Histórico disponível para consulta.
                     </p>
-                  ) : (
-                    <ProjectEditor
-                      key={"edit-" + selected.id}
-                      project={selected}
-                      busy={busy}
-                      run={run}
-                      reload={async () =>
-                        reflectEdit(await request("/projects/" + selected.id))
-                      }
-                      save={async (body) => {
-                        reflectEdit(
-                          await request("/projects/" + selected.id + "/edit", {
-                            method: "POST",
-                            headers: { ...json, "X-CSRF-Token": report.csrf },
-                            body,
-                          }),
-                        );
-                        setMessage("Projeto atualizado.");
-                      }}
-                    />
                   )}
-                  <ArchiveControl
-                    key={selected.id}
-                    revision={selected.revision}
-                    archived={selected.archived}
-                    busy={busy}
-                    change={() =>
-                      run(async () => {
-                        try {
-                          const updated = await request(
-                            "/projects/" + selected.id + "/archive",
-                            {
-                              method: "POST",
-                              headers: { ...json, "X-CSRF-Token": report.csrf },
-                              body: JSON.stringify({
-                                revision: selected.revision,
-                                archived: !selected.archived,
-                              }),
-                            },
-                          );
-                          setSelected({ ...selected, ...updated });
-                          setArchived(updated.archived);
-                        } catch (error) {
-                          if (!(error instanceof ProjectChanged)) throw error;
-                          try {
-                            const fresh: ProjectDetails = await request(
-                              "/projects/" + selected.id,
-                            );
-                            setSelected(fresh);
-                            setArchived(fresh.archived);
-                          } catch (refreshError) {
-                            if (refreshError instanceof SessionExpired)
-                              throw refreshError;
-                            setSelected(null);
-                            setStale(true);
-                            throw Error(
-                              "O projeto mudou e não foi possível atualizar os detalhes. Recarregue a lista.",
-                            );
-                          }
-                          throw Error(
-                            "O projeto mudou. Confira os dados atualizados antes de confirmar novamente.",
-                          );
-                        }
-                      })
-                    }
-                  />
-                  <PercentageEditor
-                    key={"percentages-" + selected.id + selected.archived}
-                    projectId={selected.id}
-                    archived={selected.archived}
-                    csrf={report.csrf}
-                    busy={busy}
-                    request={request}
-                    run={run}
-                  />
-                  <PolicyEditor
-                    key={"policies-" + selected.id + selected.archived}
-                    projectId={selected.id}
-                    archived={selected.archived}
-                    csrf={report.csrf}
-                    busy={busy}
-                    request={request}
-                    run={run}
-                  />
-                  {labActive && (
-                    <PolicyPanel
-                      key={"evaluation-" + selected.id}
-                      version={evaluationVersion}
+                  <section aria-label="Configurar proteção">
+                    <p className="task-label">Configurar proteção</p>
+                    <PolicyEditor
+                      key={"policies-" + selected.id + selected.archived}
                       projectId={selected.id}
+                      archived={selected.archived}
                       csrf={report.csrf}
                       busy={busy}
                       request={request}
                       run={run}
                     />
+                    <PercentageEditor
+                      key={"percentages-" + selected.id + selected.archived}
+                      projectId={selected.id}
+                      archived={selected.archived}
+                      csrf={report.csrf}
+                      busy={busy}
+                      request={request}
+                      run={run}
+                    />
+                    <Pages
+                      linked={selected.installations.some(
+                        (i) => i.id === report.labInstallation,
+                      )}
+                      remove={(id, revision) =>
+                        removePage(selected.id, id, revision)
+                      }
+                      refreshProject={async () => {
+                        const fresh = await request("/projects/" + selected.id);
+                        const remount = selected.archived !== fresh.archived;
+                        if (remount) focusPages.current = true;
+                        setSelected(fresh);
+                        setArchived(fresh.archived);
+                        return remount;
+                      }}
+                      onArchive={setPageChange}
+                      key={"pages-" + selected.id + selected.archived}
+                      project={selected}
+                      csrf={report.csrf}
+                      busy={busy}
+                      request={request}
+                      run={run}
+                    />
+                  </section>
+                  {labActive && (
+                    <section aria-label="Testar">
+                      <p className="task-label">Testar</p>
+
+                      <section
+                        className="coverage"
+                        aria-label="Guia do laboratório"
+                      >
+                        <h2 id="section-guide" tabIndex={-1}>
+                          Como testar a proteção
+                        </h2>
+                        <p>
+                          Abra o portal AntiClone Cópia e procure “Visita de
+                          teste”. Use “Testar página” para abrir o destino da
+                          página ou “Testar CTA” para conferir a oferta
+                          escolhida.
+                        </p>
+                        <p>
+                          Para mudar o exemplo, escolha “Políticas” para ativar
+                          as ações, “Percentuais” para escolher o tráfego e
+                          “Páginas → Ver páginas → Ver CTAs” para definir o
+                          checkout de cada oferta.
+                        </p>
+                        <p>
+                          O preview reinicia com dados de exemplo. As alterações
+                          duram até o próximo reinício.
+                        </p>
+                      </section>
+
+                      <PolicyPanel
+                        key={"evaluation-" + selected.id}
+                        version={evaluationVersion}
+                        projectId={selected.id}
+                        csrf={report.csrf}
+                        busy={busy}
+                        request={request}
+                        run={run}
+                      />
+                    </section>
                   )}
-                  <Origins
-                    key={"origins-" + selected.id + selected.archived}
-                    project={selected}
-                    csrf={report.csrf}
-                    busy={busy}
-                    request={request}
-                    run={run}
-                  />
-                  <Pages
-                    linked={selected.installations.some(
-                      (i) => i.id === report.labInstallation,
+                  <section aria-label="Acompanhar">
+                    <p className="task-label">Acompanhar</p>
+                    <ProjectActivity
+                      openCenter={(filters, query) => {
+                        const params = new URLSearchParams(query);
+                        params.set("project", selected.id);
+                        navigate("incidents", {
+                          filters,
+                          query: params,
+                          project: selected.id,
+                        });
+                      }}
+                      pageChange={pageChange}
+                      key={
+                        selected.id + selected.archived + selected.alertsPaused
+                      }
+                      projectId={selected.id}
+                      busy={busy}
+                      run={run}
+                      request={request}
+                    />
+                  </section>
+                  <section aria-label="Administrar">
+                    <p className="task-label">Administrar</p>
+                    <h2 id="section-registration" tabIndex={-1}>
+                      Cadastro do projeto
+                    </h2>
+                    <p>{selected.originalOrigin}</p>
+                    {selected.description && (
+                      <p className="description">{selected.description}</p>
                     )}
-                    remove={(id, revision) =>
-                      removePage(selected.id, id, revision)
-                    }
-                    refreshProject={async () => {
-                      const fresh = await request("/projects/" + selected.id);
-                      const remount = selected.archived !== fresh.archived;
-                      if (remount) focusPages.current = true;
-                      setSelected(fresh);
-                      setArchived(fresh.archived);
-                      return remount;
-                    }}
-                    onArchive={setPageChange}
-                    key={"pages-" + selected.id + selected.archived}
-                    project={selected}
-                    csrf={report.csrf}
-                    busy={busy}
-                    request={request}
-                    run={run}
-                  />
-                  <ProjectActivity
-                    openCenter={(filters, query) => {
-                      const params = new URLSearchParams(query);
-                      params.set("project", selected.id);
-                      navigate("incidents", {
-                        filters,
-                        query: params,
-                        project: selected.id,
-                      });
-                    }}
-                    pageChange={pageChange}
-                    key={
-                      selected.id + selected.archived + selected.alertsPaused
-                    }
-                    projectId={selected.id}
-                    busy={busy}
-                    run={run}
-                    request={request}
-                  />
-                  <Installations
-                    labInstallation={report.labInstallation}
-                    key={"inst-" + selected.id + selected.archived}
-                    project={selected}
-                    csrf={report.csrf}
-                    busy={busy}
-                    request={request}
-                    run={run}
-                    onVerify={(id, rows) =>
-                      setSelected({
-                        ...selected,
-                        installations: selected.installations.map((item) =>
-                          item.id !== id
-                            ? item
-                            : {
-                                ...item,
-                                runtimeAt:
-                                  rows.find((r) => r.source === "runtime")
-                                    ?.receivedAt ?? null,
-                                legacyAt:
-                                  rows.find((r) => r.source === "legacy")
-                                    ?.receivedAt ?? null,
-                                runtime:
-                                  rows.find((r) => r.source === "runtime")
-                                    ?.total ?? 0,
-                                legacy:
-                                  rows.find((r) => r.source === "legacy")
-                                    ?.total ?? 0,
+                    <small>ID DO PROJETO</small>
+                    <code>{selected.id}</code>
+                    {!selected.archived && (
+                      <ProjectEditor
+                        key={"edit-" + selected.id}
+                        project={selected}
+                        busy={busy}
+                        run={run}
+                        reload={async () =>
+                          reflectEdit(await request("/projects/" + selected.id))
+                        }
+                        save={async (body) => {
+                          reflectEdit(
+                            await request(
+                              "/projects/" + selected.id + "/edit",
+                              {
+                                method: "POST",
+                                headers: {
+                                  ...json,
+                                  "X-CSRF-Token": report.csrf,
+                                },
+                                body,
                               },
-                        ),
-                      })
-                    }
-                    onCreate={(entry) => {
-                      setSelected({
-                        ...selected,
-                        installations: [
-                          {
-                            id: entry.id,
-                            name: entry.name,
-                            runtimeAt: null,
-                            legacyAt: null,
-                            runtime: 0,
-                            legacy: 0,
-                          },
-                          ...selected.installations.filter(
-                            (i) => i.id !== entry.id,
+                            ),
+                          );
+                          setMessage("Projeto atualizado.");
+                        }}
+                      />
+                    )}
+                    <ArchiveControl
+                      key={selected.id}
+                      revision={selected.revision}
+                      archived={selected.archived}
+                      busy={busy}
+                      change={() =>
+                        run(async () => {
+                          try {
+                            const updated = await request(
+                              "/projects/" + selected.id + "/archive",
+                              {
+                                method: "POST",
+                                headers: {
+                                  ...json,
+                                  "X-CSRF-Token": report.csrf,
+                                },
+                                body: JSON.stringify({
+                                  revision: selected.revision,
+                                  archived: !selected.archived,
+                                }),
+                              },
+                            );
+                            setSelected({ ...selected, ...updated });
+                            setArchived(updated.archived);
+                          } catch (error) {
+                            if (!(error instanceof ProjectChanged)) throw error;
+                            try {
+                              const fresh: ProjectDetails = await request(
+                                "/projects/" + selected.id,
+                              );
+                              setSelected(fresh);
+                              setArchived(fresh.archived);
+                            } catch (refreshError) {
+                              if (refreshError instanceof SessionExpired)
+                                throw refreshError;
+                              setSelected(null);
+                              setStale(true);
+                              throw Error(
+                                "O projeto mudou e não foi possível atualizar os detalhes. Recarregue a lista.",
+                              );
+                            }
+                            throw Error(
+                              "O projeto mudou. Confira os dados atualizados antes de confirmar novamente.",
+                            );
+                          }
+                        })
+                      }
+                    />
+                    <Origins
+                      key={"origins-" + selected.id + selected.archived}
+                      project={selected}
+                      csrf={report.csrf}
+                      busy={busy}
+                      request={request}
+                      run={run}
+                    />
+                    <Installations
+                      labInstallation={report.labInstallation}
+                      key={"inst-" + selected.id + selected.archived}
+                      project={selected}
+                      csrf={report.csrf}
+                      busy={busy}
+                      request={request}
+                      run={run}
+                      onVerify={(id, rows) =>
+                        setSelected({
+                          ...selected,
+                          installations: selected.installations.map((item) =>
+                            item.id !== id
+                              ? item
+                              : {
+                                  ...item,
+                                  runtimeAt:
+                                    rows.find((r) => r.source === "runtime")
+                                      ?.receivedAt ?? null,
+                                  legacyAt:
+                                    rows.find((r) => r.source === "legacy")
+                                      ?.receivedAt ?? null,
+                                  runtime:
+                                    rows.find((r) => r.source === "runtime")
+                                      ?.total ?? 0,
+                                  legacy:
+                                    rows.find((r) => r.source === "legacy")
+                                      ?.total ?? 0,
+                                },
                           ),
-                        ],
-                      });
-                      setMessage("Instalação cadastrada.");
-                    }}
-                  />
+                        })
+                      }
+                      onCreate={(entry) => {
+                        setSelected({
+                          ...selected,
+                          installations: [
+                            {
+                              id: entry.id,
+                              name: entry.name,
+                              runtimeAt: null,
+                              legacyAt: null,
+                              runtime: 0,
+                              legacy: 0,
+                            },
+                            ...selected.installations.filter(
+                              (i) => i.id !== entry.id,
+                            ),
+                          ],
+                        });
+                        setMessage("Instalação cadastrada.");
+                      }}
+                    />
+                  </section>
                 </>
               ) : (
                 <>

@@ -428,6 +428,42 @@ test("T5 • avaliação privada por ocorrência e código da cópia em 360 px",
       true,
     );
     await checkDraft("late");
+    for (const viewport of [
+      { width: 520, height: 296 },
+      { width: 360, height: 740 },
+    ]) {
+      await page.setViewportSize(viewport);
+      const order = await page
+        .locator('h2[id^="section-"]')
+        .evaluateAll((nodes) => nodes.map((node) => node.id.slice(8)));
+      expect(order).toEqual([
+        "policies",
+        "percentages",
+        "pages",
+        "guide",
+        "evaluation",
+        "summary",
+        "incidents",
+        "alerts",
+        "registration",
+        "origins",
+        "installations",
+      ]);
+      await enter(
+        group("Configurar proteção").getByRole("button", {
+          name: "Percentuais",
+        }),
+      );
+      await checkFocus("percentages");
+      await enter(group("Testar").getByRole("button", { name: "Avaliar" }));
+      await checkFocus("evaluation");
+      await checkDraft("late");
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    }
 
     await deadline.selectOption("within");
     await stale.waitFor({ state: "hidden" });
