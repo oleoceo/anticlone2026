@@ -640,3 +640,6 @@ O ensaio avulso sobre c5d7f76 precisa de um processo de fila independente. Maest
 
 ### M5 #153 · IngestaoLocal
 A fila independente ainda depende de uma entrada de ingestão com origens fixas. Maestro em IngestaoLocal, ac/m5-ingestao-local sobre afa38f6, responde por apps/public, comando e T6 no pacote. Manter o servidor de desenvolvimento, limitar o novo processo à instalação e às duas origens locais configuradas. Validar recusa fora do escopo, sessão, reenvio e processamento após encerrar a API. Sem comprovação de página servida, manter pagePath bloqueado. Sem exposição externa.
+
+### M5 #153 · RecibosLocal
+A fila depende do laboratório para persistir recibos antes do aceite SMTP. Maestro em RecibosLocal, ac/m5-recibos-local sobre 2dd8615, responde pela entrada de coleta em apps/worker, escopo do recibo, comando e T6 no pacote. Verificar uma entrega pela fila, isolamento entre instalações e origens, repetição e recusa de destinatário alheio. Somente loopback, destinatário sintético e nenhum encaminhamento.
