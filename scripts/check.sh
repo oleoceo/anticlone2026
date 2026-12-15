@@ -145,9 +145,10 @@ echo 'T6: 029 repetida com provas sintéticas preservou dados e sequências.'
 # Restore only synthetic data in the disposable PG17 container, after writers stop.
 docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < scripts/restore-alerts.sql
 # Synthetic stale snapshot, isolated from applications and all workers.
-for scope in project page; do
+for scope in project page executions; do
   docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < "scripts/restore-$scope.sql"
 done
+docker exec -i "$id" psql -Xq -U postgres -v ON_ERROR_STOP=1 -d postgres < scripts/verify-executions.sql
 
 generation() {
   docker exec "$id" psql -U postgres -XAtq -v ON_ERROR_STOP=1 -d "$1" \
@@ -165,7 +166,9 @@ node --test scripts/backup-integrity.test.mjs scripts/recovery-reference.test.mj
 before_delete=$(generation postgres)
 node scripts/check-backup.mjs "$id" restore_before_delete "$before_delete"
 verify_generation restore_before_delete "$before_delete"
+docker exec -i "$id" psql -Xq -U postgres -v ON_ERROR_STOP=1 -d restore_before_delete < scripts/verify-executions.sql
 node scripts/remove-fixtures.mjs
+docker exec -i "$id" psql -Xq -U postgres -v ON_ERROR_STOP=1 -d postgres < scripts/verify-removal.sql
 current_generation=$(generation postgres)
 if verify_generation restore_before_delete "$current_generation"; then
   echo 'Backup antigo aceito após exclusão.' >&2
