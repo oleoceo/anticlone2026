@@ -14,7 +14,22 @@ async function main() {
       process.on(signal, () => resolve());
   });
   try {
-    await checkInstallation(db, id, copy);
+    const mode = process.env.RECEIPT_MODE ?? "local";
+    if (mode !== "scoped" && mode !== "local") throw Error();
+    await checkInstallation(
+      db,
+      id,
+      copy,
+      mode === "scoped" ? "scoped" : "receipts",
+    );
+    async function confirm(token: string) {
+      if (mode === "local") return recordReceipt(db, id, token, copy);
+      const result = await db.query(
+        "SELECT receipt_service.confirm($1,$2,$3) AS accepted",
+        [id, copy, token],
+      );
+      return result.rows[0]?.accepted === true;
+    }
     const limit = 64 * 1024;
     const refused = () =>
       Object.assign(new Error("Mensagem recusada"), { responseCode: 550 });
@@ -62,7 +77,7 @@ async function main() {
             header.match(/^Message-ID:/gim)?.length !== 1
           )
             return done(refused());
-          const write = recordReceipt(db, id, receipt.id, copy).then(
+          const write = confirm(receipt.id).then(
             (ok) => done(ok ? null : refused()),
             () =>
               done(

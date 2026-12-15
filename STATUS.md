@@ -465,3 +465,6 @@ O comando start:receipts permite testar o transporte da fila em loopback sem ini
 
 ### AlertasM5 · M5 #153 sobre 06d9695
 Proprietário confirmou o recebimento do teste avulso. A fila independente ganhou opção Brevo com STARTTLS obrigatório e reserva única. O laboratório continua local. Revisão Ingestao75 incorporada na data por instalação e origem e na recusa antes da prontidão sem 031. Passaram 51 testes em 21 arquivos, build, tipos, lint e T6 de ingestão, fila, recuperação e reinício. SMTP externo simulado na suíte. Falta validar a entrega automática na caixa autorizada em homologação.
+
+### PermissoesM5 · M5 #153 sobre 24a13fa
+T6 com quatro logins independentes em PG17 e Chromium. O coletor restrito confirma apenas via função com escopo fixado pelo administrador do ensaio. A revisão de Ingestao75 levou a testes de revogação de escrita e leitura antes da prontidão. O teste de leitura do payload detectou uma lacuna corrigida com projeções explícitas. As sete recusas de configuração e o fluxo de seis eventos com um recibo após reinício passaram. Outros 50 testes em 21 arquivos, build, tipos e lint passaram. Escopo e limites em DEPLOYMENT. Prévia preservada.

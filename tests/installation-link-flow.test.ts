@@ -137,6 +137,7 @@ test("T4 • disponibilidade do kit por vínculo e arquivo em 360 px", async () 
     await page.getByRole("tab", { name: "Resumo", exact: true }).press("Enter");
     await enter(archive.getByRole("button", { name: "Restaurar projeto" }));
     await enter(archive.getByRole("button", { name: "Confirmar restauração" }));
+    await archive.getByRole("button", { name: "Arquivar projeto" }).waitFor();
     await page
       .getByRole("tab", { name: "Instalação", exact: true })
       .press("Enter");

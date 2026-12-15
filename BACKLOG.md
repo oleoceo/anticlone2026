@@ -649,3 +649,6 @@ Pedido de fechar as pendências antes de testar na VPS. Maestro em ConjuntoM5, a
 
 ### M5 #153 · AlertasM5
 Proprietário confirmou recebimento avulso pela Brevo e priorizou as funções principais. Maestro em ac/m5-alertas sobre 06d9695 cuida da fila, migração, painel e testes. Transporte explícito por instalação, sem endereços reais no banco, sem envio externo durante os testes. Manter pausa, isolamento e reserva única. Validar página e CTA em Chromium e PG17.
+
+### M5 #153 · PermissoesM5
+Prioridade do proprietário nas funções principais. Maestro em ac/m5-permissoes sobre 24a13fa assume prontidão por serviço, concessões locais e T6. Exercitar painel, ingestão, fila e recibos com contas separadas, negar acessos cruzados e preservar as verificações estruturais. Sem alteração de VPS ou envio externo.

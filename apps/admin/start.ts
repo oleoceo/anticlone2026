@@ -17,7 +17,7 @@ async function main() {
   let admin: Awaited<ReturnType<typeof startAdmin>> | undefined;
   let ownsKey = false;
   try {
-    await assertLabSchema(db);
+    await assertLabSchema(db, "admin");
     // Migration 030 extends both destination families, while 029 has the same columns.
     const constraints = await db.query(`
       SELECT FROM pg_catalog.pg_constraint c

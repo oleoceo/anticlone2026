@@ -1,5 +1,5 @@
 import { labOrigin, validId } from "../admin/origin-access.js";
-import { assertLabSchema } from "../lab/startup.js";
+import { assertRecoverySchema } from "../lab/startup.js";
 import { localDatabase } from "../shared/local-db.js";
 import { createApp } from "./app.js";
 
@@ -24,7 +24,16 @@ async function main() {
       process.on(signal, () => resolve());
   });
   try {
-    await assertLabSchema(db);
+    await assertRecoverySchema(db);
+    await db.query(`
+      SELECT installation_id,source,event_id,payload,session_hash FROM public.observations LIMIT 0;
+      SELECT installation_id,source,event_id FROM public.jobs LIMIT 0;
+      EXPLAIN INSERT INTO public.jobs(installation_id,source,event_id) VALUES(NULL,NULL,NULL);
+      EXPLAIN INSERT INTO public.observations(installation_id,source,event_id,payload,session_hash) VALUES(NULL,NULL,NULL,NULL,NULL);
+      EXPLAIN UPDATE public.observations SET session_hash=NULL WHERE false;
+      SELECT project_id,installation_id,origin,lookup_hash,session_hash,expires_at FROM public.active_session_links LIMIT 0;
+      SELECT project_id,installation_id,origin,session_hash,expires_at FROM public.execution_attempts LIMIT 0;
+    `);
     const {
       rows: [row],
     } = await db.query(

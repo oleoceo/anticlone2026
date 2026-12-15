@@ -218,3 +218,4 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 ## M5 • Conjunto local #153
 - [X] Ensaiar cadastro, ingestão, fila e recibo em pacote sem inicializador de demonstração, inclusive reinício da fila.
 - [ ] Validar recuperação e retorno de versão do conjunto com exclusões preservadas e privilégios mínimos antes de solicitar a homologação.
+- [X] M5 #153 • Testar cadastro, ingestão, fila e coletor com logins separados, recusas de permissões e recibo restrito em banco descartável.
