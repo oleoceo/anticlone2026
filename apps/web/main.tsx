@@ -49,6 +49,7 @@ type Report = {
     incidents: { id: string; delivery: string }[];
   };
 };
+const passwordLogin = document.body.dataset.login === "password";
 const json = { "Content-Type": "application/json" };
 
 function projectOrder(a: Project, b: Project) {
@@ -276,7 +277,9 @@ function Panel({
     if (res.status === 401) {
       if (path === "/session") {
         keyField.current?.focus();
-        throw Error("Chave recusada");
+        throw Error(
+          passwordLogin ? "Usuário ou senha inválidos." : "Chave recusada",
+        );
       }
       end(expiredMessage);
       throw new SessionExpired(expiredMessage);
@@ -602,13 +605,16 @@ function Panel({
   }, []);
   function login(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const key = new FormData(e.currentTarget).get("key");
+    const form = new FormData(e.currentTarget);
+    const credentials = passwordLogin
+      ? { username: form.get("username"), password: form.get("password") }
+      : { key: form.get("key") };
     e.currentTarget.reset();
     void run(async () => {
       await request("/session", {
         method: "POST",
         headers: json,
-        body: JSON.stringify({ key }),
+        body: JSON.stringify(credentials),
       });
       window.clearTimeout(timer.current);
       deadline.current = Infinity;
@@ -713,17 +719,31 @@ function Panel({
       <main className={report ? "admin-shell" : "login"}>
         {!report ? (
           <form onSubmit={login}>
-            <h1>Acesso privado</h1>
-            <p>Use a chave temporária do painel.</p>
+            <h1>
+              {passwordLogin ? "Painel administrativo" : "Acesso privado"}
+            </h1>
+            {passwordLogin ? (
+              <label>
+                Usuário
+                <input
+                  ref={keyField}
+                  name="username"
+                  autoComplete="username"
+                  required
+                />
+              </label>
+            ) : (
+              <p>Use a chave temporária do painel.</p>
+            )}
             <label>
-              Chave local
+              {passwordLogin ? "Senha" : "Chave local"}
               <input
-                ref={keyField}
+                ref={passwordLogin ? undefined : keyField}
                 aria-describedby="admin-feedback"
-                name="key"
+                name={passwordLogin ? "password" : "key"}
                 type="password"
                 required
-                autoComplete="off"
+                autoComplete={passwordLogin ? "current-password" : "off"}
               />
             </label>
             <button className="primary" disabled={busy}>

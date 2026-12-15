@@ -1,3 +1,4 @@
+import { configureLogin } from "./credentials.js";
 import { mkdir, open, unlink } from "node:fs/promises";
 import { localDatabase } from "../shared/local-db.js";
 import { assertLabSchema } from "../lab/startup.js";
@@ -33,13 +34,26 @@ async function main() {
     `);
     if (constraints.rowCount !== 4) throw Error();
     await mkdir(".local", { recursive: true, mode: 0o700 });
-    admin = await startAdmin(db, null, Number(port));
-    const file = await open(keyPath, "wx", 0o600);
-    ownsKey = true;
-    try {
-      await file.writeFile(admin.key);
-    } finally {
-      await file.close();
+    const login = await configureLogin(process.env);
+    admin = await startAdmin(
+      db,
+      null,
+      Number(port),
+      Date.now,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      login,
+    );
+    if (!login) {
+      const file = await open(keyPath, "wx", 0o600);
+      ownsKey = true;
+      try {
+        await file.writeFile(admin.key);
+      } finally {
+        await file.close();
+      }
     }
     console.log(admin.url);
     await stop;

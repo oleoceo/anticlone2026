@@ -652,3 +652,6 @@ Proprietário confirmou recebimento avulso pela Brevo e priorizou as funções p
 
 ### M5 #153 · PermissoesM5
 Prioridade do proprietário nas funções principais. Maestro em ac/m5-permissoes sobre 24a13fa assume prontidão por serviço, concessões locais e T6. Exercitar painel, ingestão, fila e recibos com contas separadas, negar acessos cruzados e preservar as verificações estruturais. Sem alteração de VPS ou envio externo.
+
+### M5 #153 · AcessoAdmin
+Proprietário pediu acesso com usuário e senha e prévia rápida antes da VPS. Maestro em ac/m5-acesso-admin sobre cc686d9 assume autenticação opcional do painel, prévia descartável e testes. Preservar sessões, origem, CSRF e limitação de tentativas. Credenciais de demonstração somente no processo sintético, sem padrão para o painel independente.
