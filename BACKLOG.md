@@ -603,3 +603,6 @@ O proprietário prioriza funções essenciais e números visíveis. Níveis perm
 
 ### M4A · Ordem de navegação por tarefa
 Maestro em Tarefas230, ac/tarefas230. Frontend identificou seções intercaladas após os atalhos. Agrupar conteúdo de apps/web/main.tsx na ordem dos atalhos e preservar rascunhos sem desmontar formulários. Validar em tests/policy-panel.test.ts com Chromium em 360 × 740 e 520 × 296.
+
+### M4C #153 · Visitas232
+Painel75 apontou que a matriz sintética usava visita explícita e o fluxo comum só exercitava uma oferta em /vendas. Impacto possível em percentuais e destinos por categoria. Uma entrega no andar Visitas232, ac/m4c-visitas232 sobre bd62604. Maestro em tests/ordinary-traffic.test.ts, PLAN e STATUS. Dependências #216C e #231. Verificar tráfego pago, orgânico e referência, 0%, ambas as rotas, três CTAs e ausência de ciclos com Chromium e PG17 descartável. Ingestao75 e Frontend revisam evidências e navegação, Painel75 confere cobertura, CarolCI conduz GitHub e CI. Sem mudança de contrato ou ambiente externo.

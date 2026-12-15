@@ -132,7 +132,8 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] #153 • FCP local nas páginas do laboratório e no destino do ensaio. 343 testes unitários e 242 de integração passaram.
 - [X] #153 • Teste explícito de página e CTA iniciado na cópia. 343 testes unitários e 243 de integração passaram.
 - [X] #153 • Feedback do proprietário. Preview com exemplo funcional, atalhos no projeto e orientação de bloqueios. 343 testes unitários e 244 de integração passaram.
-- [  ] #153 • Execução em visitas comuns autorizadas.
+- [X] #153 • Visitas comuns no laboratório local com página e CTA. Prazo da página e conexão interrompida cobertos em #231.
+- [X] #153 • CTA a 0% e 100% em três cenários de tráfego sintético, um por oferta, nas duas rotas do laboratório. Homologação em sites próprios segue pendente abaixo.
 
 ## Organização do painel após validação do motor
 
