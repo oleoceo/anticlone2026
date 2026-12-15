@@ -214,3 +214,7 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 ## #216E • Chegadas confirmadas
 - [X] Exibir contagens separadas no Dashboard local com provas sintéticas.
 - [X] Verificar visita, chegada e contagem na mesma instância após integrar #216C.
+
+## M5 • Conjunto local #153
+- [X] Ensaiar cadastro, ingestão, fila e recibo em pacote sem inicializador de demonstração, inclusive reinício da fila.
+- [ ] Validar recuperação e retorno de versão do conjunto com exclusões preservadas e privilégios mínimos antes de solicitar a homologação.

@@ -643,3 +643,6 @@ A fila independente ainda depende de uma entrada de ingestão com origens fixas.
 
 ### M5 #153 · RecibosLocal
 A fila depende do laboratório para persistir recibos antes do aceite SMTP. Maestro em RecibosLocal, ac/m5-recibos-local sobre 2dd8615, responde pela entrada de coleta em apps/worker, escopo do recibo, comando e T6 no pacote. Verificar uma entrega pela fila, isolamento entre instalações e origens, repetição e recusa de destinatário alheio. Somente loopback, destinatário sintético e nenhum encaminhamento.
+
+### M5 #153 · ConjuntoM5
+Pedido de fechar as pendências antes de testar na VPS. Maestro em ConjuntoM5, ac/m5-conjunto sobre 3d2d80e, responde pelo perfil de empacotamento sem entradas de demonstração e ensaio conjunto T6. Banco PG17 novo, cadastro pelo painel, duas origens sintéticas, ingestão, processamento, recibo, conferência pelo painel e reinício. Manter o ambiente local, sem instalação remota. Hermes e o proprietário definem escopo de infraestrutura conforme DEPLOYMENT.

@@ -109,3 +109,9 @@ Para testar notificações sem iniciar sites ou dados de demonstração, execute
 O coletor de teste só aceita o envelope de worker@example.test para owner@example.test e mensagens de até 64 KiB. A identificação da mensagem deve corresponder a uma tentativa pendente ou incerta da instalação e às evidências da origem configurada. A confirmação SMTP vem após a gravação do recibo no banco. Não há armazenamento do corpo, encaminhamento, autenticação SMTP ou TLS. Restrinja o ensaio ao loopback em ambiente de confiança. O recibo comprova aceitação local e não comprova entrega em uma caixa externa.
 
 Encerre a fila antes do coletor com SIGTERM ou SIGINT. O coletor aguarda gravações em curso e fecha conexões restantes. Para retornar à prévia, use o banco da prévia separado do ensaio. Nenhuma migração adicional.
+
+## Serviços locais em conjunto • M5 #153
+
+Com Node 24, `bash scripts/package.sh --services-local` escreve em stdout o arquivo da revisão comprometida. O perfil contém os quatro comandos locais `start:admin`, `start:ingestion`, `start:worker` e `start:receipts`, os arquivos do painel e do navegador, as migrações e o manifesto. A entrada de demonstração fica fora do pacote.
+
+O ensaio de `scripts/check.sh` gera o pacote duas vezes, compara os bytes, assina com chave temporária e verifica a separação das assinaturas dos perfis lab e diagnóstico. Em banco PG17 descartável, cria projeto e instalação pelo painel e valida o processamento após reinício da fila. A entrega termina no coletor sintético. A assinatura efêmera serve apenas ao ensaio. Este perfil exige loopback e não deve ser instalado na VPS.

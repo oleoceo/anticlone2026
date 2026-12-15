@@ -459,3 +459,6 @@ A entrada start:ingestion lê instalação e origens locais sem inicializar pain
 
 ### RecibosLocal · M5 #153 sobre 2dd8615
 O comando start:receipts permite testar o transporte da fila em loopback sem inicializar o laboratório. O recibo exige escopo de projeto, instalação e origem. Ingestao75 revisou a consulta e identificou pontos de encerramento e validação do cabeçalho. T6 passou com fila e coletor separados, recusas por instalação, origem, envelope, repetição e continuação de Message-ID, conexão ociosa e mensagem interrompida. Passaram 27 testes em 12 arquivos, build, tipos, lint e Prettier. O destinatário segue sintético. Não há encaminhamento externo ou autorização de implantação.
+
+### ConjuntoM5 · M5 #153 sobre 3d2d80e
+#239 integrado. T6 local em Chromium e PG17 passou com pacote services-local reproduzível, quatro entradas e banco vazio. O cadastro pelo painel levou a seis eventos. A origem original não abriu incidente. A cópia produziu quatro evidências, duas de cada fonte, um incidente e um recibo preservado após reinício da fila. Revisão de Ingestao75 incorporada nas verificações de origem, identidade do recibo e troca de assinaturas. Passaram 14 testes de assinatura, lint dos módulos alterados e build. Permanecem as condições de homologação de DEPLOYMENT, inclusive recuperação, menor privilégio e validação remota com Hermes.
