@@ -287,3 +287,6 @@ Abas do mesmo perfil compartilham cookies do host, inclusive em portas diferente
 
 ## #216E • Chegadas confirmadas
 Contar uma chegada por tentativa elegível e selecionada com resposta de destino 200, separando página e CTA. O instante de referência é occurred_at do destino em UTC. Vencimento da tentativa ou do vínculo retira a prova do total mesmo antes do expurgo. Zero indica ausência de prova vigente no recorte. Chegada não define compra nem mitigação.
+
+## M5 · Contrato de gatilhos
+Validar no startup o vínculo com as funções qualificadas, evento, granularidade e nomes de transição exigidos em 001/028. Rejeitar condições e argumentos adicionais. A identidade da função não verifica seu corpo. A comparação estrutural da restauração continua necessária.

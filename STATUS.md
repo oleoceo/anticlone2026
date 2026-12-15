@@ -382,3 +382,6 @@ Sobre 16831e1, build e matriz focada aprovados no PostgreSQL 17 descartável com
 Frontend concluiu bash scripts/check.sh em b817753 com código 0. Passaram 368 unitários e 289 integrações, T6 de inicialização, blocos 14/14, 14/14 e 10/10, restauração PG17, pacotes, imagens com recusa de coluna ausente e retorno. Auditoria npm sem vulnerabilidades. Painel75 aprovou a matriz de scripts/check.sh.
 
 Continuação da matriz T6 em GatilhosM5. Em PG17 descartável com 001–029 passaram os 17 cenários, incluindo 42703 sem execution_attempts.expires_at ou execution_events.status e recusa com recovery_generation vazia. Cada rollback foi seguido por inicialização válida do esquema. Bash e diff limpos. A integral anterior corresponde a b817753.
+
+### ContratoM5 sobre 75a9497
+Reproduzida aceitação indevida de observation_insert com função de recuperação no PG17 sintético. Após a correção, 23/23 cenários passaram, incluindo função, evento, granularidade, condição e dois aliases de transição incorretos. Build, ESLint e Prettier do módulo, bash -n e diff aprovados. Revisão independente e integral pendentes.

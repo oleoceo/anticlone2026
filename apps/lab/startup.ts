@@ -28,15 +28,22 @@ export async function assertLabSchema(db: Pool) {
   const result = await db.query(`
     SELECT FROM public.recovery_generation
     WHERE singleton AND generation IS NOT NULL AND NOT EXISTS (
+      -- pg_trigger.tgtype: AFTER INSERT ROW (4 + 1), AFTER DELETE STATEMENT (8).
       SELECT FROM (VALUES
-        ('public.observations'::regclass, 'observation_insert'),
-        ('public.projects'::regclass, 'project_recovery_generation'),
-        ('public.pages'::regclass, 'page_recovery_generation')
-      ) AS required(rel, trigger_name)
+        ('public.observations'::regclass, 'observation_insert',
+          5, 'public.enqueue_observation()'::regprocedure, NULL::name),
+        ('public.projects'::regclass, 'project_recovery_generation',
+          8, 'public.rotate_recovery_generation()'::regprocedure, 'deleted_rows'::name),
+        ('public.pages'::regclass, 'page_recovery_generation',
+          8, 'public.rotate_recovery_generation()'::regprocedure, 'deleted_rows'::name)
+      ) AS required(rel, trigger_name, kind, handler, old_rows)
       WHERE NOT EXISTS (
         SELECT FROM pg_catalog.pg_trigger
         WHERE NOT tgisinternal AND tgrelid = required.rel AND tgname = required.trigger_name
           AND tgenabled IN ('O','A')
+          AND tgtype = required.kind AND tgfoid = required.handler
+          AND tgoldtable IS NOT DISTINCT FROM required.old_rows
+          AND tgqual IS NULL AND tgnargs = 0 AND tgnewtable IS NULL
       )
     )
   `);

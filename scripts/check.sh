@@ -165,7 +165,25 @@ try {
   await scenario("DELETE FROM public.recovery_generation WHERE singleton", {
     message: "Esquema indisponível",
   });
-  console.log("T6 startup OK (12 trigger modes, 2 missing tables, 2 missing columns, empty generation)");
+  for (const definition of [
+    "AFTER INSERT ON public.observations FOR EACH ROW EXECUTE FUNCTION public.rotate_recovery_generation()",
+    "AFTER UPDATE ON public.observations FOR EACH ROW EXECUTE FUNCTION public.enqueue_observation()",
+    "AFTER INSERT ON public.observations FOR EACH STATEMENT EXECUTE FUNCTION public.enqueue_observation()",
+    "AFTER INSERT ON public.observations FOR EACH ROW WHEN (false) EXECUTE FUNCTION public.enqueue_observation()",
+  ]) {
+    await scenario(`CREATE OR REPLACE TRIGGER observation_insert ${definition}`, {
+      message: "Esquema indisponível",
+    });
+  }
+  for (const table of ["projects", "pages"]) {
+    await scenario(
+      `CREATE OR REPLACE TRIGGER ${table.slice(0, -1)}_recovery_generation
+       AFTER DELETE ON public.${table} REFERENCING OLD TABLE AS wrong_rows
+       FOR EACH STATEMENT EXECUTE FUNCTION public.rotate_recovery_generation()`,
+      { message: "Esquema indisponível" },
+    );
+  }
+  console.log("T6 startup OK (17 schema cases, 6 incompatible trigger definitions)");
 } finally {
   await db.end();
 }
