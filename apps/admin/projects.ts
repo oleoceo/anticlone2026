@@ -1,4 +1,9 @@
 import { parseCommercial } from "../../packages/admin/commercial.js";
+import {
+  linkedSessionMetrics,
+  type SessionMetrics,
+} from "../../packages/analytics/session-metrics.js";
+import { incidentSessionLink } from "./incidents.js";
 import type { Pool } from "pg";
 
 export type Project = {
@@ -7,6 +12,8 @@ export type Project = {
   originalOrigin: string;
 };
 export type ListedProject = Project & {
+  activeIncidents: number;
+  sessionMetrics: SessionMetrics;
   archived: boolean;
   alertsPaused: boolean;
   coverage: "none" | "unverified" | "partial" | "complete";
@@ -26,7 +33,11 @@ const uuid =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function listProjects(db: Pool): Promise<ListedProject[]> {
-  const result = await db.query<ListedProject>(
+  type Row = Omit<ListedProject, "sessionMetrics"> & {
+    linked: number;
+    unlinked: number;
+  };
+  const result = await db.query<Row>(
     `WITH sources AS (
        SELECT i.project_id,
               EXISTS(SELECT FROM public.observations o WHERE o.installation_id=i.id AND o.source='runtime') AS runtime,
@@ -38,12 +49,34 @@ export async function listProjects(db: Pool): Promise<ListedProject[]> {
          WHEN bool_or(runtime OR legacy) THEN 'partial'
          ELSE 'unverified' END AS state
        FROM sources GROUP BY project_id
+     ), active AS (
+       SELECT project_id, count(*)::float8 AS total
+       FROM public.incidents
+       WHERE closed_at IS NULL AND opened_at <= statement_timestamp()
+       GROUP BY project_id
+     ), sessions AS (
+       SELECT e.project_id,
+              count(DISTINCT (e.installation_id,l.origin,l.session_hash))
+                FILTER (WHERE l.session_hash IS NOT NULL)::float8 AS linked,
+              count(*) FILTER (WHERE l.session_hash IS NULL)::float8 AS unlinked
+       FROM public.incident_evidence e
+       JOIN public.observations o USING (installation_id,source,event_id)
+       ${incidentSessionLink}
+       GROUP BY e.project_id
      )
-     SELECT p.id,p.archived, p.alerts_paused AS "alertsPaused", p.name, p.original_origin AS "originalOrigin", coalesce(c.state,'none') AS coverage
+     SELECT p.id,p.archived, p.alerts_paused AS "alertsPaused", p.name,
+            p.original_origin AS "originalOrigin", coalesce(c.state,'none') AS coverage,
+            coalesce(a.total,0) AS "activeIncidents",
+            coalesce(s.linked,0) AS linked, coalesce(s.unlinked,0) AS unlinked
      FROM public.projects p LEFT JOIN coverage c ON c.project_id=p.id
+     LEFT JOIN active a ON a.project_id=p.id
+     LEFT JOIN sessions s ON s.project_id=p.id
      ORDER BY p.name,p.id`,
   );
-  return result.rows;
+  return result.rows.map(({ linked, unlinked, ...project }) => ({
+    ...project,
+    sessionMetrics: linkedSessionMetrics(unlinked, linked),
+  }));
 }
 
 function projectFields(rawName: unknown, rawDescription: unknown) {

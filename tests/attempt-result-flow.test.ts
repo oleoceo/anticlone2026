@@ -93,6 +93,9 @@ test("T4 • histórico distingue rejeição, incerteza e entrega em 360 px", as
       .getByRole("button")
       .filter({ hasText: local.project })
       .click();
+    await page
+      .getByRole("tab", { name: "Incidentes", exact: true })
+      .press("Enter");
     const history = page.getByRole("region", { name: "Histórico de alertas" });
     await history.getByRole("button", { name: "Ver alertas" }).click();
     const cards = history.getByRole("article");

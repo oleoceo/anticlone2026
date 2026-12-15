@@ -1,0 +1,294 @@
+.dashboard[aria-label] {
+  container: overview / inline-size;
+  --overview-gap: clamp(0.75rem, 2cqi, 1.25rem);
+}
+
+.dashboard form.range.overview-filters {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+  align-items: end;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.dashboard form.range.overview-filters > .domain-filter {
+  grid-column: auto;
+}
+
+.dashboard .overview-filters .range {
+  flex-direction: row;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.dashboard .overview-filters .range label {
+  flex: 1 1 9rem;
+}
+
+.dashboard .overview-filters :is(select, input, button) {
+  min-height: 44px;
+  padding: 0.5rem;
+  font-size: 1rem;
+}
+
+.dashboard .overview-filters > button {
+  font-size: 0.875rem;
+}
+
+.dashboard .overview-filters .domain-filter > p {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  margin: 0;
+}
+
+.dashboard #overview-status {
+  margin: 0.5rem 0 0.75rem;
+  scroll-margin-block: 1rem;
+  font-size: 0.875rem;
+}
+
+.dashboard .overview-ready {
+  color: var(--muted);
+}
+
+.dashboard .metrics.overview-totals {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.dashboard .overview-totals.metrics > div {
+  display: grid;
+  align-content: space-between;
+  padding: clamp(0.5rem, 2cqi, 1rem);
+  gap: 0.375rem;
+  font-size: clamp(0.8125rem, 2cqi, 1rem);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.dashboard .overview-totals.metrics strong {
+  margin: 0;
+  font-size: clamp(1.5rem, 4cqi, 2rem);
+}
+
+.dashboard :is(.overview-board, .overview-analysis, .overview-insights) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--overview-gap);
+  align-items: start;
+}
+
+.dashboard :is(.overview-board, .overview-analysis) {
+  margin-top: var(--overview-gap);
+}
+
+.dashboard
+  :is(
+    .overview-recent,
+    .overview-results,
+    .overview-analysis > section,
+    .opening-trend
+  ) {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(0.75rem, 2cqi, 1.25rem);
+  background: #142137;
+  border: 1px solid #354966;
+  border-radius: 1rem;
+}
+
+.dashboard :is(.overview-board, .overview-analysis) h2 {
+  font-size: 1.125rem;
+  line-height: 1.35;
+  margin: 0 0 0.625rem;
+}
+
+.dashboard :is(.overview-board, .overview-analysis) p {
+  margin: 0.625rem 0;
+  font-size: 0.9375rem;
+}
+
+.dashboard section > p:last-child {
+  margin-bottom: 0;
+}
+
+.dashboard article.incident-entry {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  margin: 0;
+  border: none;
+  border-top: 1px solid #354966;
+  border-radius: 0;
+  background: transparent;
+}
+
+.dashboard .incident-entry > div,
+.dashboard .incident-entry > details {
+  grid-column: 1 / -1;
+}
+
+.dashboard .incident-entry time {
+  margin-inline-start: 0.625rem;
+  font-size: 0.8125rem;
+}
+
+.dashboard .incident-entry summary {
+  cursor: pointer;
+  width: fit-content;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.dashboard .incident-entry button {
+  min-height: 44px;
+  padding: 0.5rem 0.25rem;
+  font-size: 0.875rem;
+}
+
+.dashboard .incident-entry button:first-of-type {
+  color: var(--accent);
+  background: #143a39;
+  border-color: #41756d;
+}
+
+.dashboard .incident-entry button:first-of-type:enabled:hover {
+  border-color: var(--accent);
+}
+
+.dashboard .overview-results dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.dashboard .overview-results dl > div {
+  border-radius: 0.625rem;
+  padding: 0.75rem;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.dashboard .overview-results dd {
+  margin: 0;
+}
+
+.dashboard .overview-results dd:first-of-type {
+  color: var(--accent);
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+@container overview (min-width: 46rem) {
+  .dashboard form.range.overview-filters {
+    grid-template-columns: minmax(0, 1.2fr) 11rem minmax(0, 1fr) auto;
+  }
+  .dashboard form.range.overview-filters:has(fieldset) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dashboard :is(.overview-board, .overview-analysis) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dashboard .overview-analysis > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@container overview (max-width: 32rem) {
+  .dashboard .overview-board .overview-recent {
+    background: transparent;
+    padding: 0;
+    border: none;
+  }
+  .dashboard .overview-recent h2 {
+    margin-bottom: 0.25rem;
+  }
+  .dashboard .incident-entry > div {
+    line-height: 1.35;
+  }
+  .dashboard .overview-totals.metrics > div {
+    padding: 0.5rem 0.375rem;
+    font-size: 0.8125rem;
+    line-height: 1.15;
+    gap: 0.125rem;
+  }
+  .dashboard #overview-status {
+    margin: 0.25rem 0 0.5rem;
+    font-size: 0.8125rem;
+  }
+}
+
+@container overview (max-width: 19rem) {
+  .dashboard form.range.overview-filters,
+  .dashboard .metrics.overview-totals,
+  .dashboard .overview-results dl,
+  .dashboard article.incident-entry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Ajuste restrito ao cabeçalho do Dashboard. */
+@media (max-width: 36rem), (max-height: 22rem) {
+  .screen-heading:has(+ .dashboard) {
+    margin-bottom: 0;
+    gap: 0.5rem;
+  }
+  .screen-heading:has(+ .dashboard) > button {
+    min-height: 44px;
+    padding: 0.5rem 0.625rem;
+    font-size: 0.875rem;
+  }
+}
+
+/* Resumo visual para o portal baixo. Os dados completos seguem na leitura. */
+.dashboard .overview-glance {
+  display: none;
+}
+
+@media (max-height: 22rem) {
+  .dashboard .overview-glance {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.125rem 0.75rem;
+    margin: 0;
+    font-size: 0.875rem;
+  }
+  .dashboard .overview-glance b {
+    font-size: inherit;
+  }
+}
+
+@media (max-height: 22rem) and (min-width: 30rem) {
+  main.admin-shell:has(.dashboard) {
+    margin-top: 6px;
+    gap: 6px;
+  }
+  main.admin-shell:has(.dashboard) > nav.primary-nav {
+    padding: 3px;
+    gap: 3px;
+  }
+  .dashboard .overview-glance {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  .dashboard .overview-glance b {
+    flex: none;
+  }
+}
+.dashboard .overview-glance button {
+  min-height: 44px;
+  min-width: 0;
+  padding: 4px 8px;
+  text-align: left;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}

@@ -12,7 +12,7 @@ Base de 4 px, texto 16 px, contraste AA, foco visível e controles com rótulos.
 
 ## Áreas autenticadas • #91
 
-O Dashboard é a entrada após autenticação. Meus projetos contém o cadastro e os atalhos para seções. Incidentes abre a central privada. Configurações reúne as notificações e o diagnóstico do laboratório.
+O Dashboard é a entrada após autenticação. Meus projetos contém a busca, os cartões e o cadastro. Incidentes abre a central privada. Configurações reúne as notificações e o diagnóstico do laboratório.
 
 Abaixo de 64 rem, a navegação ocupa duas linhas de dois botões. A partir de 64 rem, a barra lateral de 224 px permanece visível durante a rolagem. A área autenticada usa até 1200 px e mantém a ordem de foco do menu. Ao voltar de um detalhe, o foco retorna ao cartão de origem, quando disponível.
 
@@ -21,6 +21,6 @@ Agrupar os seletores por ação e incluir ação e categoria no nome acessível.
 
 ## Navegação do projeto
 
-Organizar atalhos por tarefa e manter o conteúdo montado ao mudar o foco. Configurar proteção agrupa regras, percentuais e páginas com suas ofertas. Testar reúne guia e avaliação somente no projeto ativo do laboratório. Acompanhar reúne resumo, incidentes e alertas. Administrar reúne cadastro, origens e instalações. Cada atalho leva o foco ao título correspondente.
+O projeto abre em Resumo com a situação da instalação, o próximo passo e o cadastro. Proteção reúne políticas, percentuais, origens e o ensaio local. Conversões reúne páginas e suas ofertas. Incidentes contém ocorrências e alertas. Instalação contém o código e a verificação. As cinco abas usam setas, Home e End. Apenas o painel ativo é visível e participa da navegação. Os outros permanecem montados para preservar os rascunhos.
 
 Ao invalidar a avaliação, manter o foco no campo de edição. Se a ação em andamento perdeu o foco para o corpo da página ou o link focado desapareceu, direcionar ao aviso de atualização. Não guardar o código de teste fora do formulário.

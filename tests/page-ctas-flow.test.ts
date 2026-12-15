@@ -56,6 +56,9 @@ test("T5 • CTAs por página preservam dois links após edição e recarga em 3
         .getByRole("button")
         .filter({ hasText: project })
         .click();
+      await page
+        .getByRole("tab", { name: "Conversões", exact: true })
+        .press("Enter");
     }
     const catalog = page.getByRole("region", { name: "Páginas originais" });
     const cards = catalog.getByRole("article");

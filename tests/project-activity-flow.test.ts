@@ -80,6 +80,9 @@ test("T4 • atividade do projeto por janela, criação e arquivo em 360 px", as
     async function openProject(id: string) {
       await projects.getByLabel("Buscar projetos").fill(id);
       await projects.getByRole("button").filter({ hasText: id }).click();
+      await page
+        .getByRole("tab", { name: "Instalação", exact: true })
+        .press("Enter");
       await activity.waitFor();
     }
     async function checkWidth() {
@@ -165,12 +168,16 @@ test("T4 • atividade do projeto por janela, criação e arquivo em 360 px", as
       .waitFor({ state: "hidden" });
     await checkSummary(24, 1);
 
+    await page.getByRole("tab", { name: "Resumo", exact: true }).press("Enter");
     const archive = page.getByRole("region", { name: "Arquivo do projeto" });
     await archive.getByRole("button", { name: "Arquivar projeto" }).click();
     await archive
       .getByRole("button", { name: "Confirmar arquivamento" })
       .click();
     await archive.getByRole("button", { name: "Restaurar projeto" }).waitFor();
+    await page
+      .getByRole("tab", { name: "Instalação", exact: true })
+      .press("Enter");
     expect(
       await page.getByRole("button", { name: "Nova instalação" }).count(),
     ).toBe(0);

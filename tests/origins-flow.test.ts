@@ -42,6 +42,9 @@ test("T3 T4 • autorizar e revogar uma origem da cópia controlada", async () =
       .getByRole("region", { name: "Lista de projetos" })
       .locator(".project")
       .click();
+    await page
+      .getByRole("tab", { name: "Proteção", exact: true })
+      .press("Enter");
     const region = page.getByRole("region", { name: "Origens autorizadas" });
     const click = async (name: string) =>
       region.getByRole("button", { name, exact: true }).click();

@@ -116,9 +116,10 @@ export function Pages({
         </button>
       </div>
       <p>
-        O catálogo reúne cadastros manuais e páginas servidas pelo original do
-        laboratório. Uma resposta do servidor não confirma a execução dos
-        scripts.
+        Abra o catálogo e escolha “Ver CTAs” na página desejada para
+        conferir o destino de cada oferta. O catálogo inclui páginas manuais e
+        servidas pelo original. Uma resposta do servidor não confirma a execução
+        dos scripts.
       </p>
       {pages && results && (
         <>

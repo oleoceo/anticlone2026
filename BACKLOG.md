@@ -612,3 +612,6 @@ O proprietário prioriza números observáveis. B14 depende do cadastro #35 e da
 
 ### M4B #153 · Acoes234
 O aceite em DEPLOYMENT exige separar seleção, ação e confirmação. As chegadas #216E contam tentativas, sem deduplicação por sessão. Maestro em Acoes234 ac/m4b-acoes234 sobre 4060731 responde pelo contrato privado apps/admin/overview.ts, Dashboard e testes T4/T5. Exibir por ação sessões avaliadas, elegíveis, selecionadas, com 303 e com chegada 200. Recorte UTC por avaliação, vínculo e prova vigentes. Não inferir mitigação. Ingestao75 revisa SQL, Frontend a interface, Painel75 confere cobertura, CarolCI conduz o GitHub. Validar PG17, Chromium, filtros, reavaliação, múltiplas ofertas e 503.
+
+### M4A B3 B5–7 B11 · Painel235
+O proprietário não consegue descobrir o fluxo de uso. A implementação intercalou operação e diagnóstico e substituiu abas por rolagem. Corrigir o painel existente numa entrega em Painel235, ac/painel235 sobre 733f8d4. Base nos wireframes do briefing, preservando as quatro áreas. Maestro integra apps/web, dados privados e testes Chromium. Frontend revisa jornada e apresentação, Painel75 confere fluxos e testes, Ingestao75 revisa dados disponíveis e isolamento, CarolCI conduz GitHub. Validar nova entrada, projeto, conversões, proteção, instalação, incidentes, foco, rascunhos, telas estreitas e dados indisponíveis.

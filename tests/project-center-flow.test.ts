@@ -60,6 +60,9 @@ test("T4 • do projeto ao 51º incidente na Central em 360 px", async () => {
       .getByRole("button")
       .filter({ hasText: local.project })
       .click();
+    await page
+      .getByRole("tab", { name: "Incidentes", exact: true })
+      .press("Enter");
 
     const region = page.getByRole("region", { name: "Incidentes do projeto" });
     await region.getByLabel("Domínio do incidente").fill(domain);

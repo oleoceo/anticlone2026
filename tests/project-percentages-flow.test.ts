@@ -51,6 +51,9 @@ test("T5 • percentuais independentes por teclado e persistência em 360 px", a
       await enter(
         projects.getByRole("button").filter({ hasText: local.project }),
       );
+      await page
+        .getByRole("tab", { name: "Proteção", exact: true })
+        .press("Enter");
     }
     const panel = page.getByRole("region", {
       name: "Percentuais de proteção",

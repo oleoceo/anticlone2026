@@ -52,6 +52,9 @@ test("T5 • políticas independentes de página e CTA com histórico UTC em 360
       await enter(
         projects.getByRole("button").filter({ hasText: local.project }),
       );
+      await page
+        .getByRole("tab", { name: "Proteção", exact: true })
+        .press("Enter");
     }
     type Rule = {
       enabled: boolean;

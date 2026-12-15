@@ -55,6 +55,9 @@ test("T5 • pausa e retomada individuais preservam foco e página irmã em 360 
         .getByRole("button")
         .filter({ hasText: project })
         .click();
+      await page
+        .getByRole("tab", { name: "Conversões", exact: true })
+        .press("Enter");
     }
     const catalog = page.getByRole("region", { name: "Páginas originais" });
     const cards = catalog.getByRole("article");

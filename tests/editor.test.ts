@@ -192,6 +192,9 @@ test("T4 • edição privada, rascunho concorrente e parâmetros comerciais", a
         })
       ).status(),
     ).toBe(400);
+    await page
+      .getByRole("tab", { name: "Conversões", exact: true })
+      .press("Enter");
     await button("Ver páginas").click();
     await catalog.getByText("Nenhuma página cadastrada.").waitFor();
     const field = catalog.getByLabel("Caminho da página");
@@ -306,6 +309,7 @@ test("T4 • edição privada, rascunho concorrente e parâmetros comerciais", a
     expect(
       (await request.post(archive, { headers: origin, data: change })).status(),
     ).toBe(403);
+    await page.getByRole("tab", { name: "Resumo", exact: true }).press("Enter");
     await button("Arquivar projeto").click();
     await button("Manter como está").click();
     expect((await read()).archived).toBe(false);
@@ -313,9 +317,15 @@ test("T4 • edição privada, rascunho concorrente e parâmetros comerciais", a
     await button("Confirmar arquivamento").click();
     await button("Restaurar projeto").waitFor();
     expect(await button("Editar projeto").count()).toBe(0);
+    await page
+      .getByRole("tab", { name: "Instalação", exact: true })
+      .press("Enter");
     expect(await button("Nova instalação").count()).toBe(0);
     const stored = await read();
     expect(stored.archived).toBe(true);
+    await page
+      .getByRole("tab", { name: "Conversões", exact: true })
+      .press("Enter");
     await button("Ver páginas").click();
     await catalog.getByText(entry.id).waitFor();
     expect(await field.count()).toBe(0);
@@ -358,6 +368,9 @@ test("T4 • edição privada, rascunho concorrente e parâmetros comerciais", a
     expect(
       (await request.post(archive, { headers, data: change })).status(),
     ).toBe(409);
+    await page
+      .getByRole("tab", { name: "Incidentes", exact: true })
+      .press("Enter");
     await button("Ver incidentes").click();
     await page.getByText(/Fila pausada/).waitFor();
     await page.reload();

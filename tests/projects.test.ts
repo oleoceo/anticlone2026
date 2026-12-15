@@ -126,6 +126,9 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
       ),
     ).not.toHaveProperty("description");
     await page
+      .getByRole("tab", { name: "Instalação", exact: true })
+      .press("Enter");
+    await page
       .getByText("Nenhuma instalação vinculada.")
       .waitFor({ timeout: 4000 });
     expect(await page.locator("h1").innerText()).toBe("Projeto T4");
@@ -149,8 +152,12 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
       .click();
 
     await page.getByRole("button", { name: /Projeto T4/ }).click();
+    await page
+      .getByRole("tab", { name: "Instalação", exact: true })
+      .press("Enter");
     await page.getByText("Runtime 0 · Legacy 1").waitFor({ timeout: 4000 });
     expect(await page.locator("code").allTextContents()).toEqual([id, own]);
+    await page.getByRole("tab", { name: "Resumo", exact: true }).press("Enter");
     expect(await page.locator(".description").textContent()).toBe(description);
     expect(await page.locator(".description *").count()).toBe(0);
     expect(
@@ -190,6 +197,9 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
       expect(
         (await request.get(projects + "/" + invalid + "/alerts")).status(),
       ).toBe(404);
+    await page
+      .getByRole("tab", { name: "Incidentes", exact: true })
+      .press("Enter");
     const history = page.getByRole("region", { name: "Histórico de alertas" });
     await history.getByText("Ver alertas").click();
     await history
@@ -273,6 +283,9 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
         })
       ).status(),
     ).toBe(400);
+    await page
+      .getByRole("tab", { name: "Instalação", exact: true })
+      .press("Enter");
     await page.getByText("Nova instalação").click();
     await page.getByLabel("Nome da instalação").fill("Oferta");
     const createdInstallation = page.waitForResponse(
@@ -409,6 +422,7 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
     await filter.selectOption(id);
     await dashboard.getByLabel("Período de abertura").selectOption("30");
     await refresh.click();
+    await dashboard.getByText("ID do incidente", { exact: true }).click();
     await dashboard.getByText(incident).waitFor();
     expect(
       await dashboard.locator(".metrics strong").allTextContents(),
@@ -421,6 +435,9 @@ test("T4 • cadastro e detalhes privados, ID estável, isolamento e limites", a
     expect(await coverage.innerText()).toContain("Completa · 1");
     expect(await coverage.innerText()).toContain("Não verificada · 1");
     await dashboard.getByText("Abrir projeto").click();
+    await page
+      .getByRole("tab", { name: "Instalação", exact: true })
+      .press("Enter");
     await card.getByText("Cobertura · Completa").waitFor({ timeout: 4000 });
     await db.query("DELETE FROM observations WHERE installation_id=$1", [
       saved.id,

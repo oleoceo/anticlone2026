@@ -67,6 +67,9 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
     await enter(
       projects.getByRole("button").filter({ hasText: local.project }),
     );
+    await page
+      .getByRole("tab", { name: "Instalação", exact: true })
+      .press("Enter");
     const panel = page
       .getByRole("region", { name: "Instalações do projeto" })
       .getByRole("article")

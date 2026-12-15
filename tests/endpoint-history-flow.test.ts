@@ -47,6 +47,9 @@ test("T4 • histórico privado de endpoints após salvar em 360 px", async () =
       .getByRole("button")
       .filter({ hasText: local.project })
       .click();
+    await page
+      .getByRole("tab", { name: "Instalação", exact: true })
+      .press("Enter");
     const editor = page.getByRole("region", {
       name: "Endpoints da instalação",
     });

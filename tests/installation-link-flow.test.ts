@@ -48,6 +48,9 @@ test("T4 • disponibilidade do kit por vínculo e arquivo em 360 px", async () 
     await enter(
       projects.getByRole("button").filter({ hasText: local.project }),
     );
+    await page
+      .getByRole("tab", { name: "Instalação", exact: true })
+      .press("Enter");
     const installations = page.getByRole("region", {
       name: "Instalações do projeto",
     });
@@ -111,12 +114,16 @@ test("T4 • disponibilidade do kit por vínculo e arquivo em 360 px", async () 
     expect(await linked.innerText()).not.toContain(unlinkedNotice);
     await checkWidth("Instalações com e sem vínculo");
 
+    await page.getByRole("tab", { name: "Resumo", exact: true }).press("Enter");
     const archive = page.getByRole("region", { name: "Arquivo do projeto" });
     await enter(archive.getByRole("button", { name: "Arquivar projeto" }));
     await enter(
       archive.getByRole("button", { name: "Confirmar arquivamento" }),
     );
     await archive.getByRole("button", { name: "Restaurar projeto" }).waitFor();
+    await page
+      .getByRole("tab", { name: "Instalação", exact: true })
+      .press("Enter");
     await linked.getByText(archivedNotice).waitFor();
     expect(await linked.innerText()).not.toContain(unlinkedNotice);
     expect(await kit.count()).toBe(0);
@@ -127,8 +134,12 @@ test("T4 • disponibilidade do kit por vínculo e arquivo em 360 px", async () 
     ).toBe(0);
     await checkSibling();
     await checkWidth("Projeto arquivado");
+    await page.getByRole("tab", { name: "Resumo", exact: true }).press("Enter");
     await enter(archive.getByRole("button", { name: "Restaurar projeto" }));
     await enter(archive.getByRole("button", { name: "Confirmar restauração" }));
+    await page
+      .getByRole("tab", { name: "Instalação", exact: true })
+      .press("Enter");
     await kit.getByRole("button", { name: "Gerar kit" }).waitFor();
     expect(await kit.locator("textarea").count()).toBe(0);
     await checkSibling();

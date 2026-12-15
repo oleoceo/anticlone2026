@@ -49,6 +49,9 @@ test("T4 • arquivamento de página exige nova decisão após conflito de revis
       .getByRole("button")
       .filter({ hasText: project })
       .click();
+    await page
+      .getByRole("tab", { name: "Conversões", exact: true })
+      .press("Enter");
 
     const catalog = page.getByRole("region", { name: "Páginas originais" });
     await catalog.getByRole("button", { name: "Ver páginas" }).click();

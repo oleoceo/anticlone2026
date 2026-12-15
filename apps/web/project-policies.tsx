@@ -314,7 +314,7 @@ export function PolicyEditor({
       </h2>
       <p>
         Ative a ação e salve. O destino de página pode ser / ou /vendas. Para
-        testar uma oferta, configure também o checkout em Páginas.
+        testar uma oferta, configure o checkout na aba Conversões.
       </p>
       <button type="button" disabled={busy} onClick={() => update(false)}>
         {current ? "Recarregar políticas" : "Ver políticas"}

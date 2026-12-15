@@ -89,6 +89,9 @@ test("T5 • reconhecer um link do original só grava após Salvar CTA em 360 px
         .getByRole("button")
         .filter({ hasText: local.project })
         .click();
+      await page
+        .getByRole("tab", { name: "Conversões", exact: true })
+        .press("Enter");
       await catalog
         .getByRole("button", { name: "Ver páginas", exact: true })
         .click();

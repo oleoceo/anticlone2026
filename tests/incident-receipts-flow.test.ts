@@ -87,6 +87,9 @@ test("T4 • recebimentos UTC na lista e nos detalhes em 360 px", async () => {
       .getByRole("region", { name: "Lista de projetos" })
       .locator(".project")
       .click();
+    await page
+      .getByRole("tab", { name: "Incidentes", exact: true })
+      .press("Enter");
 
     const region = page.getByRole("region", { name: "Incidentes do projeto" });
     const card = region.getByRole("button", { name: /127\.0\.0\.1/ });

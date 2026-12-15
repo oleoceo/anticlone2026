@@ -205,6 +205,9 @@ test("T4 • visão geral privada conta chegadas reais da cópia em 360px e excl
       .getByRole("button")
       .filter({ hasText: local.project })
       .press("Enter");
+    await panel
+      .getByRole("tab", { name: "Incidentes", exact: true })
+      .press("Enter");
     const list = panel.getByRole("region", { name: "Incidentes do projeto" });
     await list.getByLabel("Tráfego avaliado").selectOption("unknown");
     await list.getByRole("button", { name: "Ver incidentes" }).press("Enter");
