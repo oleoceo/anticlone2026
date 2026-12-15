@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 // Run via stdin in the extracted package against the disposable T6 database.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
@@ -79,6 +80,53 @@ try {
     "INSERT INTO installations(id,project_id) VALUES($1,$3),($2,$3)",
     [id, other, project],
   );
+  // Empty installation only. No alert can reach an external relay in this check.
+  const external = {
+    ...env,
+    WORKER_TRANSPORT: "brevo",
+    SMTP_HOST: "smtp-relay.brevo.com",
+    SMTP_PORT: "587",
+    SMTP_REQUIRE_TLS: "true",
+    SMTP_FROM: "from@example.test",
+    SMTP_TO: "to@example.test",
+    SMTP_USER: "synthetic",
+    SMTP_PASSWORD: "synthetic",
+  };
+  await db.query(`ALTER TABLE notification_attempts DROP CONSTRAINT notification_attempts_recipient_check,
+    ADD CONSTRAINT notification_attempts_recipient_check CHECK (recipient='owner@example.test')`);
+  function refuse(config) {
+    const child = spawnSync(process.execPath, args, {
+      env: config,
+      timeout: 5000,
+      killSignal: "SIGKILL",
+    });
+    assert.equal(child.status, 1);
+    assert.equal(child.stdout.length, 0);
+  }
+  refuse(external);
+  assert.equal(await pending(), 0);
+  assert.equal(
+    (await db.query("SELECT FROM notification_attempts")).rowCount,
+    0,
+  );
+  await db.query(await readFile("db/031.sql", "utf8"));
+  refuse({ ...external, SMTP_PASSWORD: "" });
+  refuse({ ...external, WORKER_SMTP_PORT: "587" });
+  const probe = spawn(process.execPath, args, {
+    env: external,
+    timeout: 10000,
+    killSignal: "SIGKILL",
+  });
+  const closed = once(probe, "exit");
+  const [ready] = await Promise.race([
+    once(probe.stdout, "data"),
+    closed.then(() => {
+      throw Error("Fila indisponível");
+    }),
+  ]);
+  assert.equal(ready.toString().trim(), "Fila local pronta.");
+  probe.kill("SIGTERM");
+  assert.deepEqual(await closed, [0, null]);
   // Outside-scope controls must be present before the scoped listener starts.
   const outside = "http://127.0.0.1:4444";
   for (const [installation, origin] of [

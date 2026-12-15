@@ -12,7 +12,7 @@ export async function recordReceipt(
   const result = await db.query(
     `UPDATE notification_attempts t SET receipt_at=statement_timestamp()
  FROM outbox q WHERE q.id=t.outbox_id AND q.type='initial' AND q.installation_id=$1 AND ${deliveryScope}
- AND q.attempted_at IS NOT NULL AND q.sent_at IS NULL AND t.token=$3 AND t.receipt_at IS NULL AND t.state IN ('pending','uncertain')`,
+ AND q.attempted_at IS NOT NULL AND q.sent_at IS NULL AND t.recipient='owner@example.test' AND t.token=$3 AND t.receipt_at IS NULL AND t.state IN ('pending','uncertain')`,
     [installationId, origin ?? null, token],
   );
   return result.rowCount === 1;

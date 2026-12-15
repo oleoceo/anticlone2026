@@ -21,8 +21,8 @@ const PERMANENCE_LABELS: Record<RejectedPermanence, string> = {
 };
 
 const REASON_LABELS: Record<UncertainReason, string> = {
-  transport: "falha de transporte local",
-  interrupted: "conexão local interrompida",
+  transport: "falha de transporte SMTP",
+  interrupted: "conexão SMTP interrompida",
   unknown: "causa não identificada",
 };
 
@@ -39,7 +39,7 @@ export function AttemptResult({ failure }: { failure: SmtpFailure | null }) {
       <span>
         <code className="warning">
           {PERMANENCE_LABELS[failure.permanence]} · código{" "}
-          {formatCode(failure.smtpCode)} · estágio local:{" "}
+          {formatCode(failure.smtpCode)} · estágio SMTP:{" "}
           {STAGE_LABELS[failure.stage]}.
         </code>
       </span>

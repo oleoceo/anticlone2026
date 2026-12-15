@@ -59,7 +59,9 @@ export function NotificationCards({
               </p>
             </div>
             <p>
-              {recipient ? (
+              {recipient === "brevo" ? (
+                "Canal · Brevo"
+              ) : recipient ? (
                 <>Destinatário · {recipient}</>
               ) : (
                 "Destinatário não registrado"
@@ -68,7 +70,10 @@ export function NotificationCards({
             <code id={incidentId}>Incidente · {item.incidentId}</code>
             <UtcField label="Criação" value={item.createdAt} />
             <UtcField label="Tentativa" value={item.attemptedAt} />
-            <UtcField label="Entrega" value={item.sentAt} />
+            <UtcField
+              label={recipient === "brevo" ? "Aceite SMTP" : "Entrega"}
+              value={item.sentAt}
+            />
             <AttemptResult failure={item.failure} />
             <button
               id={`notification-open-${item.id}`}

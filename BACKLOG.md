@@ -646,3 +646,6 @@ A fila depende do laboratório para persistir recibos antes do aceite SMTP. Maes
 
 ### M5 #153 · ConjuntoM5
 Pedido de fechar as pendências antes de testar na VPS. Maestro em ConjuntoM5, ac/m5-conjunto sobre 3d2d80e, responde pelo perfil de empacotamento sem entradas de demonstração e ensaio conjunto T6. Banco PG17 novo, cadastro pelo painel, duas origens sintéticas, ingestão, processamento, recibo, conferência pelo painel e reinício. Manter o ambiente local, sem instalação remota. Hermes e o proprietário definem escopo de infraestrutura conforme DEPLOYMENT.
+
+### M5 #153 · AlertasM5
+Proprietário confirmou recebimento avulso pela Brevo e priorizou as funções principais. Maestro em ac/m5-alertas sobre 06d9695 cuida da fila, migração, painel e testes. Transporte explícito por instalação, sem endereços reais no banco, sem envio externo durante os testes. Manter pausa, isolamento e reserva única. Validar página e CTA em Chromium e PG17.

@@ -114,7 +114,7 @@ export function QueueHealthPanel({
                 </dd>
               </div>
               <div>
-                <dt>Última entrega local confirmada</dt>
+                <dt>Último aceite SMTP</dt>
                 <dd>
                   <UtcTime
                     value={data.lastAcceptedAt}

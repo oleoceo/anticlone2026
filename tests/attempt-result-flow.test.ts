@@ -111,7 +111,7 @@ test("T4 • histórico distingue rejeição, incerteza e entrega em 360 px", as
       if (alert.failure)
         expect(text).toContain(
           alert.failure.kind === "uncertain"
-            ? "falha de transporte local"
+            ? "falha de transporte SMTP"
             : alert.failure.smtpCode === 421
               ? "saudação inicial"
               : "destinatário",
