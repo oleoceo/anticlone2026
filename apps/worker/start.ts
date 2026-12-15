@@ -19,7 +19,7 @@ async function main() {
       stopping = true;
     });
   try {
-    await checkInstallation(db, id, copy);
+    await checkInstallation(db, id, copy, "worker");
     if (typeof transport !== "number") {
       const schema =
         await db.query(`SELECT FROM pg_constraint WHERE conrelid='public.notification_attempts'::regclass

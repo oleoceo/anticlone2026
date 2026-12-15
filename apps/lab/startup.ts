@@ -1,9 +1,12 @@
 import type { Pool } from "pg";
 
 // Keep projections aligned with the lab migrations. No application rows are read.
-export async function assertLabSchema(db: Pool) {
+export async function assertLabSchema(
+  db: Pool,
+  profile: "lab" | "admin" = "lab",
+) {
   await db.query(`
-    SELECT project_id,installation_id,origin,lookup_hash,session_hash,expires_at FROM public.active_session_links LIMIT 0;
+    SELECT project_id,installation_id,origin,session_hash,expires_at FROM public.active_session_links LIMIT 0;
     SELECT id,project_id,origin FROM public.authorized_origins LIMIT 0;
     SELECT id,project_id,origin,path FROM public.authorized_paths LIMIT 0;
     SELECT seq,cta_id,revision,changed_at,name,destination FROM public.cta_history LIMIT 0;
@@ -15,7 +18,7 @@ export async function assertLabSchema(db: Pool) {
     SELECT id,project_id,hostname,opened_at,closed_at,alert_suppressed FROM public.incidents LIMIT 0;
     SELECT id,project_id,request_id,name,bootstrap_route,legacy_route,distribution_revision,endpoint_mode,runtime_endpoint,legacy_endpoint,endpoint_revision FROM public.installations LIMIT 0;
     SELECT id,installation_id,source,event_id,status,available_at,lease_token,lease_until,attempts,max_attempts FROM public.jobs LIMIT 0;
-    SELECT outbox_id,token,recipient,attempted_at,state,receipt_at,via,stage,smtp_code,reason FROM public.notification_attempts LIMIT 0;
+    SELECT outbox_id,recipient,attempted_at,state,receipt_at,via,stage,smtp_code,reason FROM public.notification_attempts LIMIT 0;
     SELECT installation_id,source,event_id,payload,received_at,session_hash FROM public.observations LIMIT 0;
     SELECT id,incident_id,type,created_at,sent_at,installation_id,attempted_at,required_suppression FROM public.outbox LIMIT 0;
     SELECT id,project_id,page_id,source FROM public.page_ctas LIMIT 0;
@@ -25,6 +28,15 @@ export async function assertLabSchema(db: Pool) {
     SELECT id,original_origin,name,description,revision,ticket_cents,conversion_bps,alerts_paused,archived,percentage_revision,protection_rates,policy_revision,policies_saved FROM public.projects LIMIT 0;
     SELECT singleton,generation FROM public.recovery_generation LIMIT 0;
   `);
+  if (profile === "lab")
+    await db.query(`
+    SELECT lookup_hash FROM public.active_session_links LIMIT 0;
+    SELECT token FROM public.notification_attempts LIMIT 0;
+  `);
+  await assertRecoverySchema(db);
+}
+
+export async function assertRecoverySchema(db: Pool) {
   const result = await db.query(`
     SELECT FROM public.recovery_generation
     WHERE singleton AND generation IS NOT NULL AND NOT EXISTS (

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -19,10 +20,76 @@ if (
   throw Error("Banco local descartável obrigatório.");
 const db = new Pool({ connectionString });
 const cleanup = [() => db.end()];
+const accounts = new Map();
+async function prepareAccounts() {
+  const services = {
+    "admin/start": "t_admin",
+    "public/ingestion": "t_ingest",
+    "worker/start": "t_worker",
+    "worker/receipts": "t_receipt",
+  };
+  for (const [entry, user] of Object.entries(services)) {
+    const password = randomBytes(24).toString("hex");
+    await db.query(`CREATE ROLE ${user} LOGIN PASSWORD '${password}'`);
+    const url = new URL(connectionString);
+    url.username = user;
+    url.password = password;
+    accounts.set(entry, url.href);
+  }
+  await db.query(
+    await readFile(new URL("./service-grants.sql", import.meta.url), "utf8"),
+  );
+  for (const [entry, url] of accounts) {
+    const client = new Pool({ connectionString: url });
+    try {
+      const {
+        rows: [role],
+      } = await client.query(
+        "SELECT rolname,rolsuper,rolcreaterole,rolcreatedb FROM pg_roles WHERE rolname=current_user",
+      );
+      assert.deepEqual(role, {
+        rolname: services[entry],
+        rolsuper: false,
+        rolcreaterole: false,
+        rolcreatedb: false,
+      });
+      const forbidden = {
+        "admin/start": [
+          "SELECT token FROM notification_attempts LIMIT 0",
+          "SELECT lookup_hash FROM active_session_links LIMIT 0",
+          "UPDATE notification_attempts SET receipt_at=NULL WHERE false",
+        ],
+        "public/ingestion": [
+          "SELECT token FROM notification_attempts LIMIT 0",
+          "SELECT ticket_cents FROM projects LIMIT 0",
+          "UPDATE jobs SET status='done' WHERE false",
+        ],
+        "worker/start": [
+          "SELECT session_hash FROM observations LIMIT 0",
+          "UPDATE notification_attempts SET receipt_at=NULL WHERE false",
+        ],
+        "worker/receipts": [
+          "SELECT name FROM projects LIMIT 0",
+          "SELECT payload FROM observations LIMIT 0",
+          "SELECT token FROM notification_attempts LIMIT 0",
+          "UPDATE notification_attempts SET receipt_at=NULL WHERE false",
+          "UPDATE outbox SET sent_at=NULL WHERE false",
+          "SELECT session_hash FROM observations LIMIT 0",
+        ],
+      };
+      for (const sql of forbidden[entry])
+        await assert.rejects(client.query(sql), { code: "42501" });
+    } finally {
+      await client.end();
+    }
+  }
+}
 async function start(entry, env) {
+  const account = accounts.get(entry);
+  assert.ok(account);
   const child = spawn(process.execPath, ["dist/apps/" + entry + ".js"], {
     cwd,
-    env: { DATABASE_URL: connectionString, ...env },
+    env: { ...env, DATABASE_URL: account },
     timeout: 60000,
     killSignal: "SIGKILL",
   });
@@ -72,6 +139,7 @@ async function processed(n) {
   throw Error("Fila incompleta para " + n + " eventos");
 }
 try {
+  await prepareAccounts();
   const original = await site(),
     copy = await site();
   const { line: url } = await start("admin/start", { ADMIN_PORT: "0" });
@@ -121,19 +189,65 @@ try {
     "/projects/" + project + "/installations",
     page.getByText("Criar instalação"),
   );
-  const { line: base } = await start("public/ingestion", {
+  await db.query(
+    "INSERT INTO receipt_service.scope(installation,origin) VALUES($1,$2)",
+    [installation, copy],
+  );
+  const ingestion = {
     INGESTION_INSTALLATION_ID: installation,
     INGESTION_COPY_ORIGIN: copy,
     INGESTION_PORT: "0",
-  });
-  const endpoint = base + "/v1/observations";
-  assert.equal((await fetch(base + "/report")).status, 404);
+  };
   const worker = {
     WORKER_INSTALLATION_ID: installation,
     WORKER_COPY_ORIGIN: copy,
     WORKER_SMTP_PORT: "0",
   };
-  worker.WORKER_SMTP_PORT = (await start("worker/receipts", worker)).line;
+  const collector = { ...worker, RECEIPT_MODE: "scoped" };
+  function refuse(entry, env) {
+    const result = spawnSync(process.execPath, ["dist/apps/" + entry + ".js"], {
+      cwd,
+      env: { ...env, DATABASE_URL: accounts.get(entry) },
+      timeout: 5000,
+      killSignal: "SIGKILL",
+    });
+    assert.equal(result.status, 1, entry);
+    assert.equal(result.stdout.length, 0);
+  }
+  refuse("worker/receipts", {
+    ...collector,
+    WORKER_COPY_ORIGIN: "http://127.0.0.1:1234",
+  });
+  await db.query(
+    "REVOKE EXECUTE ON FUNCTION receipt_service.confirm(uuid,text,uuid) FROM t_receipt",
+  );
+  refuse("worker/receipts", collector);
+  await db.query(
+    "GRANT EXECUTE ON FUNCTION receipt_service.confirm(uuid,text,uuid) TO t_receipt",
+  );
+  await db.query("REVOKE INSERT(event_id) ON jobs FROM t_ingest");
+  refuse("public/ingestion", ingestion);
+  await db.query("GRANT INSERT(event_id) ON jobs TO t_ingest");
+  await db.query(
+    "REVOKE UPDATE(receipt_at) ON notification_attempts FROM t_recorder",
+  );
+  refuse("worker/receipts", collector);
+  await db.query(
+    "GRANT UPDATE(receipt_at) ON notification_attempts TO t_recorder",
+  );
+  await db.query("REVOKE SELECT(payload) ON observations FROM t_recorder");
+  refuse("worker/receipts", collector);
+  await db.query("GRANT SELECT(payload) ON observations TO t_recorder");
+  const { line: base } = await start("public/ingestion", ingestion);
+  const endpoint = base + "/v1/observations";
+  assert.equal((await fetch(base + "/report")).status, 404);
+  worker.WORKER_SMTP_PORT = (await start("worker/receipts", collector)).line;
+  await db.query("REVOKE UPDATE(status) ON jobs FROM t_worker");
+  refuse("worker/start", worker);
+  await db.query("GRANT UPDATE(status) ON jobs TO t_worker");
+  await db.query("REVOKE INSERT(hostname) ON incidents FROM t_worker");
+  refuse("worker/start", worker);
+  await db.query("GRANT INSERT(hostname) ON incidents TO t_worker");
   const first = await start("worker/start", worker);
   const visit = await browser.newPage();
   visit.setDefaultTimeout(7000);
