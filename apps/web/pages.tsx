@@ -474,6 +474,7 @@ export function Pages({
                 </p>
               )}
               <PageCtas
+                originalOrigin={project.originalOrigin}
                 inventory={inventory && chosen?.id === item.id}
                 path={endpoint + "/" + item.id + "/ctas"}
                 archived={project.archived || item.archived}

@@ -141,6 +141,9 @@ test("T5 • reconhecer um link do original só grava após Salvar CTA em 360 px
     await checkWidth();
 
     const name = "Plano local T5";
+    await card
+      .getByLabel("Destino oficial")
+      .fill(local.urls[0] + "/oferta/plano-anual");
     await card.getByLabel("Nome do CTA", { exact: true }).fill(name);
     const [response] = await Promise.all([
       page.waitForResponse(
@@ -169,9 +172,9 @@ test("T5 • reconhecer um link do original só grava após Salvar CTA em 360 px
       expect(await source.inputValue()).toBe(first);
       expect(
         await card
-          .getByRole("combobox", { name: "Destino oficial", exact: true })
+          .getByRole("textbox", { name: "Destino oficial", exact: true })
           .inputValue(),
-      ).toBe(saved.destination);
+      ).toBe(local.urls[0] + saved.destination);
       await card.getByRole("button", { name: "Cancelar edição" }).click();
       expect(await useLink.count()).toBe(2);
       await card.getByText(name, { exact: true }).waitFor();

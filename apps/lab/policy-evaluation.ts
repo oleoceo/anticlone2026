@@ -1,6 +1,10 @@
 import type { Pool } from "pg";
 import { evaluateLab } from "../../packages/policies/evaluate.js";
-import { ctaPaths, type CtaPath } from "../../packages/policies/checkout.js";
+import {
+  ctaPaths,
+  type CtaPath,
+  type CtaDestination,
+} from "../../packages/policies/checkout.js";
 import { readProjectPercentages } from "../admin/project-percentages.js";
 import { readProjectPolicies } from "../admin/project-policies.js";
 import { validIncidentScope, readIncidentSession } from "./incident-session.js";
@@ -39,7 +43,7 @@ export function createPolicyReader(
       } = await client.query<{
         revision: string;
         cta_revision: string | null;
-        destination: CtaPath | null;
+        destination: CtaDestination | null;
       }>(
         `
 SELECT p.revision,h.revision AS cta_revision,h.destination FROM public.pages p

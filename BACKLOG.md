@@ -628,3 +628,6 @@ Execução na mesma entrega Painel235 e no mesmo PR. Maestro responde pela trans
 
 ### Painel235 · B12 Inventário de conversões
 A entrada por Proteção ainda exige percorrer controles de cadastro, pausa e arquivo para localizar os CTAs. Maestro ajusta Pages e PageCtas na mesma entrega e preserva o contrato privado. Ao entrar pelo cartão de CTA, mostrar os links da página única ou permitir escolher entre páginas. Conservar o rascunho por página e separar o gerenciamento do catálogo. Validar em Chromium com PG17, teclado, duas páginas, mapeamento, filtros e recarga.
+
+### Painel235 · B11–12 Destinos digitáveis
+O proprietário aprovou a organização e pediu URLs de destino próprias para página e CTA. O contrato atual fixa os destinos no formulário, no motor e em três restrições SQL. Maestro responde por interface, contrato, migração 030 e testes no mesmo PR. Aceitar URL completa do original ou caminho, preservar a separação entre fontes conhecidas e destinos e testar gravação, recarga, navegação, recibos e rejeição de origem alheia. Novas rotas sintéticas /pagina/<nome> e /oferta/<nome> na instância original. Sem rede externa, VPS ou produção.

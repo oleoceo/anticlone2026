@@ -1,4 +1,8 @@
 import {
+  isPageDestination,
+  type PageDestination,
+} from "../../packages/policies/checkout.js";
+import {
   readProjectPercentages,
   writePercentages,
 } from "./project-percentages.js";
@@ -9,7 +13,7 @@ import { labOrigin, validId, withProject } from "./origin-access.js";
 export type Rule = {
   enabled: boolean;
   paused: boolean;
-  destination: "/" | "/vendas" | null;
+  destination: PageDestination | null;
 };
 type Policies = { page: Rule; conversion: Rule };
 type Change = { revision: string; changedAt: string; policies: Policies };
@@ -34,7 +38,7 @@ function fields(input: unknown, keys: string[]) {
     return d.value as unknown;
   });
 }
-function parseRule(input: unknown): Rule {
+function parseRule(input: unknown, legacy = false): Rule {
   const [enabled, paused, destination] = fields(input, [
     "enabled",
     "paused",
@@ -43,8 +47,8 @@ function parseRule(input: unknown): Rule {
   if (
     typeof enabled !== "boolean" ||
     typeof paused !== "boolean" ||
-    (destination !== "/" &&
-      destination !== "/vendas" &&
+    ((!isPageDestination(destination) ||
+      (legacy && destination !== "/" && destination !== "/vendas")) &&
       destination !== null) ||
     (enabled && destination === null)
   )
@@ -100,7 +104,7 @@ export async function saveProjectPolicies(
   if (typeof revision !== "string" || !validId(revision)) throw new TypeError();
   const [p, c] = fields(policies, ["page", "conversion"]);
   const page = parseRule(p),
-    conversion = parseRule(c);
+    conversion = parseRule(c, true);
   return withProject(db, id, (client) =>
     writePolicies(client, id, revision, page, conversion),
   );
@@ -163,7 +167,7 @@ export async function saveRedirect(db: Pool, id: string, input: unknown) {
       // page_ctas mapping supplies the actual destination for a click.
       const destination =
         config.policies.conversion.destination ?? (enabled ? "/" : null);
-      next = parseRule({ enabled, paused, destination });
+      next = parseRule({ enabled, paused, destination }, true);
     }
     const percentages = parsePercentages({
       ...traffic.percentages,

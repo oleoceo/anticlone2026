@@ -5,7 +5,10 @@ import { readProjectPolicies } from "../admin/project-policies.js";
 import { sessionLookupHash } from "../public/session-links.js";
 import { evaluateLab } from "../../packages/policies/evaluate.js";
 import type { ExecutionDecision } from "../../packages/policies/execution.js";
-import type { CtaPath } from "../../packages/policies/checkout.js";
+import type {
+  CtaPath,
+  CtaDestination,
+} from "../../packages/policies/checkout.js";
 import type { createExecutionStore } from "./execution-store.js";
 import { readIncidentSession } from "./incident-session.js";
 
@@ -63,7 +66,7 @@ export async function ordinaryDecisions(
     const rates = await readProjectPercentages(client, projectId);
     const { rows: offers } = await client.query<{
       source: CtaPath;
-      destination: CtaPath;
+      destination: CtaDestination;
       revision: string;
     }>(
       `

@@ -93,6 +93,7 @@ try {
 JS
   fi
   docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/029.sql
+  docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < db/030.sql
   current=$(docker exec "$id" psql -U postgres -XAtq -v ON_ERROR_STOP=1 -c 'SELECT generation FROM public.recovery_generation')
   if [[ $pass == 1 ]]; then
     initial_generation=$current
@@ -220,14 +221,15 @@ FROM pg_sequences WHERE schemaname='public' ORDER BY sequencename
 SQL
 }
 
-# Repetir 029 também com tentativas e eventos reais da suíte sintética.
+# Repetir 029 e 030 também com tentativas e eventos reais da suíte sintética.
 populated=$(fingerprint postgres)
 grep -Eq '^execution_attempts[|][1-9][0-9]*[|]' <<<"$populated"
 grep -Eq '^execution_events[|][1-9][0-9]*[|]' <<<"$populated"
 docker exec -i "$id" psql -Xq -U postgres -v ON_ERROR_STOP=1 < db/029.sql
+docker exec -i "$id" psql -Xq -U postgres -v ON_ERROR_STOP=1 < db/030.sql
 repeated=$(fingerprint postgres)
 [[ $populated == "$repeated" ]]
-echo 'T6: 029 repetida com provas sintéticas preservou dados e sequências.'
+echo 'T6: 029 e 030 repetidas com provas sintéticas preservaram dados e sequências.'
 
 # Restore only synthetic data in the disposable PG17 container, after writers stop.
 docker exec -i "$id" psql -U postgres -v ON_ERROR_STOP=1 < scripts/restore-alerts.sql

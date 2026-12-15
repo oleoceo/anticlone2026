@@ -68,7 +68,7 @@ test("T5 • políticas independentes de página e CTA com histórico UTC em 360
     type Rule = {
       enabled: boolean;
       paused: boolean;
-      destination: "/" | "/vendas" | null;
+      destination: string | null;
     };
     type Policies = { page: Rule; conversion: Rule };
     type Change = { revision: string; changedAt: string; policies: Policies };
@@ -77,7 +77,7 @@ test("T5 • políticas independentes de página e CTA com histórico UTC em 360
     const checkbox = (name: string) =>
       page.getByRole("checkbox", { name, exact: true });
     const destination = (name: string) =>
-      page.getByRole("combobox", { name, exact: true });
+      page.getByRole("textbox", { name, exact: true });
     const enablePage = checkbox("Habilitar página");
     const pausePage = checkbox("Pausar página");
     const enableCta = checkbox("Habilitar CTA");
@@ -106,7 +106,9 @@ test("T5 • políticas independentes de página e CTA com histórico UTC em 360
       expect(await enableCta.isChecked()).toBe(conversion.enabled);
       expect(await pauseCta.isChecked()).toBe(conversion.paused);
       if (rule.destination)
-        expect(await pagePath.inputValue()).toBe(rule.destination);
+        expect(await pagePath.inputValue()).toBe(
+          local.urls[0] + rule.destination,
+        );
       expect(await ctaPath.count()).toBe(0);
       const history = page.locator(".redirect-history");
       if (!(await history.evaluate((el) => el.hasAttribute("open"))))
@@ -226,16 +228,28 @@ test("T5 • políticas independentes de página e CTA com histórico UTC em 360
     expect(await read()).toEqual(initial);
     await checkView(initial);
 
-    await pagePath.selectOption("/vendas");
+    await pagePath.fill(local.urls[1] + "/pagina/oferta");
+    expect(
+      await page.getByRole("button", { name: "Salvar página" }).isDisabled(),
+    ).toBe(true);
+    await pagePath.fill(local.urls[0] + "/pagina/black-friday");
     await enablePage.check();
     const onlyPage = await save(initial, {
       ...initial.policies,
-      page: { enabled: true, paused: false, destination: "/vendas" },
+      page: {
+        enabled: true,
+        paused: false,
+        destination: "/pagina/black-friday",
+      },
     });
     await enableCta.check();
     await pauseCta.check();
     const first = await save(onlyPage, {
-      page: { enabled: true, paused: false, destination: "/vendas" },
+      page: {
+        enabled: true,
+        paused: false,
+        destination: "/pagina/black-friday",
+      },
       conversion: { enabled: true, paused: true, destination: "/" },
     });
 

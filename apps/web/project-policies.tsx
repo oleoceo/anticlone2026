@@ -1,3 +1,7 @@
+import {
+  destinationPath,
+  isPageDestination,
+} from "../../packages/policies/checkout.js";
 import type { ProjectPercentages } from "../admin/project-percentages.js";
 import {
   parsePercentages,
@@ -13,10 +17,11 @@ export class StalePolicies extends Error {}
 type PolicySet = ProjectPolicies["policies"];
 type PolicyKey = keyof PolicySet;
 type Rule = PolicySet["page"];
-type Destination = Exclude<Rule["destination"], null>;
+
 type HistoryEntry = ProjectPolicies["history"][number];
 
 type Props = {
+  originalOrigin: string;
   projectId: string;
   active: boolean;
   openLinks: () => void;
@@ -27,12 +32,6 @@ type Props = {
   run: (action: () => Promise<void>) => Promise<void>;
 };
 
-const DESTINATIONS: readonly Destination[] = ["/", "/vendas"];
-
-function isDestination(value: unknown): value is Destination {
-  return value === "/" || value === "/vendas";
-}
-
 function parseRule(value: unknown): Rule {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("Configuração de políticas inválida.");
@@ -42,7 +41,7 @@ function parseRule(value: unknown): Rule {
   if (
     typeof enabled !== "boolean" ||
     typeof paused !== "boolean" ||
-    (destination !== null && !isDestination(destination)) ||
+    (destination !== null && !isPageDestination(destination)) ||
     (enabled && destination === null)
   ) {
     throw new Error("Configuração de políticas inválida.");
@@ -158,6 +157,7 @@ function readSettings({ config, traffic }: Settings): Settings {
 }
 
 export function PolicyEditor({
+  originalOrigin,
   active,
   openLinks,
   projectId,
@@ -168,6 +168,13 @@ export function PolicyEditor({
   run,
 }: Props) {
   const base = "/projects/" + projectId;
+  const [address, setAddress] = useState("");
+  const invalidAddress =
+    !!address.trim() &&
+    !isPageDestination(destinationPath(address, originalOrigin));
+  function showAddress(rule: Rule) {
+    setAddress(rule.destination ? originalOrigin + rule.destination : "");
+  }
   const [saved, setSaved] = useState<Settings | null>(null);
   const [rules, setRules] = useState<PolicySet | null>(null);
   const [rates, setRates] = useState<Percentages | null>(null);
@@ -193,6 +200,7 @@ export function PolicyEditor({
       ]);
       const data = readSettings({ config, traffic } as Settings);
       setSaved(data);
+      showAddress(data.config.policies.page);
       setRules(data.config.policies);
       setRates(data.traffic.percentages);
       setStale(false);
@@ -210,7 +218,14 @@ export function PolicyEditor({
   }, [active]);
   const locked = busy || loading || archived || stale;
   function save(action: PolicyKey) {
-    if (!saved || !rules || !rates || locked) return;
+    if (
+      !saved ||
+      !rules ||
+      !rates ||
+      locked ||
+      (action === "page" && invalidAddress)
+    )
+      return;
     const { enabled, paused } = rules[action];
     const body = JSON.stringify({
       action,
@@ -233,6 +248,7 @@ export function PolicyEditor({
           })) as Settings,
         );
         setSaved(next);
+        if (action === "page") showAddress(next.config.policies.page);
         setRules({ ...rules, [action]: next.config.policies[action] });
         setRates({ ...rates, [action]: next.traffic.percentages[action] });
         setNotice(
@@ -292,7 +308,8 @@ export function PolicyEditor({
                 setNotice("");
                 setRules({ ...rules, [action]: { ...rule, ...change } });
               };
-              const missing = page && rule.enabled && !rule.destination;
+              const missing =
+                page && (invalidAddress || (rule.enabled && !rule.destination));
               const empty = Object.values(rates[action]).every((v) => v === 0);
               const title = "Redirecionamento de " + label;
               return (
@@ -330,25 +347,37 @@ export function PolicyEditor({
                   </div>
                   <div className="redirect-target">
                     {page ? (
-                      <label>
-                        Destino da página
-                        <select
-                          disabled={locked}
-                          value={rule.destination ?? ""}
-                          onChange={(e) =>
-                            patch({
-                              destination: isDestination(e.target.value)
-                                ? e.target.value
-                                : null,
-                            })
-                          }
-                        >
-                          <option value="">Escolher página</option>
-                          {DESTINATIONS.map((path) => (
-                            <option key={path}>{path}</option>
-                          ))}
-                        </select>
-                      </label>
+                      <>
+                        <label>
+                          Destino da página
+                          <input
+                            disabled={locked}
+                            value={address}
+                            placeholder={
+                              originalOrigin + "/pagina/black-friday"
+                            }
+                            aria-invalid={invalidAddress}
+                            aria-describedby="page-url-help"
+                            onChange={(e) => {
+                              setAddress(e.target.value);
+                              const path = destinationPath(
+                                e.target.value,
+                                originalOrigin,
+                              );
+                              patch({
+                                destination: isPageDestination(path)
+                                  ? path
+                                  : null,
+                              });
+                            }}
+                          />
+                        </label>
+                        <small id="page-url-help">
+                          Cole a URL de {originalOrigin} ou digite /, /vendas ou
+                          /pagina/black-friday. Personalize o nome após
+                          /pagina/.
+                        </small>
+                      </>
                     ) : (
                       <>
                         <span>Destinos por página e link</span>
@@ -369,7 +398,7 @@ export function PolicyEditor({
                   />
                   <p className={missing ? "warning" : ""}>
                     {missing
-                      ? "Escolha o destino da página."
+                      ? "Informe um destino válido no site original."
                       : !rule.enabled
                         ? "Desativado"
                         : rule.paused

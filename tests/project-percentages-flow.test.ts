@@ -158,7 +158,7 @@ test("T5 • percentuais independentes por teclado e persistência em 360 px", a
     expect(writes).toEqual([redirect, redirect]);
 
     await pagePaid.press("ArrowUp");
-    await page.getByLabel("Destino da página").selectOption("/vendas");
+    await page.getByLabel("Destino da página").fill("/vendas");
     await page.getByLabel("Habilitar página").check();
     await db.query(
       "UPDATE projects SET percentage_revision=gen_random_uuid(),protection_rates[1]=70 WHERE id=$1",

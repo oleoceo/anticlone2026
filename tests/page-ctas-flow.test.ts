@@ -70,7 +70,7 @@ test("T5 • CTAs por página preservam dois links após edição e recarga em 3
       revision: string;
       source: CtaPath;
       name: string;
-      destination: CtaPath;
+      destination: string;
     };
 
     const button = (name: string) =>
@@ -80,7 +80,7 @@ test("T5 • CTAs por página preservam dois links após edição e recarga em 3
       exact: true,
     });
     const name = target.getByLabel("Nome do CTA", { exact: true });
-    const destination = target.getByRole("combobox", {
+    const destination = target.getByRole("textbox", {
       name: "Destino oficial",
       exact: true,
     });
@@ -138,7 +138,7 @@ test("T5 • CTAs por página preservam dois links após edição e recarga em 3
     ): Promise<Cta> {
       if (!previous) await source.selectOption(input.source);
       await name.fill(input.name);
-      await destination.selectOption(input.destination);
+      await destination.fill(input.destination);
       await checkWidth();
       const [response] = await Promise.all([
         page.waitForResponse(
@@ -193,12 +193,14 @@ test("T5 • CTAs por página preservam dois links após edição e recarga em 3
     const previous = ordered.find((item) => item.source === path);
     if (!previous) throw Error("Link do CTA não reconhecido");
     expect(await name.inputValue()).toBe(previous.name);
-    expect(await destination.inputValue()).toBe(previous.destination);
+    expect(await destination.inputValue()).toBe(
+      "http://127.0.0.1:5010" + previous.destination,
+    );
     const updated = await save(
       {
         source: previous.source,
         name: "Plano atualizado",
-        destination: previous.id === basic.id ? premium.source : basic.source,
+        destination: "/oferta/anual",
       },
       previous,
     );
@@ -243,6 +245,9 @@ test("T5 • CTAs por página preservam dois links após edição e recarga em 3
     expect(writes).toEqual([url, url, url]);
     await source.selectOption(basic.source);
     await name.fill("Rascunho duplicado");
+    await destination.fill("http://127.0.0.1:5011/oferta/errada");
+    expect(await button("Salvar CTA").isDisabled()).toBe(true);
+    await destination.fill("/oferta/nova");
     const [conflict] = await Promise.all([
       page.waitForResponse(
         (r) => r.url() === url && r.request().method() === "POST",

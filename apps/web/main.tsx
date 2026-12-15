@@ -1005,6 +1005,7 @@ function Panel({
                         <>
                           <section aria-label="Configurar proteção">
                             <PolicyEditor
+                              originalOrigin={selected.originalOrigin}
                               active={tab === "protection"}
                               openLinks={() => {
                                 setTab("conversions");

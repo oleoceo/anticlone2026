@@ -1,3 +1,7 @@
+import {
+  destinationPath,
+  isCtaDestination,
+} from "../../packages/policies/checkout.js";
 import type { CtaDiscovery } from "../admin/cta-discovery.js";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Cta, CtaPath } from "../admin/page-ctas.js";
@@ -5,6 +9,7 @@ import type { Cta, CtaPath } from "../admin/page-ctas.js";
 export class StaleCta extends Error {}
 
 type Props = {
+  originalOrigin: string;
   inventory: boolean;
   path: string;
   archived: boolean;
@@ -17,7 +22,7 @@ type Props = {
 type Draft = {
   source: CtaPath;
   name: string;
-  destination: CtaPath;
+  destination: string;
   revision: string | null;
 };
 
@@ -31,7 +36,7 @@ function emptyDraft(): Draft {
   return {
     source: CTA_PATHS[0],
     name: "",
-    destination: CTA_PATHS[0],
+    destination: "",
     revision: null,
   };
 }
@@ -83,7 +88,7 @@ function parseCta(value: unknown): Cta {
     typeof revision !== "string" ||
     !revision.trim() ||
     !isCtaPath(source) ||
-    !isCtaPath(destination) ||
+    !isCtaDestination(destination) ||
     typeof name !== "string" ||
     !name.trim()
   ) {
@@ -120,6 +125,7 @@ function normalizeName(raw: string): string | null {
 }
 
 export function PageCtas({
+  originalOrigin,
   inventory,
   path,
   archived,
@@ -236,6 +242,10 @@ export function PageCtas({
     });
   }
 
+  const destination = destinationPath(
+    current?.draft.destination ?? "",
+    originalOrigin,
+  );
   function save() {
     if (
       busy ||
@@ -243,7 +253,8 @@ export function PageCtas({
       !current ||
       current.stale ||
       duplicate ||
-      validName === null
+      validName === null ||
+      !isCtaDestination(destination)
     ) {
       return;
     }
@@ -251,7 +262,7 @@ export function PageCtas({
     const payload = JSON.stringify({
       source: current.draft.source,
       name: validName,
-      destination: current.draft.destination,
+      destination,
       revision: current.draft.revision,
     });
     void run(async () => {
@@ -323,7 +334,7 @@ export function PageCtas({
             draft: {
               source: item.source,
               name: item.name,
-              destination: item.destination,
+              destination: originalOrigin + item.destination,
               revision: item.revision,
             },
           }
@@ -518,22 +529,30 @@ export function PageCtas({
               <div className="range">
                 <label>
                   Destino oficial
-                  <select
+                  <input
                     disabled={locked}
                     value={current.draft.destination}
-                    onChange={(event) => {
-                      const raw = event.target.value;
-                      if (isCtaPath(raw)) patchDraft({ destination: raw });
-                    }}
-                  >
-                    {CTA_PATHS.map((ctaPath) => (
-                      <option key={ctaPath} value={ctaPath}>
-                        {ctaPath}
-                      </option>
-                    ))}
-                  </select>
+                    placeholder={originalOrigin + "/oferta/plano-anual"}
+                    aria-invalid={
+                      !!destination && !isCtaDestination(destination)
+                    }
+                    aria-describedby={prefix + "-url"}
+                    onChange={(e) =>
+                      patchDraft({ destination: e.target.value })
+                    }
+                  />
                 </label>
               </div>
+              <small id={prefix + "-url"}>
+                Cole a URL de {originalOrigin} ou digite /checkout,
+                /checkout/basico, /checkout/premium ou /oferta/plano-anual.
+                Personalize o nome após /oferta/.
+              </small>
+              {destination && !isCtaDestination(destination) && (
+                <p className="warning">
+                  Informe um destino válido no site original.
+                </p>
+              )}
               {current.stale && (
                 <p className="warning">
                   Conflito detectado. Recarregar CTAs atualiza a lista e
@@ -544,7 +563,11 @@ export function PageCtas({
                 <button
                   type="button"
                   disabled={
-                    busy || current.stale || duplicate || validName === null
+                    busy ||
+                    current.stale ||
+                    duplicate ||
+                    validName === null ||
+                    !isCtaDestination(destination)
                   }
                   onClick={save}
                 >
