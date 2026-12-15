@@ -4,6 +4,7 @@ export function visitPath(
   part: "bootstrap" | "legacy",
   release: string,
   target: string,
+  bundle = false,
 ) {
   if (
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
@@ -13,9 +14,16 @@ export function visitPath(
     !["default", "alternate"].includes(target)
   )
     throw Error("Configuração de módulo inválida");
-  const channel = part === "bootstrap" ? "principal" : "complementar";
-  return `/monitoramento-de-visitas/${channel}/${release === "alias" ? "atual" : release}/${target === "default" ? 1 : 2}/${id}.js`;
+  // Keep the full installation identifier. The last digit distinguishes each
+  // source, version and destination without exposing them in the file name.
+  const configuration =
+    (part === "bootstrap" ? 0 : 6) +
+    ["alias", "1.0.0", "1.1.0"].indexOf(release) * 2 +
+    (target === "default" ? 0 : 1);
+  const key = id.replaceAll("-", "") + configuration.toString(16);
+  const name = bundle ? "chunk" : part === "bootstrap" ? "app" : "events";
+  return `/js/${name}.${key}.js`;
 }
 export function visitBlock(...args: Parameters<typeof visitPath>) {
-  return `<script type="module" src="${visitPath(...args)}"></script>`;
+  return `<script async src="${visitPath(...args)}"></script>`;
 }

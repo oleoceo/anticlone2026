@@ -134,8 +134,21 @@ export async function lab(
   for (const [i, site] of [originalSite, copySite].entries()) {
     for (const part of ["bootstrap", "legacy"] as const) {
       for (const release of ["alias", "1.0.0", "1.1.0"]) {
+        const bytes = await readFile(
+          `dist/browser/${part}/v${release === "alias" ? version : release}.js`,
+        );
         for (const target of ["default", "alternate"]) {
           const path = visitPath(id, part, release, target);
+          const bundle = visitPath(id, part, release, target, true);
+          site.get(bundle, async (req, reply) => {
+            if ("http://" + req.headers.host !== urls[i] || req.url !== bundle)
+              return reply.code(404).send();
+            return reply
+              .header("Cache-Control", "no-store")
+              .header("Cross-Origin-Resource-Policy", "same-origin")
+              .type("text/javascript")
+              .send(bytes);
+          });
           site.get(path, async (req, reply) => {
             if (
               "http://" + req.headers.host !== urls[i] ||
@@ -155,7 +168,7 @@ export async function lab(
               .header("Cross-Origin-Resource-Policy", "same-origin")
               .type("text/javascript")
               .send(
-                `import {${part}} from '${modulePath(part, release)}';${part}(...${args});`,
+                `import('${bundle}').then(({${part}})=>${part}(...${args}));`,
               );
           });
         }

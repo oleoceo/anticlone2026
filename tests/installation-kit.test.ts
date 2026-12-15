@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { get } from "node:http";
 import { Pool } from "pg";
 import { expect, test } from "vitest";
 import {
@@ -12,6 +13,82 @@ import {
   type EndpointSelection,
 } from "../apps/admin/endpoint-selection.js";
 import { lab } from "../apps/lab/index.js";
+
+test("T4 • aliases separam as doze configurações e recusam Host adulterado", async () => {
+  if (!process.env.DATABASE_URL) throw Error("use bash scripts/check.sh");
+  const db = new Pool({ connectionString: process.env.DATABASE_URL });
+  try {
+    const local = await lab(db);
+    try {
+      const entries = new Set<string>();
+      const bundles = new Set<string>();
+      for (const release of ["alias", "1.0.0", "1.1.0"] as const) {
+        let kit = await local.kit(local.project, local.id);
+        if (!kit) throw Error("Kit ausente");
+        await setDistribution(db, local.project, local.id, {
+          revision: kit.distributionRevision,
+          bootstrap: release,
+          legacy: release,
+        });
+        for (const target of ["default", "alternate"] as const) {
+          kit = await local.kit(local.project, local.id);
+          if (!kit) throw Error("Kit ausente");
+          await saveEndpointSelection(db, local.project, local.id, {
+            revision: kit.endpointRevision,
+            mode: "shared",
+            runtime: target,
+            legacy: target,
+          });
+          kit = await local.kit(local.project, local.id);
+          if (!kit) throw Error("Kit ausente");
+          for (const part of ["bootstrap", "legacy"] as const) {
+            const source = /src="([^"]+)"/.exec(kit.compact[part])?.[1];
+            if (!source) throw Error("Endereço ausente");
+            entries.add(source);
+            const response = await fetch(local.urls[0] + source);
+            expect(response.status).toBe(200);
+            const loader = await response.text();
+            expect(loader).toContain(JSON.stringify(kit.targets[part].url));
+            const bundle = /import\('([^']+)'\)/.exec(loader)?.[1];
+            if (!bundle) throw Error("Módulo ausente");
+            bundles.add(bundle);
+            const delivered = await fetch(local.urls[0] + bundle);
+            expect(delivered.status).toBe(200);
+            const original = await fetch(
+              local.urls[0] +
+                (release === "alias"
+                  ? `/${part}.js`
+                  : `/assets/${part}/v${release}.js`),
+            );
+            expect(await delivered.text()).toBe(await original.text());
+            for (const path of [source, bundle])
+              expect(
+                await new Promise<number | undefined>((resolve, reject) => {
+                  get(
+                    local.urls[0] + path,
+                    {
+                      headers: { Host: "127.0.0.1:1" },
+                    },
+                    (response) => {
+                      response.resume();
+                      response.on("end", () => resolve(response.statusCode));
+                    },
+                  ).on("error", reject);
+                }),
+              ).toBe(404);
+          }
+        }
+      }
+      expect(entries.size).toBe(12);
+      expect(bundles.size).toBe(12);
+      expect(new Set([...entries, ...bundles]).size).toBe(24);
+    } finally {
+      await local.close();
+    }
+  } finally {
+    await db.end();
+  }
+});
 
 test("T4 • kit local respeita revisões independentes, isolamento e indisponibilidade", async () => {
   if (!process.env.DATABASE_URL) throw Error("use bash scripts/check.sh");

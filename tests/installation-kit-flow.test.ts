@@ -224,7 +224,12 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
         ).toBe(true);
         expect(await field.inputValue()).toBe(block);
         expect(block.length).toBeLessThan(130);
-        expect(block).toContain("/monitoramento-de-visitas/");
+        expect(block).toMatch(
+          /^<script async src="\/js\/(app|events)\.[a-f0-9]{33}\.js"><\/script>$/,
+        );
+        expect(block).not.toMatch(
+          /anticlone|monitor|visita|principal|painel|bootstrap|runtime|legacy|observa/i,
+        );
         await (name === "principal" ? primary : independent)
           .getByText(Buffer.byteLength(block) + " bytes")
           .waitFor();
@@ -299,10 +304,14 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
           expect(tab.url()).toBe(manual);
           expect(await tab.locator('script[type="module"]').count()).toBe(0);
           expect(posts).toEqual([]);
-          for (const [source, block] of [
+          const blocks = [
             ["runtime", kit.compact.bootstrap],
             ["legacy", kit.compact.legacy],
-          ] as const) {
+          ] as const;
+          // On /vendas the independent script runs before the other script
+          // has even been inserted, proving it can start on its own.
+          const ordered = path === "/vendas" ? [...blocks].reverse() : blocks;
+          for (const [source, block] of ordered) {
             const [response] = await Promise.all([
               tab.waitForResponse(
                 (res) =>
@@ -315,19 +324,15 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
               tab.evaluate((html) => {
                 const template = document.createElement("template");
                 template.innerHTML = html.trim();
-                const module = template.content.querySelector(
-                  'script[type="module"]',
-                );
+                const module = template.content.querySelector("script[async]");
                 if (
                   !module ||
                   template.content.childNodes.length !== 1 ||
-                  !module
-                    .getAttribute("src")
-                    ?.startsWith("/monitoramento-de-visitas/")
+                  !module.getAttribute("src")?.startsWith("/js/")
                 )
                   throw Error("Bloco de módulo inválido");
                 const script = document.createElement("script");
-                script.type = "module";
+                script.async = true;
                 script.src = module.getAttribute("src")!;
                 document.body.append(script);
               }, block),
@@ -339,10 +344,11 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
               origin,
             });
           }
-          expect(posts, manual).toEqual([
-            local.alternateEndpoint,
-            local.endpoint,
-          ]);
+          expect(posts, manual).toEqual(
+            ordered.map(([source]) =>
+              source === "runtime" ? local.alternateEndpoint : local.endpoint,
+            ),
+          );
           await tab.close();
         }
         await local.drain();

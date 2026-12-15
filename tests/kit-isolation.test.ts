@@ -20,6 +20,21 @@ async function checkIsolation(local: Lab, other: Lab) {
   expect(await local.kit(other.project, local.id)).toBeNull();
   expect(await local.kit(other.project, other.id)).toBeNull();
   const kit = await ownKit(local);
+  for (const block of Object.values(kit.compact)) {
+    const source = /src="([^"]+)"/.exec(block)?.[1];
+    if (!source) throw Error("Endereço do script ausente");
+    const own = await fetch(local.urls[0] + source);
+    expect(own.status).toBe(200);
+    const loader = await own.text();
+    const bundle = /import\('([^']+)'\)/.exec(loader)?.[1];
+    if (!bundle) throw Error("Endereço do módulo ausente");
+    expect((await fetch(local.urls[0] + bundle)).status).toBe(200);
+    expect(loader).not.toMatch(/\/(?:bootstrap|legacy|monitoramento)/);
+    for (const path of [source, bundle]) {
+      expect((await fetch(other.urls[0] + path)).status).toBe(404);
+      expect((await fetch(local.urls[0] + path + "?extra=1")).status).toBe(404);
+    }
+  }
   for (const block of [kit.bootstrap, kit.legacy]) {
     expect(block).toContain(local.id);
     for (const origin of local.urls) expect(block).toContain(origin);

@@ -478,3 +478,7 @@ Prévia local em 4347. O kit mostra o destino efetivo e o tamanho em bytes de ca
 ### M5 · B9 · Instalação no PR #243
 
 A prévia apresenta destinos e versões, kit e verificação nessa ordem. Blocos de 121 e 124 bytes na versão atual do exemplo local, com carregamento independente. Cadastro privado de dois destinos HTTPS com revisão e escolha conjunta ou individual. A execução continua local. A revisão de acesso levou à validação de 032 na partida e ao mesmo escopo de projeto local na consulta e na gravação. Testes focados passaram em 13 arquivos (20 testes), com tipos, lint, build e inspeção em Chromium a 360, 520 e 1440 px. Homologação externa pendente.
+
+### M5 B9 · Correção do modelo de script
+O kit segue o modelo app.<identificador>.js e events.<identificador>.js com async, sem os nomes descritivos rejeitados pelo proprietário. As entradas têm 74 e 77 bytes no exemplo local. Cada uma importa seu próprio chunk e conserva a versão e o destino escolhidos. As rotas recusam Host, query ou instalação alheios. Prévia descartável em 4352.
+Frontend executou 18 testes em 11 arquivos com PG17 e Chromium, incluindo cada fonte iniciando primeiro e envio ao destino correto nas duas origens. Após revisão estática de Ingestao75, acrescentamos a matriz das doze combinações e a inserção simultânea. Os três testes adicionais passaram. O controle Host usa node:http.get porque fetch do Node24 substituiu o cabeçalho no primeiro ensaio. Tipos, lint, build e inspeção a 360, 520 e 1440 px passaram. Homologação HTTPS permanece pendente. PR #243 continua sem merge.

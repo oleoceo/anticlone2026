@@ -312,3 +312,6 @@ Projetos sem qualquer um dos dois parâmetros ficam fora da projeção. Mostrar 
 
 ### M4B #153 · Sessões por ação
 A visão geral privada agrupa por projeto, instalação, origem, hash vigente e ação. O período UTC de actionSessions considera a avaliação. Cada sessão entra uma vez por etapa observada, ainda que tenha várias avaliações ou ofertas. Visitas sem avaliação ficam fora. Página e conversão podem compartilhar sessões. A tentativa exige navegação ou clique. Redirecionamento exige o evento 303 e chegada exige resposta de destino 200, sem deduzir um evento do outro. As provas e vínculos devem estar vigentes. Já arrivals e B14 continuam usando a data da chegada por tentativa. Não calcular mitigação nem somar as colunas para estimar visitantes.
+
+### M5 B9 · Aliases de instalação
+Seguir o formato do briefing com arquivos app.<identificador>.js e events.<identificador>.js e carregamento async. O identificador conserva o UUID completo da instalação e acrescenta um dígito para fonte, versão e destino. Os módulos usam chunk.<identificador>.js. Esses nomes identificam a configuração, sem representar um hash do conteúdo. A revisão atual serve somente as duas origens locais autorizadas. Manter nomes e configurações internas na administração e preservar os contratos anteriores de módulos.
