@@ -87,7 +87,7 @@ import { createAdminSessions } from "./sessions.js";
 // Local, synthetic data only. No shared cookies with the 127.0.0.1 lab.
 export async function startAdmin(
   db: Pool,
-  report: () => Promise<unknown>,
+  report: (() => Promise<unknown>) | null,
   port = 0,
   now = Date.now,
   testNotification?: () => Promise<{ receivedAt: string }>,
@@ -109,7 +109,7 @@ export async function startAdmin(
     }
   >();
   const key = randomBytes(32).toString("base64url");
-  const cookie = "__Host-anticlone";
+  const cookie = report ? "__Host-anticlone" : "__Host-anticlone-private";
   const attributes = "; Path=/; HttpOnly; Secure; SameSite=Strict";
 
   let authority = "";
@@ -157,14 +157,14 @@ export async function startAdmin(
   app.get("/report", async (req, reply) => {
     const session = sessions.get(extract(req.headers.cookie));
     if (!session) return reply.code(401).send();
-    const data = await report();
+    const data = report ? await report() : null;
     const remainingMs = session.expiresAt - now();
     if (remainingMs <= 0 || sessions.get(session.id) !== session)
       return reply.code(401).send();
     return {
       remainingMs,
       labInstallation,
-      recipient,
+      recipient: report ? recipient : undefined,
       csrf: session.csrf,
       data,
     };
@@ -184,6 +184,8 @@ export async function startAdmin(
     privateApi.addHook("onRequest", async (req, reply) => {
       const id = extract(req.headers.cookie);
       if (!sessions.get(id)) return reply.code(401).send();
+      if (!report && req.routeOptions.url?.startsWith("/lab/"))
+        return reply.code(404).send();
       if (
         req.method === "POST" &&
         !sessions.verifyCsrf(id, req.headers["x-csrf-token"])

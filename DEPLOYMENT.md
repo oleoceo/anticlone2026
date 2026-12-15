@@ -77,3 +77,11 @@ Em Linux x86-64, com Node 24, npm e o cache da instalação por lock, executar `
 Para o ensaio completo usar `bash scripts/check.sh`. Ele confere duas construções da mesma revisão e verifica a assinatura de diagnóstico antes de extrair. No diretório verificado a entrada é `node dist/apps/public/diagnostic.js`. O ensaio monta a imagem sem instalar módulos e testa o processo no loopback isolado. Não exportar chaves, arquivos ou imagens para homologação.
 
 O ensaio local #192 requer histórico Git completo e cache das duas revisões. Em caso de divergência do resumo ou falha de prontidão, interromper a promoção e repetir em restauração descartável nova. Não rotacionar a geração para contornar a recusa. O retorno troca apenas o executável e mantém o esquema restaurado.
+
+### Ensaio local do painel privado sem demonstração
+
+No pacote local extraído com dependências de execução, `npm run start:admin` abre somente o painel em `http://localhost:4345`. A variável ADMIN_PORT aceita outra porta ou 0 para alocação automática. O endereço é impresso quando a chave está pronta. Use um banco PG17 local dedicado com as migrações 001 a 030 aplicadas e DATABASE_URL no formato `postgresql://USUARIO:SENHA@127.0.0.1:PORTA/BANCO`. Usuário e banco aceitam identificadores simples em minúsculas. A senha aceita letras, números, hífen e sublinhado. Não há migração automática.
+
+A chave temporária fica em `.local/private-admin.key` com permissão 0600. A saída por SIGTERM ou SIGINT remove a chave. Outra instância recusa sobrescrevê-la. Após interrupção abrupta, confirme que não há processo ativo nesse diretório antes de retirar uma chave residual. O cookie é separado do laboratório. Use um diretório privado e apenas serviços locais confiáveis, pois cookies de localhost podem chegar a outras portas.
+
+O perfil permite cadastro e consulta local com as restrições atuais de origem. Não inicia sites de exemplo, ingestão, fila ou SMTP. Diagnóstico sintético e exclusão definitiva dependente da instalação de laboratório ficam indisponíveis. Para retomar a demonstração, mantenha a prévia em seu banco próprio. O pacote ainda contém o laboratório e não está liberado para instalação externa.

@@ -631,3 +631,6 @@ A entrada por Proteção ainda exige percorrer controles de cadastro, pausa e ar
 
 ### Painel235 · B11–12 Destinos digitáveis
 O proprietário aprovou a organização e pediu URLs de destino próprias para página e CTA. O contrato atual fixa os destinos no formulário, no motor e em três restrições SQL. Maestro responde por interface, contrato, migração 030 e testes no mesmo PR. Aceitar URL completa do original ou caminho, preservar a separação entre fontes conhecidas e destinos e testar gravação, recarga, navegação, recibos e rejeição de origem alheia. Novas rotas sintéticas /pagina/<nome> e /oferta/<nome> na instância original. Sem rede externa, VPS ou produção.
+
+### M5 #153 · PainelLimpo
+O laboratório cria projeto e instalação antes de preparar o exemplo. O proprietário autorizou separar a inicialização. No andar PainelLimpo, ac/m5-painel-limpo sobre b3b9f2d, Maestro responde pela entrada administrativa, perfil privado no servidor e interface, pacote e ensaio T6. Validar banco vazio e reinício com cadastro, autenticação, ausência de rotas sintéticas e preservação da prévia. Apenas loopback e PG17 descartável. Serviços públicos, instalação e infraestrutura ficam fora desta entrega.
