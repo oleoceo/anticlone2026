@@ -44,7 +44,7 @@ type Report = {
   labInstallation?: string;
   recipient: string;
   csrf: string;
-  data: {
+  data: null | {
     sources: { source: string; version: string; total: number }[];
     incidents: { id: string; delivery: string }[];
   };
@@ -691,7 +691,7 @@ function Panel({
             </svg>
             Anti<span>Clone</span>
           </strong>
-          <small>LABORATÓRIO</small>
+          <small>{report?.data ? "LABORATÓRIO" : "PAINEL PRIVADO"}</small>
         </div>
         {report && (
           <button
@@ -714,7 +714,7 @@ function Panel({
         {!report ? (
           <form onSubmit={login}>
             <h1>Acesso privado</h1>
-            <p>Use a chave temporária deste laboratório.</p>
+            <p>Use a chave temporária do painel.</p>
             <label>
               Chave local
               <input
@@ -753,18 +753,27 @@ function Panel({
               ) : area === "settings" ? (
                 <>
                   <h1>Configurações</h1>
-                  <NotificationPanel
-                    busy={busy}
-                    run={run}
-                    recipient={report.recipient}
-                    send={() =>
-                      request("/lab/notifications/test", {
-                        method: "POST",
-                        headers: { "X-CSRF-Token": report.csrf },
-                      })
-                    }
-                  />
-                  <QueueHealthPanel busy={busy} request={request} run={run} />
+                  {report.data && (
+                    <>
+                      {" "}
+                      <NotificationPanel
+                        busy={busy}
+                        run={run}
+                        recipient={report.recipient}
+                        send={() =>
+                          request("/lab/notifications/test", {
+                            method: "POST",
+                            headers: { "X-CSRF-Token": report.csrf },
+                          })
+                        }
+                      />
+                      <QueueHealthPanel
+                        busy={busy}
+                        request={request}
+                        run={run}
+                      />
+                    </>
+                  )}
                   <NotificationHistory
                     key={navVersion}
                     projects={projects}
@@ -777,37 +786,39 @@ function Panel({
                     busy={busy}
                     prepare={prepareRestore}
                     restore={restoreProject}
-                    remove={removeProject}
+                    remove={report.data ? removeProject : undefined}
                     reload={() => run(reloadProjects)}
                   />
-                  <section aria-label="Diagnóstico da cópia">
-                    <h2>Diagnóstico da cópia</h2>
-                    <p>Dados sintéticos do laboratório inicial</p>
-                    <EndpointPanel
-                      busy={busy}
-                      run={run}
-                      inspect={() =>
-                        request("/lab/endpoints", {
-                          method: "POST",
-                          headers: { "X-CSRF-Token": report.csrf },
-                        })
-                      }
-                    />
-                    {report.data.sources.map((s) => (
-                      <article key={s.source}>
-                        {s.source} · v{s.version} · {s.total} registros
-                      </article>
-                    ))}
-                    {report.data.incidents.length === 0 && (
-                      <p>Nenhum incidente registrado.</p>
-                    )}
-                    {report.data.incidents.map((i) => (
-                      <article key={i.id}>
-                        {i.delivery}
-                        <code>{i.id}</code>
-                      </article>
-                    ))}
-                  </section>
+                  {report.data && (
+                    <section aria-label="Diagnóstico da cópia">
+                      <h2>Diagnóstico da cópia</h2>
+                      <p>Dados sintéticos do laboratório inicial</p>
+                      <EndpointPanel
+                        busy={busy}
+                        run={run}
+                        inspect={() =>
+                          request("/lab/endpoints", {
+                            method: "POST",
+                            headers: { "X-CSRF-Token": report.csrf },
+                          })
+                        }
+                      />
+                      {report.data.sources.map((s) => (
+                        <article key={s.source}>
+                          {s.source} · v{s.version} · {s.total} registros
+                        </article>
+                      ))}
+                      {report.data.incidents.length === 0 && (
+                        <p>Nenhum incidente registrado.</p>
+                      )}
+                      {report.data.incidents.map((i) => (
+                        <article key={i.id}>
+                          {i.delivery}
+                          <code>{i.id}</code>
+                        </article>
+                      ))}
+                    </section>
+                  )}
                 </>
               ) : area === "dashboard" ? (
                 <>
@@ -1081,8 +1092,11 @@ function Panel({
                           linked={selected.installations.some(
                             (i) => i.id === report.labInstallation,
                           )}
-                          remove={(id, revision) =>
-                            removePage(selected.id, id, revision)
+                          remove={
+                            report.data
+                              ? (id, revision) =>
+                                  removePage(selected.id, id, revision)
+                              : undefined
                           }
                           refreshProject={async () => {
                             const fresh = await request(

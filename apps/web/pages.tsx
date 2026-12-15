@@ -19,7 +19,7 @@ export function Pages({
 }: {
   linksRequest: number;
   linked: boolean;
-  remove: (id: string, revision: string) => Promise<boolean>;
+  remove?: (id: string, revision: string) => Promise<boolean>;
   refreshProject: () => Promise<boolean>;
   onArchive: (item: Pick<Page, "id" | "archived">) => void;
   project: ProjectDetails;
@@ -491,7 +491,8 @@ export function Pages({
                     ativo.
                   </p>
                 )}
-                {!project.archived &&
+                {remove &&
+                  !project.archived &&
                   !linked &&
                   !draft &&
                   !confirm &&

@@ -112,6 +112,7 @@ verify_runtime() (
   echo "Pacote $1 aprovado em restore_check."
 )
 prepare_runtime lab "$expected" lab
+DATABASE_URL="${restore_url%/*}/admin_clean" node scripts/verify-admin.mjs "$tmp/lab" "${1:?}"
 prepare_runtime previous "$previous" previous
 verify_runtime lab current
 verify_runtime previous previous

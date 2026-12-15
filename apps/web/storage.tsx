@@ -13,7 +13,7 @@ export function Storage({
   projects: ListedProject[];
   busy: boolean;
   prepare: (id: string) => Promise<CreatedProject | null>;
-  remove: (id: string, revision: string) => Promise<boolean>;
+  remove?: (id: string, revision: string) => Promise<boolean>;
   restore: (id: string, revision: string) => Promise<boolean>;
   reload: () => Promise<void>;
 }) {
@@ -185,18 +185,20 @@ export function Storage({
                   Restaurar projeto
                 </button>
               )}
-              {!activePending && (!deleting || deleting === project.id) && (
-                <DeleteProject
-                  key={generation}
-                  project={project}
-                  busy={busy}
-                  prepare={prepare}
-                  remove={remove}
-                  description={summaryId}
-                  onPending={setDeleting}
-                  onRemoved={() => requestFocus("heading")}
-                />
-              )}
+              {remove &&
+                !activePending &&
+                (!deleting || deleting === project.id) && (
+                  <DeleteProject
+                    key={generation}
+                    project={project}
+                    busy={busy}
+                    prepare={prepare}
+                    remove={remove}
+                    description={summaryId}
+                    onPending={setDeleting}
+                    onRemoved={() => requestFocus("heading")}
+                  />
+                )}
             </article>
           );
         })
