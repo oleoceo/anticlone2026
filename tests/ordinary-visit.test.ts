@@ -17,12 +17,17 @@ import {
   saveProjectPercentages,
 } from "../apps/admin/project-percentages.js";
 
-function http(url: string, headers: Record<string, string>, body?: string) {
+function http(
+  url: string,
+  headers: Record<string, string>,
+  body?: string,
+  signal?: AbortSignal,
+) {
   return new Promise<{ status: number; location?: string; cookie: string }>(
     (resolve, reject) => {
       const req = request(
         url,
-        { method: body ? "POST" : "GET", headers },
+        { method: body ? "POST" : "GET", headers, signal },
         (res) => {
           res.resume();
           res.on("end", () =>
@@ -78,7 +83,12 @@ async function setup(
         },
         body: JSON.stringify({ ticket, proof, ...extra }),
       });
-    const start = (source: string, extra = {}, overrides = {}) =>
+    const start = (
+      source: string,
+      extra = {},
+      overrides = {},
+      signal?: AbortSignal,
+    ) =>
       http(
         copy + "/ordinary/start",
         {
@@ -89,6 +99,7 @@ async function setup(
           ...overrides,
         },
         new URLSearchParams({ ticket, source, ...extra }).toString(),
+        signal,
       );
     return { prepare, start };
   }
@@ -267,12 +278,59 @@ test("T3 • revisão concorrente de destino impede a saída e o prazo da págin
       ]);
       const navigate = next.start("page");
       await expect.poll(blocked).toBe(true);
+      expect((await next.start("/checkout", {}, activated)).status).toBe(204);
       await owner.query("SELECT pg_sleep(1.05)");
       await owner.query("COMMIT");
       expect((await navigate).status).toBe(204);
       expect(await f.events()).toEqual([
         { kind: "pageDeadline", status: null },
       ]);
+      expect((await next.start("page")).status).toBe(204);
+      expect((await next.start("/checkout")).status).toBe(204);
+      const fallback = await next.start("/checkout", {}, activated);
+      expect(fallback.status).toBe(303);
+      expect(fallback.location).toBe(f.original + "/checkout/basico");
+      expect((await next.start("/checkout", {}, activated)).status).toBe(204);
+    } finally {
+      await owner.query("ROLLBACK");
+      owner.release();
+    }
+  });
+}, 15000);
+
+test("T3 • conexão fechada antes do 303 preserva o CTA para novo clique", async () => {
+  await run(async (db, f) => {
+    const doc = await f.document();
+    expect(await (await doc.prepare()).json()).toContain("page");
+    const owner = await db.connect();
+    try {
+      await owner.query("BEGIN");
+      await owner.query("SELECT FROM projects WHERE id=$1 FOR UPDATE", [
+        f.projectId,
+      ]);
+      const controller = new AbortController();
+      const navigation = doc.start("page", {}, {}, controller.signal);
+      await expect
+        .poll(
+          async () =>
+            (
+              await owner.query(
+                "SELECT EXISTS(SELECT FROM pg_stat_activity WHERE pg_backend_pid()=ANY(pg_blocking_pids(pid))) AS blocked",
+              )
+            ).rows[0].blocked,
+        )
+        .toBe(true);
+      controller.abort();
+      await expect(navigation).rejects.toMatchObject({ name: "AbortError" });
+      expect((await doc.start("/checkout", {}, activated)).status).toBe(204);
+      await owner.query("COMMIT");
+      await expect.poll(f.events).toEqual([
+        { kind: "navigation", status: null },
+        { kind: "uncertain", status: null },
+      ]);
+      expect((await doc.start("page")).status).toBe(204);
+      expect((await doc.start("/checkout", {}, activated)).status).toBe(303);
+      expect((await doc.start("/checkout", {}, activated)).status).toBe(204);
     } finally {
       await owner.query("ROLLBACK");
       owner.release();

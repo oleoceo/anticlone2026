@@ -14,7 +14,7 @@ type Visit = {
   opened: string;
   expiry: NodeJS.Timeout;
   started: number;
-  phase: "new" | "evaluating" | "ready";
+  phase: "new" | "evaluating" | "ready" | "starting";
   actions: Map<string, ExecutionDecision>;
 };
 const secret = () => randomBytes(24).toString("hex");
@@ -224,12 +224,13 @@ export async function registerOrdinary(
       (d.action === "conversion" && req.headers["sec-fetch-user"] !== "?1")
     )
       return reply.code(204).send();
-    // Claim before the first await. A duplicate submission cannot issue another 303.
-    forget(ticket, visit);
     if (d.action === "page" && remaining(visit) <= 0) {
       cancel(visit);
       return reply.code(204).send();
     }
+    // Serialize competing starts. Only a page that did not redirect can
+    // leave other selected actions available on the same document.
+    visit.phase = "starting";
     visit.actions.delete(source);
     try {
       const attempted = await createLabRecorder(
@@ -265,6 +266,7 @@ export async function registerOrdinary(
         proof.abort();
         return reply;
       }
+      forget(ticket, visit);
       return reply
         .header(
           "Set-Cookie",
@@ -278,6 +280,12 @@ export async function registerOrdinary(
         .redirect(d.original + d.destination, 303);
     } catch {
       return reply.code(204).send();
+    } finally {
+      if (visits.get(ticket) === visit) {
+        if (d.action === "page" && visit.actions.size > 0)
+          visit.phase = "ready";
+        else forget(ticket, visit);
+      }
     }
   });
 

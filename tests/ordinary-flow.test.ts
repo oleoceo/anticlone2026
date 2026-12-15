@@ -251,6 +251,57 @@ test("T4 • visão geral privada conta chegadas reais da cópia em 360px e excl
     await center.getByRole("button", { name: "Limpar filtros" }).press("Enter");
     expect(await traffic.inputValue()).not.toBe("unknown");
     expect(redirects).toEqual(Array(3).fill(copy + "/ordinary/start"));
+
+    // Hold the actual page navigation behind the project lock until its deadline.
+    const current = (await readProjectPolicies(db, local.project))!;
+    await saveProjectPolicies(db, local.project, {
+      revision: current.revision,
+      policies: config.policies,
+    });
+    const owner = await db.connect();
+    const startUrl = copy + "/ordinary/start";
+    try {
+      await page.route(
+        startUrl,
+        async (route) => {
+          await owner.query("BEGIN");
+          await owner.query("SELECT FROM projects WHERE id=$1 FOR UPDATE", [
+            local.project,
+          ]);
+          await route.continue();
+        },
+        { times: 1 },
+      );
+      const blocked = page.waitForResponse(startUrl);
+      await page.goto(copy + "/vendas");
+      await expect
+        .poll(
+          async () =>
+            (
+              await owner.query(
+                "SELECT EXISTS(SELECT FROM pg_stat_activity WHERE pg_backend_pid()=ANY(pg_blocking_pids(pid))) AS blocked",
+              )
+            ).rows[0].blocked,
+        )
+        .toBe(true);
+      await owner.query("SELECT pg_sleep(1.05)");
+      await owner.query("COMMIT");
+      expect((await blocked).status()).toBe(204);
+    } finally {
+      await owner.query("ROLLBACK");
+      owner.release();
+    }
+    expect(page.url()).toBe(copy + "/vendas");
+    await page.getByRole("link", { name: "Checkout de teste →" }).click();
+    await page.waitForURL(original + "/checkout/premium");
+    await expect
+      .poll(async () => (await events()).slice(-3))
+      .toEqual([
+        { action: "conversion", kind: "click", status: null },
+        { action: "conversion", kind: "redirect", status: 303 },
+        { action: "conversion", kind: "destination", status: 200 },
+      ]);
+    await checkOverview(1, 2);
   } finally {
     await closeResources(cleanup);
   }
