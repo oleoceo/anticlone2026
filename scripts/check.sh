@@ -165,7 +165,22 @@ try {
   await scenario("DELETE FROM public.recovery_generation WHERE singleton", {
     message: "Esquema indisponível",
   });
+  for (const timing of [
+    "DEFERRABLE INITIALLY DEFERRED",
+    "DEFERRABLE INITIALLY IMMEDIATE",
+    "NOT DEFERRABLE",
+  ]) {
+    await scenario(
+      `DROP TRIGGER observation_insert ON public.observations;
+       CREATE CONSTRAINT TRIGGER observation_insert AFTER INSERT ON public.observations
+       ${timing} FOR EACH ROW EXECUTE FUNCTION public.enqueue_observation()`,
+      { message: "Esquema indisponível" },
+    );
+  }
   for (const definition of [
+    "BEFORE INSERT ON public.observations FOR EACH ROW EXECUTE FUNCTION public.enqueue_observation()",
+    "AFTER INSERT ON public.observations FOR EACH ROW EXECUTE FUNCTION public.enqueue_observation('synthetic')",
+    "AFTER INSERT ON public.observations REFERENCING NEW TABLE AS new_rows FOR EACH ROW EXECUTE FUNCTION public.enqueue_observation()",
     "AFTER INSERT ON public.observations FOR EACH ROW EXECUTE FUNCTION public.rotate_recovery_generation()",
     "AFTER UPDATE ON public.observations FOR EACH ROW EXECUTE FUNCTION public.enqueue_observation()",
     "AFTER INSERT ON public.observations FOR EACH STATEMENT EXECUTE FUNCTION public.enqueue_observation()",
@@ -183,7 +198,7 @@ try {
       { message: "Esquema indisponível" },
     );
   }
-  console.log("T6 startup OK (17 schema cases, 6 incompatible trigger definitions)");
+  console.log("T6 startup OK (17 schema cases, 12 incompatible trigger definitions)");
 } finally {
   await db.end();
 }

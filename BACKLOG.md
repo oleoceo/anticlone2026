@@ -582,3 +582,6 @@ Maestro sobre c6ad8ef em scripts/restore-structure.sql e scripts/check.sh. T6 PG
 
 ### OfflineM5 · ac/m5-offline-estrutura
 Maestro sobre 6f2768a em scripts/check-backup.mjs. T6 PG17 sintético deve recusar divergência de estrutura no limite de liberação offline e conferir recuperação pós-exclusão e nova tentativa. Revisão independente e controle positivo com estrutura íntegra.
+
+### ImediatoM5 · ac/m5-gatilho-imediato
+Maestro sobre b0767e2 em apps/lab/startup.ts e scripts/check.sh. Fixar contrato do gatilho comum de 001, rejeitar versões de restrição, inclusive adiáveis, e cobrir BEFORE, argumentos e transição NEW no T6 PG17 descartável. Revisão Painel75.

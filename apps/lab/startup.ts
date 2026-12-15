@@ -41,6 +41,7 @@ export async function assertLabSchema(db: Pool) {
         SELECT FROM pg_catalog.pg_trigger
         WHERE NOT tgisinternal AND tgrelid = required.rel AND tgname = required.trigger_name
           AND tgenabled IN ('O','A')
+          AND tgconstraint = 0 AND NOT tgdeferrable AND NOT tginitdeferred
           AND tgtype = required.kind AND tgfoid = required.handler
           AND tgoldtable IS NOT DISTINCT FROM required.old_rows
           AND tgqual IS NULL AND tgnargs = 0 AND tgnewtable IS NULL
