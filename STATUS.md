@@ -385,3 +385,6 @@ Continuação da matriz T6 em GatilhosM5. Em PG17 descartável com 001–029 pas
 
 ### ContratoM5 sobre 75a9497
 Reproduzida aceitação indevida de observation_insert com função de recuperação no PG17 sintético. Após a correção, 23/23 cenários passaram, incluindo função, evento, granularidade, condição e dois aliases de transição incorretos. Build, ESLint e Prettier do módulo, bash -n e diff aprovados. Revisão independente e integral pendentes.
+
+### FuncoesM5 sobre c6ad8ef
+Painel75 aprovou ContratoM5. Reproduzida falha na comparação estrutural T6 ao trocar somente a auxiliar pública. Corrigida em restore-structure.sql. No PG17 descartável passaram a matriz estrutural, as mudanças de função direta, auxiliar e sobrecarga, a recriação idêntica e a comparação após pg_dump e restauração de 001–029. Bash e diff limpos. Pendente revisão e integral. O ensaio não altera as condições de liberação em check-backup.mjs.
