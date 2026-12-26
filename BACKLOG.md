@@ -667,3 +667,6 @@ O proprietário reafirmou o modelo de arquivos app.<identificador>.js e events.<
 
 ### AcessoAdmin · Endereço único no kit
 Proprietário pediu substituir o caminho descritivo pelo caminho /events, sem prefixo API, e gerar um único bloco com o domínio escolhido. Maestro mantém o PR #243, assume contratos de rota, entrega dos scripts no destino, compatibilidade de versões e apresentação. Frontend valida os blocos prontos em Chromium e Ingestao75 revisa origem, limites e compatibilidade. Preservar o caminho antigo para arquivos imutáveis já publicados.
+
+### P04G6 · Homologação documental
+Maestro atualiza a seção Verificação local do README.md e registra a tarefa em BACKLOG.md e STATUS.md. A branch administrativa `maestri/homologacao-p04g6` é uma exceção autorizada à convenção `ac/<id>`. Conferir a descrição com scripts/check.sh, preservar a orientação sobre o Chromium e revisar o diff dos três arquivos e executar `git diff --check`.
