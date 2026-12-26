@@ -489,5 +489,16 @@ O primeiro ensaio de carga cross-origin revelou import relativo sem base no scri
 
 A CI de 967deeb aprovou 305 dos 306 testes e apontou paths.test, cujo cenário trocava os artefatos por 1.0.0 mantendo a configuração atual do HTML. O cenário agora instala o trecho antigo completo sobre /vendas?mode=manual realmente servido, preservando os arquivos históricos. Na reprodução, cumprir a resposta HTML por interceptação provocou bloqueio de loopback no Chromium. O teste final mantém a rede da página real e intercepta apenas os artefatos antigos. Maestro e Frontend repetiram o teste com PG17 e Chromium, aprovado em ambos, sem alteração do código de execução.
 
+### P04G6J · Segurança do parser HTML
+Em validação local na branch ac/p04g6j. A correção do GHSA-wp8c-jm64-5g84 atualiza parse5 de 7.3.0 para 8.1.1 e entities de 6.0.1 para 9.0.0. npm ci, lint, tipos, build, 377 testes unitários, um teste de links de checkout e 38 testes auxiliares passaram. npm audit --audit-level=high retornou zero vulnerabilidades. Sem acesso ao Docker no sandbox, a integração com PG17 e Chromium depende da CI. Revisão independente e integração pendentes.
+
+### P04G6M · Empacotamento histórico offline
+Sobre e5e1a20, a preparação em cache vazio conferiu 215 artefatos do registro npm. Diagnóstico cf23cb8 e laboratório 7eb8da7 foram reproduzidos byte a byte. A instalação offline recusou o cache incompleto. Quatro testes específicos passaram e a auditoria atual permaneceu sem vulnerabilidades. Aguardando revisão, Motor com Docker e validação final do retorno.
+
 ### P04G6 · Homologação documental
 Em andamento na branch `maestri/homologacao-p04g6`. O README descreve a reaplicação das migrações, a restauração de backups e a verificação dos pacotes. Publicação, revisão, CI, integração e validação final pendentes.
+
+### P04G6Q · Atualização dos registros anteriores
+O PR #245 integrou na main a correção de segurança do parse5 (P04G6J) e a preparação do cache para empacotamento histórico offline (P04G6M) no commit `4702ea3743db1601a2356a066b43f16eefde19aa`. O Motor aprovou o PR antes da integração.
+
+A homologação documental P04G6 segue em andamento no PR #244. O merge local preserva a melhoria do README. A publicação da reconciliação, a CI do novo HEAD e a validação final do PR continuam pendentes.
