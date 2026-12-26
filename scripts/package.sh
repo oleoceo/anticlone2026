@@ -6,6 +6,8 @@ export LC_ALL=C
 cd "$(dirname "$0")/.."
 revision=$(git rev-parse --verify HEAD)
 profile=lab
+install_mode=--prefer-offline
+if [[ -n ${PACKAGE_CACHE:-} ]]; then install_mode=--offline; fi
 if [[ ${1:-} == --services-local ]]; then
   profile=services-local
   shift
@@ -16,6 +18,7 @@ if (( $# )); then
     exit 1
   fi
   revision=$1
+  install_mode=--offline
 fi
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
@@ -25,8 +28,8 @@ git archive "$revision" -- apps packages db releases/browser scripts/compat.mjs 
   tar -xf - -C "$tmp/src"
 (
   cd "$tmp/src"
-  env -i PATH="$PATH" HOME="$HOME" LC_ALL=C npm ci --ignore-scripts --no-audit --no-fund --prefer-offline
-  env -i PATH="$PATH" HOME="$HOME" LC_ALL=C npm run build
+  env -i PATH="$PATH" HOME="$HOME" LC_ALL=C npm ci --ignore-scripts --no-audit --no-fund "$install_mode" ${PACKAGE_CACHE:+--cache "$PACKAGE_CACHE"}
+  env -i PATH="$PATH" HOME="$HOME" LC_ALL=C npm "$install_mode" ${PACKAGE_CACHE:+--cache "$PACKAGE_CACHE"} run build
   mkdir ../bundle/db
   cp db/[0-9][0-9][0-9].sql ../bundle/db/
   cp package.json package-lock.json ../bundle/

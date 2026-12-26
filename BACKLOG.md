@@ -670,3 +670,6 @@ Proprietário pediu substituir o caminho descritivo pelo caminho /events, sem pr
 
 ### P04G6J · Segurança do parser HTML
 O alerta GHSA-wp8c-jm64-5g84 bloqueia a CI do PR #244. Íris assume package.json e package-lock.json em ac/p04g6j para corrigir parse5 sem mudar o contrato de leitura dos links. Maestro registra a tarefa em BACKLOG.md e STATUS.md. Validar instalação, auditoria alta, lint, tipos, build, unitários e leitura de CTAs. Revisão independente e CI integral antes da integração.
+
+### P04G6M · Cache isolado para o ensaio de retorno
+A CI do PR #245 não encontrou no cache atual uma dependência histórica. Maestro complementa ac/p04g6j em scripts/check-package.sh, package.sh, package-diagnostic.sh e prepare-package-cache.mjs com teste próprio. Preparar os artefatos dos lockfiles de ancestrais antes da instalação offline. T6 exige integridade, falha segura e reprodução dos pacotes sem alterar a auditoria atual.

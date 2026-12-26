@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build from committed inputs only. Requires the local npm cache populated by npm ci.
+# Build from committed inputs only. Use the prepared cache for historical builds.
 set -euo pipefail
 umask 077
 export LC_ALL=C
@@ -18,7 +18,7 @@ git archive "$revision" -- apps/public/diagnostic.ts scripts/diagnostic-deps.mjs
 (
   cd "$tmp/src"
   install_deps() {
-    env -i PATH="$PATH" HOME="$HOME" LC_ALL=C npm ci --offline --ignore-scripts --no-bin-links --no-audit --no-fund "$@"
+    env -i PATH="$PATH" HOME="$HOME" LC_ALL=C npm ci --offline ${PACKAGE_CACHE:+--cache "$PACKAGE_CACHE"} --ignore-scripts --no-bin-links --no-audit --no-fund "$@"
   }
   install_deps
   node node_modules/typescript/bin/tsc --target ES2023 --module NodeNext --strict --skipLibCheck \
@@ -40,7 +40,7 @@ writeFileSync("../bundle/package-lock.json",JSON.stringify({name:root.name,lockf
 JS
   cd ../bundle
   install_deps --omit=dev
-  npm ls --all --offline --omit=dev >/dev/null
+  npm ls --all --offline ${PACKAGE_CACHE:+--cache "$PACKAGE_CACHE"} --omit=dev >/dev/null
   rm node_modules/.package-lock.json
   [[ $(find dist -type f) == dist/apps/public/diagnostic.js ]]
   [[ -z $(find . ! -type d ! -type f -print -quit) ]]

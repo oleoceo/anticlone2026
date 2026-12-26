@@ -491,3 +491,6 @@ A CI de 967deeb aprovou 305 dos 306 testes e apontou paths.test, cujo cenário t
 
 ### P04G6J · Segurança do parser HTML
 Em validação local na branch ac/p04g6j. A correção do GHSA-wp8c-jm64-5g84 atualiza parse5 de 7.3.0 para 8.1.1 e entities de 6.0.1 para 9.0.0. npm ci, lint, tipos, build, 377 testes unitários, um teste de links de checkout e 38 testes auxiliares passaram. npm audit --audit-level=high retornou zero vulnerabilidades. Sem acesso ao Docker no sandbox, a integração com PG17 e Chromium depende da CI. Revisão independente e integração pendentes.
+
+### P04G6M · Empacotamento histórico offline
+Sobre e5e1a20, a preparação em cache vazio conferiu 215 artefatos do registro npm. Diagnóstico cf23cb8 e laboratório 7eb8da7 foram reproduzidos byte a byte. A instalação offline recusou o cache incompleto. Quatro testes específicos passaram e a auditoria atual permaneceu sem vulnerabilidades. Aguardando revisão, Motor com Docker e validação final do retorno.
