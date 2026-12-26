@@ -27,7 +27,7 @@
     "@fastify/rate-limit": "^11.3.0",
     "fastify": "^5.12.9",
     "nodemailer": "^10.6.6",
-    "parse5": "7.3.0",
+    "parse5": "8.1.1",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -667,3 +667,6 @@ O proprietário reafirmou o modelo de arquivos app.<identificador>.js e events.<
 
 ### AcessoAdmin · Endereço único no kit
 Proprietário pediu substituir o caminho descritivo pelo caminho /events, sem prefixo API, e gerar um único bloco com o domínio escolhido. Maestro mantém o PR #243, assume contratos de rota, entrega dos scripts no destino, compatibilidade de versões e apresentação. Frontend valida os blocos prontos em Chromium e Ingestao75 revisa origem, limites e compatibilidade. Preservar o caminho antigo para arquivos imutáveis já publicados.
+
+### P04G6J · Segurança do parser HTML
+O alerta GHSA-wp8c-jm64-5g84 bloqueia a CI do PR #244. Íris assume package.json e package-lock.json em ac/p04g6j para corrigir parse5 sem mudar o contrato de leitura dos links. Maestro registra a tarefa em BACKLOG.md e STATUS.md. Validar instalação, auditoria alta, lint, tipos, build, unitários e leitura de CTAs. Revisão independente e CI integral antes da integração.
