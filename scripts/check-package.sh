@@ -14,13 +14,6 @@ trap 'rm -rf -- "$tmp"' EXIT
 expected=$(git rev-parse HEAD)
 diagnostic_change=$(git rev-list --first-parent -1 HEAD -- apps/public/diagnostic.ts)
 diagnostic_previous=$(git rev-parse --verify "$diagnostic_change^1")
-bash scripts/package-diagnostic.sh "$diagnostic_previous" > "$tmp/older.tar.gz"
-bash scripts/package-diagnostic.sh > "$tmp/diagnostic.tar.gz"
-bash scripts/package-diagnostic.sh > "$tmp/diagnostic-repeat.tar.gz"
-cmp "$tmp/diagnostic.tar.gz" "$tmp/diagnostic-repeat.tar.gz"
-bash scripts/package.sh > "$tmp/lab.tar.gz"
-bash scripts/package.sh > "$tmp/repeat.tar.gz"
-cmp "$tmp/lab.tar.gz" "$tmp/repeat.tar.gz"
 # Skip documentation-only revisions and compare with the preceding application tree.
 change=$(git rev-list --first-parent -1 HEAD -- apps packages db releases/browser \
   scripts/compat.mjs package.json package-lock.json tsconfig.json tsconfig.build.json)
@@ -28,6 +21,16 @@ previous=$(git rev-parse --verify "$change^1") || {
   echo 'O ensaio precisa do histórico anterior à última mudança da aplicação.' >&2
   exit 1
 }
+node --test scripts/prepare-package-cache.test.mjs
+export PACKAGE_CACHE="$tmp/npm-cache"
+node scripts/prepare-package-cache.mjs "$PACKAGE_CACHE" "$expected" "$diagnostic_previous" "$previous"
+bash scripts/package-diagnostic.sh "$diagnostic_previous" > "$tmp/older.tar.gz"
+bash scripts/package-diagnostic.sh > "$tmp/diagnostic.tar.gz"
+bash scripts/package-diagnostic.sh > "$tmp/diagnostic-repeat.tar.gz"
+cmp "$tmp/diagnostic.tar.gz" "$tmp/diagnostic-repeat.tar.gz"
+bash scripts/package.sh > "$tmp/lab.tar.gz"
+bash scripts/package.sh > "$tmp/repeat.tar.gz"
+cmp "$tmp/lab.tar.gz" "$tmp/repeat.tar.gz"
 bash scripts/package.sh "$previous" > "$tmp/previous.tar.gz"
 root=$PWD
 node --test scripts/{lab,diagnostic}-signature.test.mjs
@@ -102,7 +105,7 @@ prepare_runtime() (
   test ! -e db/test.sql
   test ! -e .local
   test ! -e .env
-  npm ci --omit=dev --ignore-scripts --no-fund --no-audit --prefer-offline
+  npm ci --omit=dev --ignore-scripts --no-fund --no-audit --offline --cache "$PACKAGE_CACHE"
 )
 verify_runtime() (
   cd "$tmp/$1"
