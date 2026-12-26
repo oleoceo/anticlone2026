@@ -494,3 +494,11 @@ Em validação local na branch ac/p04g6j. A correção do GHSA-wp8c-jm64-5g84 at
 
 ### P04G6M · Empacotamento histórico offline
 Sobre e5e1a20, a preparação em cache vazio conferiu 215 artefatos do registro npm. Diagnóstico cf23cb8 e laboratório 7eb8da7 foram reproduzidos byte a byte. A instalação offline recusou o cache incompleto. Quatro testes específicos passaram e a auditoria atual permaneceu sem vulnerabilidades. Aguardando revisão, Motor com Docker e validação final do retorno.
+
+### P04G6 · Homologação documental
+Em andamento na branch `maestri/homologacao-p04g6`. O README descreve a reaplicação das migrações, a restauração de backups e a verificação dos pacotes. Publicação, revisão, CI, integração e validação final pendentes.
+
+### P04G6Q · Atualização dos registros anteriores
+O PR #245 integrou na main a correção de segurança do parse5 (P04G6J) e a preparação do cache para empacotamento histórico offline (P04G6M) no commit `4702ea3743db1601a2356a066b43f16eefde19aa`. O Motor aprovou o PR antes da integração.
+
+A homologação documental P04G6 segue em andamento no PR #244. O merge local preserva a melhoria do README. A publicação da reconciliação, a CI do novo HEAD e a validação final do PR continuam pendentes.

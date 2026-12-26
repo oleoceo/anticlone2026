@@ -673,3 +673,9 @@ O alerta GHSA-wp8c-jm64-5g84 bloqueia a CI do PR #244. Íris assume package.json
 
 ### P04G6M · Cache isolado para o ensaio de retorno
 A CI do PR #245 não encontrou no cache atual uma dependência histórica. Maestro complementa ac/p04g6j em scripts/check-package.sh, package.sh, package-diagnostic.sh e prepare-package-cache.mjs com teste próprio. Preparar os artefatos dos lockfiles de ancestrais antes da instalação offline. T6 exige integridade, falha segura e reprodução dos pacotes sem alterar a auditoria atual.
+
+### P04G6 · Homologação documental
+Maestro atualiza a seção Verificação local do README.md e registra a tarefa em BACKLOG.md e STATUS.md. A branch administrativa `maestri/homologacao-p04g6` é uma exceção autorizada à convenção `ac/<id>`. Conferir a descrição com scripts/check.sh, preservar a orientação sobre o Chromium e revisar o diff dos três arquivos e executar `git diff --check`.
+
+### P04G6Q · Reconciliação do PR #244
+O PR #245 integrou P04G6J e P04G6M. Maestro preserva os três registros e a orientação do README sobre o Chromium. Conferir o diff documental contra a nova main e solicitar revisão independente antes de publicar o merge local.
