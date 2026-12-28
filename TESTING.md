@@ -134,3 +134,6 @@ No T6 do pacote candidato, antes do login, exigir 200 em /live e /ready e 401 em
 
 ## M5 #153 • Ingestão250
 Em scripts/verify-services.mjs, confirmar no mesmo processo da ingestão independente a transição de /ready de 200 para 503 e retorno a 200, sem perda de /live. Revogar e devolver separadamente INSERT(event_id) em jobs, UPDATE(expires_at) em active_session_links e DELETE em execution_attempts. Conferir JSON exato. Após as sondagens o mesmo processo deve receber os eventos do ensaio T6.
+
+### Pré-instalação251
+Executar o T6 de scripts/check-services.sh na revisão commitada. Antes de abrir o painel, conferir que --check-config encerra com OK sem criar a chave. Depois do cadastro, executar as quatro entradas com os respectivos logins, sem saída de erro nem novos jobs, alertas ou tentativas. Recusar argumento desconhecido no worker, origem de cópia igual à original e usuário sem senha. Preservar os testes de inicialização sem argumentos e retomada após recuperação.

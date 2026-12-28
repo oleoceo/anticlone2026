@@ -1,3 +1,4 @@
+import { checkConfigOnly } from "../shared/check-config.js";
 import { configureLogin } from "./credentials.js";
 import { mkdir, open, unlink } from "node:fs/promises";
 import { localDatabase } from "../shared/local-db.js";
@@ -5,6 +6,7 @@ import { assertLabSchema } from "../lab/startup.js";
 import { startAdmin } from "./server.js";
 
 async function main() {
+  const checkOnly = checkConfigOnly();
   const port = process.env.ADMIN_PORT ?? "4345";
   if (!/^(0|[1-9][0-9]{0,4})$/.test(port) || Number(port) > 65535)
     throw Error();
@@ -44,8 +46,12 @@ async function main() {
   }
   try {
     await checkReady();
-    await mkdir(".local", { recursive: true, mode: 0o700 });
     const login = await configureLogin(process.env);
+    if (checkOnly) {
+      console.log("OK");
+      return;
+    }
+    await mkdir(".local", { recursive: true, mode: 0o700 });
     admin = await startAdmin(
       db,
       null,

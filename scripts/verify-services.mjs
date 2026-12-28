@@ -158,6 +158,21 @@ async function processed(n, deliveries = 1) {
 }
 try {
   await prepareAccounts();
+  const keyPath = join(candidate, ".local/private-admin.key");
+  const adminProbe = spawnSync(
+    process.execPath,
+    ["dist/apps/admin/start.js", "--check-config"],
+    {
+      cwd: candidate,
+      env: { DATABASE_URL: accounts.get("admin/start") },
+      timeout: 5000,
+      killSignal: "SIGKILL",
+      encoding: "utf8",
+    },
+  );
+  assert.equal(adminProbe.status, 0);
+  assert.equal(adminProbe.stdout.trim(), "OK");
+  await assert.rejects(readFile(keyPath), { code: "ENOENT" });
   const original = await site(),
     copy = await site();
 
@@ -330,6 +345,54 @@ try {
   }
   const smtp = await start("worker/receipts", collector);
   worker.WORKER_SMTP_PORT = smtp.line;
+
+  // Use the configured source before the first visit or worker startup.
+  async function assertEmptyQueue(stage) {
+    assert.equal(await count("jobs"), 0, stage);
+    assert.equal(await count("outbox"), 0, stage);
+    assert.equal(await count("notification_attempts"), 0, stage);
+  }
+  await assertEmptyQueue("before --check-config");
+  for (const [entry, env, argument, expected = 0] of [
+    ["admin/start", { ADMIN_PORT: "0" }, "--check-config"],
+    ["public/ingestion", ingestion, "--check-config"],
+    ["worker/receipts", collector, "--check-config"],
+    ["worker/start", worker, "--check-config"],
+    ["worker/start", worker, "--unknown", 1],
+    [
+      "public/ingestion",
+      { ...ingestion, INGESTION_COPY_ORIGIN: original },
+      "--check-config",
+      1,
+    ],
+    ["admin/start", { ADMIN_USERNAME: "synthetic" }, "--check-config", 1],
+  ]) {
+    const account = accounts.get(entry);
+    assert.ok(account);
+    const stage = entry + " " + argument;
+    const result = spawnSync(
+      process.execPath,
+      ["dist/apps/" + entry + ".js", argument],
+      {
+        cwd: candidate,
+        env: { ...env, DATABASE_URL: account },
+        timeout: 5000,
+        killSignal: "SIGKILL",
+        encoding: "utf8",
+      },
+    );
+    assert.ifError(result.error);
+    if (expected === 0) {
+      assert.equal(result.status, 0, stage);
+      assert.ok(result.stdout.trim() === "OK", stage + " stdout");
+      assert.equal(result.stderr.length, 0, stage + " stderr");
+    } else {
+      assert.equal(result.status, 1, stage);
+      assert.equal(result.stdout.length, 0, stage + " stdout");
+    }
+    await assertEmptyQueue(stage);
+  }
+
   await db.query("REVOKE UPDATE(status) ON jobs FROM t_worker");
   refuse("worker/start", worker);
   await db.query("GRANT UPDATE(status) ON jobs TO t_worker");

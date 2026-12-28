@@ -1,3 +1,4 @@
+import { checkConfigOnly } from "../shared/check-config.js";
 import { labOrigin, validId } from "../admin/origin-access.js";
 import { assertRecoverySchema } from "../lab/startup.js";
 import { localDatabase } from "../shared/local-db.js";
@@ -5,6 +6,7 @@ import { checkSessionWrites } from "./session-links.js";
 import { createApp } from "./app.js";
 
 async function main() {
+  const checkOnly = checkConfigOnly();
   const installation = (
     process.env.INGESTION_INSTALLATION_ID ?? ""
   ).toLowerCase();
@@ -52,6 +54,10 @@ async function main() {
       Number(port) === Number(new URL(original).port)
     )
       throw Error();
+    if (checkOnly) {
+      console.log("OK");
+      return;
+    }
     const app = await createApp(db, {
       installation,
       project: row.project_id,

@@ -522,3 +522,6 @@ Painel independente com sondagens locais de processo e prontidão. Frontend orie
 
 ### Ingestão250 • M5 #153
 Prontidão da ingestão separada agora valida novamente as condições de partida e planeja o UPSERT e o expurgo reais sem executar escritas. Frontend implementou os controles de disponibilidade, Painel75 conferiu contratos e Ingestao75 revisou permissões e o diff. Passaram tipos, lint focado, build e T6 PG17/Chromium com três revogações independentes, recuperação no mesmo processo, troca de versão, 16 eventos e dois recibos. Sem alterações de infraestrutura.
+
+### Pré-instalação251 • M5 #153
+As quatro entradas aceitam --check-config. Ingestao75 implementou fila e recibos, Frontend os controles T6 e Painel75 revisou os efeitos a evitar. Tipos, lint focado, build e T6 PG17/Chromium passaram no WSL. Conferência sem criar chave e sem movimentar a fila. Após a ativação normal, 16 eventos e dois recibos na troca dos pacotes. Validação real de hosts e SMTP segue para a VPS.

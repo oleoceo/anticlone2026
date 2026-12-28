@@ -179,3 +179,18 @@ GET /live confirma resposta HTTP do processo. GET /ready repete as verificaçõe
 
 ### Saúde da ingestão independente
 No processo start:ingestion, consultar GET /live e /ready apenas pelo canal interno na porta de ingestão. O primeiro confirma vida do processo. O segundo verifica a instalação, o projeto ativo, a origem original, o esquema de recuperação e as permissões necessárias para receber observações, enfileirar, renovar e expurgar sessões. O serviço planeja as escritas com EXPLAIN sem executar as operações. Em caso de 503 com ready falso, conferir banco, projeto e concessões antes de encaminhar tráfego. A sondagem não comprova entrega pelo worker. A prévia e a entrada genérica conservam seus controles próprios.
+
+### Conferir a configuração antes de iniciar os serviços
+
+No diretório da revisão instalada, executar cada comando separadamente no ambiente restrito de sua respectiva conta. O painel pode ser verificado antes do cadastro. Os outros três exigem instalação e escopo previamente cadastrados. Usar o quarto comando apenas com coleta sintética.
+
+```sh
+node dist/apps/admin/start.js --check-config
+node dist/apps/public/ingestion.js --check-config
+node dist/apps/worker/start.js --check-config
+node dist/apps/worker/receipts.js --check-config
+```
+
+A única opção aceita é --check-config. Sem opção o processo inicia normalmente. No modo de conferência, exigir código zero e a linha OK. A validação conecta ao banco com o login do serviço, confere esquema, permissões e configuração aplicáveis e fecha a conexão. Não cria chave administrativa, não abre portas, não executa expurgo, não reconcilia recibos nem envia mensagens. Em caso de erro, corrigir a configuração antes de iniciar. Não registrar valores privados.
+
+Uma conferência bem-sucedida não verifica disponibilidade de porta, escrita no diretório, autenticação no provedor SMTP, TLS externo ou equivalência entre ambientes de processos diferentes. A conta do painel sem usuário e senha ainda admite chave temporária. Para o acesso por senha, fornecer ADMIN_USERNAME e ADMIN_PASSWORD juntos antes do teste.
