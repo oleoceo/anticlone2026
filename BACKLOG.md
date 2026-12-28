@@ -696,3 +696,6 @@ Para detectar indisponibilidade após instalação, Maestro reutiliza o andar re
 
 ### Ingestão250 • M5 #153
 O serviço pode anunciar /ready mesmo após perda de INSERT na fila. Reutilizar andar instalacao247, branch ac/ingestao250. Maestro mantém apps/public/app.ts e ingestion.ts e documentação. Frontend implementa só controles T6 em scripts/verify-services.mjs. Ingestao75 revisa privilégios da ingestão e Painel75 avalia regressões da prontidão. Testar PG17 e Chromium, sem serviços externos.
+
+### Pré-instalação251 • M5 #153
+Antes de ativar o pacote, validar ambiente, banco e escopo das quatro entradas por --check-config. Modo sem escuta, gravações, processamento ou SMTP. Argumento desconhecido deve falhar antes de ativar. Andar retorno248 ac/preflight251. Maestro controla contrato, apps/shared/check-config.ts, apps/admin/start.ts e apps/public/ingestion.ts. Ingestao75 altera apenas apps/worker/start.ts e receipts.ts. Frontend adiciona controles sintéticos a scripts/verify-services.mjs. Painel75 revisa efeitos colaterais. T6 PG17 e Chromium local.

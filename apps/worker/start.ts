@@ -1,11 +1,13 @@
 import { brevoTransport } from "./brevo.js";
 import { setTimeout as wait } from "node:timers/promises";
+import { checkConfigOnly } from "../shared/check-config.js";
 import { localDatabase } from "../shared/local-db.js";
 import { localConfig, checkInstallation } from "./local-config.js";
 import { reconcileReceipts } from "./attempts.js";
 import { processOne, deliverOne, LocalDeliveryError } from "./index.js";
 
 async function main() {
+  const checkOnly = checkConfigOnly();
   const { id, copy, port } = localConfig();
   const transport =
     process.env.WORKER_TRANSPORT === "brevo"
@@ -26,6 +28,10 @@ async function main() {
       AND conname='notification_attempts_recipient_check' AND convalidated
       AND pg_get_constraintdef(oid) LIKE '%''brevo''%'`);
       if (schema.rowCount !== 1) throw Error();
+    }
+    if (checkOnly) {
+      console.log("OK");
+      return;
     }
     await reconcileReceipts(db, { installation: id, origin: copy });
     console.log("Fila local pronta.");

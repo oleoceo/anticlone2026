@@ -1,11 +1,13 @@
 import type { AddressInfo, Socket } from "node:net";
 import { SMTPServer } from "smtp-server";
 import { localReceipt, recipient } from "../lab/smtp.js";
+import { checkConfigOnly } from "../shared/check-config.js";
 import { localDatabase } from "../shared/local-db.js";
 import { localConfig, checkInstallation } from "./local-config.js";
 import { recordReceipt } from "./attempts.js";
 
 async function main() {
+  const checkOnly = checkConfigOnly();
   const { id, copy, port } = localConfig(true);
   const db = localDatabase();
   db.on("error", () => console.error("Conexão de recibos indisponível."));
@@ -22,6 +24,10 @@ async function main() {
       copy,
       mode === "scoped" ? "scoped" : "receipts",
     );
+    if (checkOnly) {
+      console.log("OK");
+      return;
+    }
     async function confirm(token: string) {
       if (mode === "local") return recordReceipt(db, id, token, copy);
       const result = await db.query(
