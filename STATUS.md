@@ -539,3 +539,5 @@ M5 #153 • Imagem256. T6 local de 26b9c6a aprovado com as quatro entradas da im
 M5 #153 • Fila257. T6 em 9e40f1c aprovado com fila e coletor na imagem durante a última retomada. 16 eventos e dois recibos para duas ocorrências. Ingestao75 apontou risco de prontidão fragmentada, corrigido com leitura até fim de linha, prazo e três testes aprovados. Painel, ingestão e Chromium continuam no host. Sem entrega externa.
 
 M5 #153 • HTTP258. T6 em d77802b aprovado com quatro contêineres simultâneos, 17 eventos e dois recibos. Primeiro ensaio falhou na sonda HTTP. Corrigido método de logout e incorporados controles de CSRF e retransmissão indicados por Frontend. Conferidas evidência única e sessão revogada. Chromium no host, HTTP interno via Node, sem TLS externo ou deploy.
+
+M5 #153 • Confiança259. Em 7a080e6 o ensaio offline de scripts/test-stage.sh aprovou o pacote sintético com referência correta e recusou impressão divergente, truncada e vazia. Revisão independente de Painel75 sem bloqueios. A opção --trusted-key-sha256 pressupõe que Hermes receba a referência por canal independente. Nenhuma chave real definida ou distribuída.
