@@ -690,3 +690,6 @@ Preparar instalação local reproduzível para Hermes antes da VPS. Pacote servi
 
 ### Retorno248 • M5 #153
 Maestro em ac/retorno248 integra scripts/check-services.sh e verify-services.mjs. Após recuperar no pacote atual, alternar os quatro processos para a referência assinada 218bf94 e voltar ao atual sem trocar o banco. Verificar progresso, geração, ausência do projeto removido, painel e recibo. Ingestao75 revisa segurança da restauração e Frontend o aceite no navegador. CarolCI acompanha 246/247. Sem VPS.
+
+### Ingestão250 • M5 #153
+O serviço pode anunciar /ready mesmo após perda de INSERT na fila. Reutilizar andar instalacao247, branch ac/ingestao250. Maestro mantém apps/public/app.ts e ingestion.ts e documentação. Frontend implementa só controles T6 em scripts/verify-services.mjs. Ingestao75 revisa privilégios da ingestão e Painel75 avalia regressões da prontidão. Testar PG17 e Chromium, sem serviços externos.

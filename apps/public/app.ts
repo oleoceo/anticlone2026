@@ -16,7 +16,7 @@ import { parseObservation } from "../../packages/contracts/index.js";
 
 export async function createApp(
   db: Pool,
-  config: string[] | LocalScope = [],
+  config: string[] | (LocalScope & { checkReady?: () => Promise<void> }) = [],
   allow?: (
     event: ReturnType<typeof parseObservation>,
     origin?: string,
@@ -124,9 +124,15 @@ export async function createApp(
     }
   });
   app.get("/live", async () => ({ live: true }));
+  let pending: Promise<void> | undefined;
   app.get("/ready", async (_, reply) => {
     try {
-      await db.query("SELECT 1 FROM observations, jobs LIMIT 0");
+      if (scope?.checkReady) {
+        pending ??= scope.checkReady().finally(() => {
+          pending = undefined;
+        });
+        await pending;
+      } else await db.query("SELECT 1 FROM observations, jobs LIMIT 0");
       if (!(await current(db))) return reply.code(503).send({ ready: false });
       return { ready: true };
     } catch {

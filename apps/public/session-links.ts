@@ -11,12 +11,7 @@ export type LocalScope = {
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export async function cleanupExpiredSessionLinks(
-  db: Pool | PoolClient,
-  scope?: LocalScope,
-): Promise<void> {
-  await db.query(
-    `
+const expireSql = `
     WITH expired AS (
       DELETE FROM public.active_session_links
       WHERE expires_at <= statement_timestamp() AND ($1::uuid IS NULL OR (installation_id=$1 AND project_id=$2 AND origin=ANY($3::text[])))
@@ -37,13 +32,30 @@ export async function cleanupExpiredSessionLinks(
     WHERE o.installation_id = e.installation_id
       AND o.session_hash = e.session_hash
       AND (o.payload->>'origin' = e.origin OR NULLIF(o.payload->>'origin', '') IS NULL)
-  `,
-    [
-      scope?.installation ?? null,
-      scope?.project ?? null,
-      scope ? [scope.original, scope.copy] : null,
-    ],
-  );
+  `;
+
+const upsertSql = `INSERT INTO public.active_session_links
+       (project_id,installation_id,origin,lookup_hash,session_hash,expires_at)
+     VALUES ($1,$2,$3,$4,$5,statement_timestamp()+interval '24 hours')
+     ON CONFLICT (project_id,installation_id,origin,lookup_hash)
+     DO UPDATE SET expires_at=clock_timestamp()+interval '24 hours'
+     WHERE active_session_links.expires_at > clock_timestamp()
+     RETURNING session_hash`;
+
+export async function checkSessionWrites(db: Pool) {
+  await db.query("EXPLAIN " + expireSql, [null, null, null]);
+  await db.query("EXPLAIN " + upsertSql, [null, null, null, null, null]);
+}
+
+export async function cleanupExpiredSessionLinks(
+  db: Pool | PoolClient,
+  scope?: LocalScope,
+): Promise<void> {
+  await db.query(expireSql, [
+    scope?.installation ?? null,
+    scope?.project ?? null,
+    scope ? [scope.original, scope.copy] : null,
+  ]);
 }
 
 export async function refreshSessionLink(
@@ -87,22 +99,13 @@ export async function refreshSessionLink(
     sessionId,
   );
   for (let attempt = 0; attempt < 2; attempt++) {
-    const result = await db.query<{ session_hash: string }>(
-      `INSERT INTO public.active_session_links
-       (project_id,installation_id,origin,lookup_hash,session_hash,expires_at)
-     VALUES ($1,$2,$3,$4,$5,statement_timestamp()+interval '24 hours')
-     ON CONFLICT (project_id,installation_id,origin,lookup_hash)
-     DO UPDATE SET expires_at=clock_timestamp()+interval '24 hours'
-     WHERE active_session_links.expires_at > clock_timestamp()
-     RETURNING session_hash`,
-      [
-        installation.project_id,
-        installationId,
-        origin,
-        lookupHash,
-        randomBytes(32).toString("hex"),
-      ],
-    );
+    const result = await db.query<{ session_hash: string }>(upsertSql, [
+      installation.project_id,
+      installationId,
+      origin,
+      lookupHash,
+      randomBytes(32).toString("hex"),
+    ]);
     if (result.rows.length) return result.rows[0].session_hash;
     // Expired between cleanup and the row lock. Remove old evidence links before retrying.
     await cleanupExpiredSessionLinks(db, scope);

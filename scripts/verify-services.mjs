@@ -254,9 +254,12 @@ try {
   await db.query(
     "GRANT EXECUTE ON FUNCTION receipt_service.confirm(uuid,text,uuid) TO t_receipt",
   );
-  await db.query("REVOKE INSERT(event_id) ON jobs FROM t_ingest");
-  refuse("public/ingestion", ingestion);
-  await db.query("GRANT INSERT(event_id) ON jobs TO t_ingest");
+  await source.query("REVOKE INSERT(event_id) ON jobs FROM t_ingest");
+  try {
+    refuse("public/ingestion", ingestion);
+  } finally {
+    await source.query("GRANT INSERT(event_id) ON jobs TO t_ingest");
+  }
   await db.query(
     "REVOKE UPDATE(receipt_at) ON notification_attempts FROM t_recorder",
   );
@@ -273,6 +276,31 @@ try {
   );
   let endpoint = base + "/events";
   assert.equal((await fetch(base + "/report")).status, 404);
+  // Exercise the same running candidate on the source before any restore.
+  async function probeIngestion(path, status, body, privilege) {
+    const response = await fetch(base + path, {
+      redirect: "error",
+      signal: AbortSignal.timeout(7000),
+    });
+    assert.equal(response.status, status, `${path} — ${privilege}`);
+    assert.deepEqual(await response.json(), body);
+  }
+  for (const privilege of [
+    "INSERT(event_id) ON public.jobs",
+    "UPDATE(expires_at) ON public.active_session_links",
+    "DELETE ON public.execution_attempts",
+  ]) {
+    await probeIngestion("/live", 200, { live: true }, privilege);
+    await probeIngestion("/ready", 200, { ready: true }, privilege);
+    await source.query(`REVOKE ${privilege} FROM t_ingest`);
+    try {
+      await probeIngestion("/ready", 503, { ready: false }, privilege);
+      await probeIngestion("/live", 200, { live: true }, privilege);
+    } finally {
+      await source.query(`GRANT ${privilege} TO t_ingest`);
+    }
+    await probeIngestion("/ready", 200, { ready: true }, privilege);
+  }
   const smtp = await start("worker/receipts", collector);
   worker.WORKER_SMTP_PORT = smtp.line;
   await db.query("REVOKE UPDATE(status) ON jobs FROM t_worker");
