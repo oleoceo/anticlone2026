@@ -714,3 +714,6 @@ Andar retorno248, ac/imagem255. Falta comprovar a imagem do conjunto de quatro s
 
 ### Imagem256 • M5 #153
 Andar retorno248 ac/imagem256. Maestro integra scripts/check-services-image.sh, check-services.sh e verify-services.mjs para executar --check-config dos quatro serviços na imagem com o PG17 sintético restaurado, sem publicar portas. T6 com logins restritos existentes. Painel75 revisa isolamento e limpeza.
+
+### Fila257 • M5 #153
+Andar retorno248, ac/fila257. Maestro altera scripts/verify-services.mjs para executar worker e coletor em contêineres descartáveis no último ciclo restaurado, mantendo painel e Chromium locais. T6 com segunda ocorrência, recibo novo, primeiro preservado, parada limpa. Revisão independente Ingestao75. Sem portas novas ou SMTP externo.
