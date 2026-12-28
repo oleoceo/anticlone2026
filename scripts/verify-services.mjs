@@ -1,4 +1,5 @@
 import { serviceLine } from "./service-line.mjs";
+import { checkAdminPolicies } from "./check-admin-policies.mjs";
 import { checkAdminAccount } from "./check-admin-account.mjs";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -219,6 +220,12 @@ try {
         for (const privilege of [
           "SELECT ON installation_https",
           "UPDATE ON projects",
+          "INSERT ON policy_history",
+          "INSERT ON pages",
+          "UPDATE ON pages",
+          "INSERT ON page_pause_history",
+          "INSERT ON page_ctas",
+          "INSERT ON cta_history",
         ]) {
           await db.query(`REVOKE ${privilege} FROM t_admin`);
           try {
@@ -284,6 +291,7 @@ try {
     "INSERT INTO receipt_service.scope(installation,origin) VALUES($1,$2)",
     [installation, copy],
   );
+  const savedPolicies = await checkAdminPolicies({ page, url, get, project });
   const ingestion = {
     INGESTION_INSTALLATION_ID: installation,
     INGESTION_COPY_ORIGIN: copy,
@@ -713,6 +721,7 @@ try {
       cwd = release;
       assert.equal(await generation(), current);
       const panel = await login();
+      await checkAdminPolicies({ ...panel, project, expected: savedPolicies });
       const api = await start("public/ingestion", ingestion);
       endpoint = api.line + "/events";
       const launchWorker = total === 12 ? startImage : start;

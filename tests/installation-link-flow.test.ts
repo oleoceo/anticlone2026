@@ -44,13 +44,6 @@ test("T4 • disponibilidade do kit por vínculo e arquivo em 360 px", async () 
         .getByRole("button", { name: "Meus projetos" }),
     );
     const projects = page.getByRole("region", { name: "Lista de projetos" });
-    await projects.getByLabel("Buscar projetos").fill(local.project);
-    await enter(
-      projects.getByRole("button").filter({ hasText: local.project }),
-    );
-    await page
-      .getByRole("tab", { name: "Instalação", exact: true })
-      .press("Enter");
     const installations = page.getByRole("region", {
       name: "Instalações do projeto",
     });
@@ -70,6 +63,147 @@ test("T4 • disponibilidade do kit por vínculo e arquivo em 360 px", async () 
       );
       expect(overflow, stage).toBeLessThanOrEqual(0);
     }
+    const blockedRequests: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.endsWith("/ctas/discovery") || path.endsWith("/kit"))
+        blockedRequests.push(path);
+    });
+    const button = (scope: Locator, name: string) =>
+      scope.getByRole("button", { name, exact: true });
+    const tab = (name: string) =>
+      enter(page.getByRole("tab", { name, exact: true }));
+    await enter(
+      page.getByRole("button", { name: "+ Novo projeto", exact: true }),
+    );
+    await page
+      .getByLabel("Nome do projeto", { exact: true })
+      .fill("Projeto manual T4");
+    await page.getByLabel("Origem original").fill("127.0.0.1:56266");
+    const [created] = await Promise.all([
+      page.waitForResponse(
+        (r) =>
+          r.url() === admin.url + "/projects" &&
+          r.request().method() === "POST",
+      ),
+      enter(page.getByRole("button", { name: "Cadastrar projeto" })),
+    ]);
+    expect(created.status()).toBe(201);
+    const project = (await created.json()).id;
+    const catalog = page.getByRole("region", { name: "Páginas originais" });
+    const ctas = catalog.getByRole("region", { name: "CTAs da página" });
+    async function openManualCtas(panel = ctas) {
+      await enter(button(panel, "Ver CTAs"));
+      await panel
+        .getByText(/Você pode cadastrar os CTAs manualmente/)
+        .waitFor();
+      expect(await panel.innerText()).not.toContain(
+        "Abra esta página no laboratório original",
+      );
+      expect(await button(panel, "Usar link").count()).toBe(0);
+    }
+    await tab("Conversões");
+    await enter(button(catalog, "Ver páginas"));
+    await catalog
+      .getByText("Nenhuma página cadastrada.", { exact: true })
+      .waitFor();
+    await catalog.getByLabel("Caminho da página").fill("/vendas");
+    await enter(button(catalog, "Cadastrar página"));
+    await openManualCtas();
+    await ctas
+      .getByRole("combobox", { name: "Link da página", exact: true })
+      .selectOption("/checkout");
+    await ctas.getByLabel("Nome do CTA", { exact: true }).fill("Oferta manual");
+    await ctas
+      .getByRole("textbox", { name: "Destino oficial", exact: true })
+      .fill("/checkout/premium");
+    await enter(button(ctas, "Salvar CTA"));
+    await ctas.getByText("Oferta manual", { exact: true }).waitFor();
+    await checkWidth("CTA manual sem vínculo");
+
+    await tab("Instalação");
+    const guidance = installations.getByText(
+      /Criar uma instalação não libera o kit/,
+    );
+    await guidance.waitFor();
+    await enter(button(installations, "Nova instalação"));
+    await installations.getByLabel("Nome da instalação").fill("Manual T4");
+    const base = admin.url + "/projects/" + project + "/installations";
+    const [registered] = await Promise.all([
+      page.waitForResponse(
+        (r) => r.url() === base && r.request().method() === "POST",
+      ),
+      enter(button(installations, "Criar instalação")),
+    ]);
+    expect(registered.ok()).toBe(true);
+    const installation = (await registered.json()).id;
+    await cards
+      .filter({ hasText: installation })
+      .getByText(unlinkedNotice)
+      .waitFor();
+    await guidance.waitFor();
+    expect(
+      await installations
+        .getByRole("region", { name: "Kit de instalação" })
+        .count(),
+    ).toBe(0);
+    const privateKit = base + "/" + installation + "/kit";
+    expect((await page.request.get(privateKit)).status()).toBe(404);
+    await checkWidth("Instalação sem vínculo");
+
+    const back = page.getByRole("button", { name: "← Voltar", exact: true });
+    await enter(back);
+    await projects.getByLabel("Buscar projetos").fill(project);
+    await enter(projects.getByRole("button").filter({ hasText: project }));
+    await tab("Conversões");
+    await enter(button(catalog, "Ver páginas"));
+    await openManualCtas();
+    await ctas.getByText("Oferta manual", { exact: true }).waitFor();
+    await ctas
+      .getByText("Link · /checkout → Destino · /checkout/premium", {
+        exact: true,
+      })
+      .waitFor();
+    expect(blockedRequests).toEqual([]);
+    await enter(back);
+    await projects.getByLabel("Buscar projetos").fill(local.project);
+    await enter(
+      projects.getByRole("button").filter({ hasText: local.project }),
+    );
+    // A linked installation does not make arbitrary manual paths discoverable.
+    await tab("Conversões");
+    await enter(button(catalog, "Ver páginas"));
+    await catalog.getByLabel("Caminho da página").fill("/oferta");
+    const pagesPath = "/projects/" + local.project + "/pages";
+    const [registeredPage] = await Promise.all([
+      page.waitForResponse(
+        (r) =>
+          r.url() === admin.url + pagesPath && r.request().method() === "POST",
+      ),
+      enter(button(catalog, "Cadastrar página")),
+    ]);
+    expect(registeredPage.ok()).toBe(true);
+    const offer = await registeredPage.json();
+    expect(offer).toMatchObject({ id: expect.any(String), path: "/oferta" });
+    const offerCtas = catalog
+      .getByRole("article")
+      .filter({ hasText: offer.id })
+      .getByRole("region", { name: "CTAs da página" });
+    const ctaPath = pagesPath + "/" + offer.id + "/ctas";
+    const [manualList] = await Promise.all([
+      page.waitForResponse(
+        (r) =>
+          r.url() === admin.url + ctaPath && r.request().method() === "GET",
+      ),
+      openManualCtas(offerCtas),
+    ]);
+    expect(manualList.status()).toBe(200);
+    expect(
+      await offerCtas.getByLabel("Nome do CTA", { exact: true }).isEditable(),
+    ).toBe(true);
+    await checkWidth("Página manual em projeto vinculado");
+    await tab("Instalação");
+    expect(await guidance.count()).toBe(0);
     const [response] = await Promise.all([
       page.waitForResponse(url),
       enter(kit.getByRole("button", { name: "Gerar kit" })),
@@ -145,6 +279,7 @@ test("T4 • disponibilidade do kit por vínculo e arquivo em 360 px", async () 
     expect(await kit.locator("textarea").count()).toBe(0);
     await checkSibling();
     await checkWidth("Projeto restaurado");
+    expect(blockedRequests).not.toContain(ctaPath + "/discovery");
   } finally {
     for (const close of cleanup) await close();
   }

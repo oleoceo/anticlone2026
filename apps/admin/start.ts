@@ -27,7 +27,23 @@ async function main() {
         (id,name,original_origin,description,ticket_cents,conversion_bps)
         VALUES (NULL,NULL,NULL,NULL,NULL,NULL);
       EXPLAIN UPDATE public.projects SET name=NULL,description=NULL,ticket_cents=NULL,
-        conversion_bps=NULL,alerts_paused=NULL,revision=NULL WHERE false;
+        conversion_bps=NULL,alerts_paused=NULL,archived=NULL,revision=NULL,
+        policies_saved=NULL,policy_revision=NULL,protection_rates=NULL,percentage_revision=NULL
+        WHERE false;
+      EXPLAIN INSERT INTO public.pages (project_id,path) VALUES (NULL,NULL)
+        ON CONFLICT (project_id,path) DO NOTHING;
+      EXPLAIN UPDATE public.pages SET name=NULL,archived=NULL,paused=NULL,revision=NULL
+        WHERE false;
+      EXPLAIN INSERT INTO public.page_pause_history (project_id,page_id,revision,paused)
+        VALUES (NULL,NULL,NULL,NULL);
+      EXPLAIN INSERT INTO public.page_ctas (project_id,page_id,source)
+        VALUES (NULL,NULL,NULL);
+      EXPLAIN INSERT INTO public.cta_history (cta_id,name,destination)
+        VALUES (NULL,NULL,NULL);
+      EXPLAIN INSERT INTO public.policy_history
+        (project_id,revision,page_enabled,page_paused,page_destination,
+         conversion_enabled,conversion_paused,conversion_destination)
+        VALUES (NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);
     `);
     // Migration 030 extends both destination families, while 029 has the same columns.
     const constraints = await db.query(`
