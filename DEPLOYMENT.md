@@ -166,3 +166,13 @@ Usar somente o diretório verificado sem alterações. O instalador conhece a es
 O T6 em scripts/check-services.sh utiliza a referência histórica 218bf94 e o candidato no mesmo PG17. Um clone raso sem a referência não atende ao ensaio. O retorno preserva o banco mais recente, os logins e a geração após exclusão. Os processos antigos encerram antes do início da outra revisão. Os arquivos do painel e dos módulos vêm do diretório ativo. O ensaio conserva os dois diretórios para a retomada.
 
 Antes de escolher uma versão para homologação, confrontar as migrações, as permissões, o formato dos dados e os artefatos de navegador das duas revisões. Se a revisão anterior não puder interpretar o esquema atual, interromper a troca. A recuperação de backup exige conferência independente da geração de exclusões. Não restaurar um banco antigo apenas para trocar de executável.
+
+### Saúde do painel independente
+Consultar no próprio ambiente do painel com Host localhost e a porta informada na partida. Não publicar as rotas no proxy. Os exemplos usam a porta padrão e não exigem cookie.
+
+```sh
+curl --fail --silent --show-error --max-time 10 http://localhost:4345/live
+curl --fail --silent --show-error --max-time 10 http://localhost:4345/ready
+```
+
+GET /live confirma resposta HTTP do processo. GET /ready repete as verificações de partida do esquema, da geração de recuperação e das restrições da 030, com planos sem execução para cadastro e edição de projetos e configuração HTTPS. Resposta 200 com ok verdadeiro indica sucesso desses controles. Resposta 503 com ok falso exige conferir conectividade, migrações e privilégios antes de liberar o painel. O processo pode recuperar prontidão sem reiniciar. As consultas não comprovam todas as operações de negócio, funcionamento do worker ou entrega SMTP. Evitar sondagens frequentes. A prévia de demonstração não oferece essas rotas.
