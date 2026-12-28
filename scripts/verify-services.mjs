@@ -1,7 +1,7 @@
 import { serviceLine } from "./service-line.mjs";
 import { checkAdminAccount } from "./check-admin-account.mjs";
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { readFile } from "node:fs/promises";
@@ -796,6 +796,7 @@ try {
       if (total === 12) {
         const adminImage = await startImage("admin/start", { ADMIN_PORT: "0" });
         const ingestionImage = await startImage("public/ingestion", ingestion);
+        const eventId = randomUUID();
         const probe = spawnSync(
           "docker",
           [
@@ -808,6 +809,9 @@ try {
             adminImage.line,
             ingestionImage.line,
             project,
+            installation,
+            copy,
+            eventId,
           ],
           {
             input: await readFile(
@@ -817,8 +821,23 @@ try {
             timeout: 20000,
           },
         );
-        assert.equal(probe.status, 0, "HTTP interno da imagem");
+        const failure = probe.stderr?.match(
+          /^HTTP \/[a-z]+ [0-9]{3} [0-9]{3}$/m,
+        );
+        assert.equal(probe.status, 0, failure?.[0] ?? "HTTP interno da imagem");
         assert.ok(probe.stdout.trim() === "OK" && probe.stderr.length === 0);
+        await processed(17, 2);
+        assert.equal(await count("jobs"), 17);
+        assert.equal(await count("notification_attempts"), 2);
+        assert.equal(
+          (
+            await restored.query(
+              "SELECT FROM incident_evidence WHERE installation_id=$1 AND event_id=$2 AND source='runtime'",
+              [installation, eventId],
+            )
+          ).rowCount,
+          1,
+        );
         await ingestionImage.stop();
         await adminImage.stop();
       }
@@ -850,7 +869,7 @@ try {
     1,
   );
   console.log(
-    "T6 aprovado com origem indisponível, retorno à referência e retomada, dezesseis eventos e dois recibos para duas ocorrências.",
+    "T6 aprovado com origem indisponível, retorno à referência e retomada, dezessete eventos e dois recibos para duas ocorrências.",
   );
 } finally {
   for (const close of cleanup)
