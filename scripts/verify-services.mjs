@@ -1,3 +1,4 @@
+import { serviceLine } from "./service-line.mjs";
 import { checkAdminAccount } from "./check-admin-account.mjs";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
@@ -635,13 +636,7 @@ try {
       }
     }
     cleanup.unshift(stop);
-    const [output] = await Promise.race([
-      once(child.stdout, "data"),
-      exit.then(() => {
-        throw Error(entry + " indisponível na imagem");
-      }),
-    ]);
-    const line = output.toString().trim();
+    const line = await serviceLine(child.stdout);
     if (entry === "worker/receipts")
       assert.ok(/^[1-9][0-9]{0,4}$/.test(line) && Number(line) <= 65535);
     else assert.ok(line === "Fila local pronta.");
