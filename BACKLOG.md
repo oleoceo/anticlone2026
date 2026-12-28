@@ -723,3 +723,6 @@ Andar retorno248, ac/http258. Maestro integra scripts/verify-services.mjs e scri
 
 ### Confiança259 • M5 #153
 Andar retorno248 ac/confianca259. Maestro implementa em scripts/stage-services.sh a opção de comparar SHA-256 do PEM com referência independente antes da verificação, preservando a chamada local existente. scripts/test-stage.sh cobre aprovação e recusas com material sintético. Painel75 revisa vínculo dos bytes e falhas. Sem alteração de chaves, contas ou distribuição externa.
+
+### Encerramento260 • M5 #153
+Timeout recorrente em tests/local-ingestion-flow.test.ts (#246 e push #259). Andar retorno248 ac/encerramento260. Maestro limita encerramento dos dois sites sintéticos com conexão TCP ociosa. Revisão Frontend. T5 PG17 e Chromium com limite original de 30 s. Sem alterar aplicação.
