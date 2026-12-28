@@ -502,3 +502,9 @@ Em andamento na branch `maestri/homologacao-p04g6`. O README descreve a reaplica
 O PR #245 integrou na main a correção de segurança do parse5 (P04G6J) e a preparação do cache para empacotamento histórico offline (P04G6M) no commit `4702ea3743db1601a2356a066b43f16eefde19aa`. O Motor aprovou o PR antes da integração.
 
 A homologação documental P04G6 segue em andamento no PR #244. O merge local preserva a melhoria do README. A publicação da reconciliação, a CI do novo HEAD e a validação final do PR continuam pendentes.
+
+### Retomada246 · M5 #153 sobre 218bf94
+T6 local scripts/check-services.sh passou em PG17 descartável e Chromium. Seis eventos, um recibo após reinício e restauração em banco irmão com comparação de dados, sequências e escopo. Corrigidos escopo nulo e leitura indevida pelo worker apontada por Ingestao75. Sem ampliar permissões. Frontend orientou nova sessão para futuro aceite do painel restaurado. Painel75 identificou que o administrador do ensaio não exclui projetos. Ainda faltam exclusões preservadas no conjunto, retomada com os quatro processos no destino e retorno entre versões. Sem deploy.
+
+### Retomada246 · segunda etapa
+T6 aprovado em PG17 e Chromium com restauração e retomada dos quatro serviços do pacote local. O projeto sintético excluído pelo dono da fixture não voltou. Login novo, cartão de projeto, evidências e recibo único passaram. Revisão de Ingestao75, Frontend e Painel75 incorporada. A prova usa o mesmo cluster e a mesma versão. Próximos passos locais são o retorno de versão e a preparação do pacote de homologação. Testes em domínios próprios e SMTP real somente após instalação autorizada na VPS.

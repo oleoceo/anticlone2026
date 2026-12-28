@@ -44,4 +44,4 @@ node "$signature" verify-services "$tmp/public.pem" "$expected" "$archive" "$tmp
 docker exec "${1:?}" createdb -U postgres services_check
 cat "$tmp/services"/db/0*.sql |
   docker exec -i "$1" psql -Xq -U postgres -v ON_ERROR_STOP=1 -d services_check
-DATABASE_URL="${restore_url%/*}/services_check" node scripts/verify-services.mjs "$tmp/services"
+DATABASE_URL="${restore_url%/*}/services_check" node scripts/verify-services.mjs "$tmp/services" "$1" "$tmp"
