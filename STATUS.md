@@ -537,3 +537,5 @@ M5 #153 • Imagem255. T6 local de 1d04ae9 aprovado, revisão de Painel75 sem bl
 M5 #153 • Imagem256. T6 local de 26b9c6a aprovado com as quatro entradas da imagem em --check-config no PG17 restaurado. Painel75 revisou a integração sem bloqueios. Ciclo funcional fora da imagem aprovado com 16 eventos e dois recibos. Recursos descartáveis removidos. Não comprova escuta ou tráfego real dentro da imagem.
 
 M5 #153 • Fila257. T6 em 9e40f1c aprovado com fila e coletor na imagem durante a última retomada. 16 eventos e dois recibos para duas ocorrências. Ingestao75 apontou risco de prontidão fragmentada, corrigido com leitura até fim de linha, prazo e três testes aprovados. Painel, ingestão e Chromium continuam no host. Sem entrega externa.
+
+M5 #153 • HTTP258. T6 em d77802b aprovado com quatro contêineres simultâneos, 17 eventos e dois recibos. Primeiro ensaio falhou na sonda HTTP. Corrigido método de logout e incorporados controles de CSRF e retransmissão indicados por Frontend. Conferidas evidência única e sessão revogada. Chromium no host, HTTP interno via Node, sem TLS externo ou deploy.

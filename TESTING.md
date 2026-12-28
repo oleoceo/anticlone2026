@@ -156,3 +156,6 @@ Com o PG17 restaurado, executar na mesma imagem verificada o --check-config de a
 
 ### Fila257
 Na última passagem da candidata pelo banco restaurado, rodar o coletor e a fila em dois contêineres da imagem candidata. Exigir porta dinâmica do coletor, prontidão da fila, processamento até 16 eventos e duas ocorrências com recibos locais distintos. Confirmar no painel os dois aceites e conferir que o primeiro token e horário de recibo permanecem intactos. Parar fila antes do coletor e exigir saída zero dos dois.
+
+### HTTP258
+No T6, depois dos dois aceites locais, encerrar painel e ingestão do host e iniciar os equivalentes da imagem com fila e coletor ainda ativos. Conferir /live e /ready nas duas entradas, /projects ausente na ingestão e privado no painel, autenticação com chave efêmera do tmpfs, projeto restaurado, dois aceites, logout recusado sem CSRF, saída com CSRF e recusa do cookie anterior. Enviar duas vezes o mesmo evento sintético à imagem, exigir dois 202, exatamente 17 jobs, uma evidência correspondente e apenas duas tentativas de notificação. A sonda por stdin só devolve OK em caso de sucesso.
