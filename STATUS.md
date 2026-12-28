@@ -516,3 +516,6 @@ No ensaio combinado sobre bde5ab7, o pacote instalado retomou os quatro serviço
 
 ### Retorno248 • M5 #153 sobre 7246c8d
 PR #247 aprovado na CI 52376643928. T6 local com Chromium e PostgreSQL 17 passou na troca candidato, referência 218bf94 e candidato. A revisão de Frontend levou à comparação dos módulos por GET sem cache. A revisão de Ingestao75 levou a uma nova ocorrência após a retomada. Dezesseis eventos e dois recibos para duas ocorrências, sem repetir o alerta anterior. Painel75 confirmou a equivalência do código de aplicação e do esquema entre as revisões. Não há comprovação de reversão de migração, TLS externo ou Brevo real.
+
+### Ingestão250 • M5 #153
+Prontidão da ingestão separada agora valida novamente as condições de partida e planeja o UPSERT e o expurgo reais sem executar escritas. Frontend implementou os controles de disponibilidade, Painel75 conferiu contratos e Ingestao75 revisou permissões e o diff. Passaram tipos, lint focado, build e T6 PG17/Chromium com três revogações independentes, recuperação no mesmo processo, troca de versão, 16 eventos e dois recibos. Sem alterações de infraestrutura.
