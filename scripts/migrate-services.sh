@@ -6,6 +6,12 @@ if [[ $# != 1 || ! -d $1 ]]; then
   echo 'Uso: migrate-services.sh DIRETÓRIO_DB' >&2
   exit 2
 fi
+if [[ -z ${PGHOST:-} || $PGHOST == *,* || ! ${PGPORT:-} =~ ^[1-9][0-9]{0,4}$ ||
+      -z ${PGUSER:-} || -z ${PGDATABASE:-} || -n ${PGHOSTADDR:-} || -n ${PGSERVICE:-} ]]; then
+  echo 'Destino explícito obrigatório: PGHOST, PGPORT, PGUSER e PGDATABASE, sem PGHOSTADDR ou PGSERVICE.' >&2
+  exit 2
+fi
+unset PGSERVICEFILE PGOPTIONS
 db=$(cd -- "$1" && pwd -P)
 files=("$db"/{001..032}.sql)
 numbered=("$db"/[0-9]*.sql)
@@ -34,6 +40,7 @@ BEGIN
      OR EXISTS (SELECT FROM pg_class WHERE relnamespace='public'::regnamespace)
      OR EXISTS (SELECT FROM pg_proc WHERE pronamespace='public'::regnamespace)
      OR EXISTS (SELECT FROM pg_type WHERE typnamespace='public'::regnamespace)
+     OR EXISTS (SELECT FROM pg_largeobject_metadata)
      OR EXISTS (SELECT FROM pg_extension WHERE extname <> 'plpgsql')
      OR EXISTS (SELECT FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND backend_type='client backend') THEN
     RAISE EXCEPTION 'Banco ocupado ou não vazio';

@@ -511,3 +511,5 @@ T6 aprovado em PG17 e Chromium com restauração e retomada dos quatro serviços
 
 ### Instalação247 • M5 #153
 Frontend validou o pacote real e 11 testes. Ingestao75 comprovou instalação limpa, recusa de concorrência, banco ocupado e rollback na 032 em PG17 descartável. Painel75 revisou os riscos de extração e a confiança na chave. Maestro integrou o estágio privado e executou o T6 com pacote local assinado, banco vazio, Chromium e seis eventos. A versão anterior do diretório permaneceu intacta. Sem ativação ou instalação remota.
+
+No ensaio combinado sobre bde5ab7, o pacote instalado retomou os quatro serviços no banco restaurado, com oito eventos e um recibo. Na revisão cruzada, Frontend apontou a possibilidade de destino libpq implícito. A instalação exige host, porta, usuário e banco e rejeita PGHOSTADDR e PGSERVICE. Os testes de migração passaram novamente e entram em scripts/check.sh. Ingestao75 revisou o estágio privado e motivou a recusa de destino simbólico pendente no teste.

@@ -40,6 +40,16 @@ query 'CREATE DATABASE migrate_check TEMPLATE template0'
 export PGDATABASE=migrate_check
 refuse
 refuse db extra
+for key in PGHOST PGPORT PGUSER PGDATABASE; do
+  (unset "$key"; refuse db)
+  grep -q 'Destino explícito' "$tmp/log"
+done
+PGHOSTADDR=127.0.0.1 refuse db
+grep -q 'Destino explícito' "$tmp/log"
+query 'SELECT lo_create(12345)' >/dev/null
+refuse db
+grep -q 'Banco ocupado' "$tmp/log"
+query 'SELECT lo_unlink(12345)' >/dev/null
 mkdir "$tmp/db"
 cp db/{001..031}.sql "$tmp/db/"
 refuse "$tmp/db"
