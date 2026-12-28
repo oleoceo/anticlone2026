@@ -40,9 +40,41 @@ test("T3 • destinos privados respeitam instalação, revisão, arquivo e exclu
     await expect(savePlan(db, project, id, data)).rejects.toBeInstanceOf(
       PlanConflict,
     );
+    const host = [
+      "a".repeat(63),
+      "b".repeat(63),
+      "c".repeat(63),
+      "d".repeat(56),
+      "test",
+    ].join(".");
+    expect(host.length).toBe(253);
+    for (const address of [
+      data.first + "/site/../outro",
+      data.first + "/./",
+      data.first + "/site/..",
+      data.first + "/site/.",
+      data.first + "/%2e%2e/outro",
+      "https://" + host + "x/",
+    ]) {
+      for (const field of ["first", "second"]) {
+        await expect(
+          savePlan(db, project, id, { ...saved, [field]: address }),
+        ).rejects.toBeInstanceOf(TypeError);
+      }
+    }
+    expect(await readPlan(db, project, id)).toEqual(saved);
+    const normalized = await savePlan(db, project, id, {
+      ...saved,
+      first: "https://" + host + "/",
+      second: "https://SECOND.example.test:443/.well-known/site..v2",
+    });
+    expect(normalized).toMatchObject({
+      first: "https://" + host + "/",
+      second: data.second + "/.well-known/site..v2",
+    });
     await db.query("UPDATE projects SET archived=true WHERE id=$1", [project]);
     expect(await savePlan(db, project, id, saved)).toBeNull();
-    expect(await readPlan(db, project, id)).toEqual(saved);
+    expect(await readPlan(db, project, id)).toEqual(normalized);
     await db.query("DELETE FROM installations WHERE id=$1", [id]);
     expect(
       (

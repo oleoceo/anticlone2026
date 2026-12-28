@@ -124,14 +124,32 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
       second: "https://second.example.test/events",
     });
     await plan.getByText(/Cadastro salvo/).waitFor();
-    await plan
-      .getByLabel("Endereço HTTPS 1")
-      .fill("https://unsaved.example.test");
+    const invalid = "https://first.example.test/site/../outro";
+    const unsaved = "https://unsaved.example.test";
+    const firstField = plan.getByLabel("Endereço HTTPS 1");
+    const secondField = plan.getByLabel("Endereço HTTPS 2");
+    await firstField.fill(invalid);
+    await secondField.fill(unsaved);
+    const [rejected] = await Promise.all([
+      page.waitForResponse(planUrl),
+      enter(plan.getByRole("button", { name: "Salvar endereços" })),
+    ]);
+    expect(rejected.status()).toBe(400);
+    await page.getByText(/Confira os domínios/).waitFor();
+    for (const [field, value] of [
+      [firstField, invalid],
+      [secondField, unsaved],
+    ] as const) {
+      expect(await field.inputValue()).toBe(value);
+      expect(await field.isEditable()).toBe(true);
+    }
+    await checkWidth("Recusa de caminho em 360 px");
     await enter(plan.getByRole("button", { name: "Recarregar cadastro" }));
     await plan.getByText(/Cadastro salvo/).waitFor();
     expect(await plan.getByLabel("Endereço HTTPS 1").inputValue()).toBe(
       stored.first,
     );
+    expect(await secondField.inputValue()).toBe(stored.second);
     const data = saved.request().postDataJSON();
     const headers = {
       Origin: admin.url,
@@ -156,6 +174,8 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
       "https://example.test?a=1",
       "https://127.0.0.1",
       "https://example.test/#bad",
+      "https://example.test/site/../outro",
+      "https://example.test/site/.",
       stored.second,
     ]) {
       expect(

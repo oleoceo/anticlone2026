@@ -726,3 +726,6 @@ Andar retorno248 ac/confianca259. Maestro implementa em scripts/stage-services.s
 
 ### Encerramento260 • M5 #153
 Timeout recorrente em tests/local-ingestion-flow.test.ts (#246 e push #259). Andar retorno248 ac/encerramento260. Maestro limita encerramento dos dois sites sintéticos com conexão TCP ociosa. Revisão Frontend. T5 PG17 e Chromium com limite original de 30 s. Sem alterar aplicação.
+
+### HTTPS261 • M5 #153
+Andar retorno248, ac/https261. Maestro corrige apps/admin/https-plan.ts e mensagem de apps/web/main.tsx. URL com segmento relativo pode mudar de caminho ao salvar. Recusar segmentos . e .. e host DNS acima de 253 caracteres. T3 tests/https-plan.test.ts e Chromium em tests/installation-kit-flow.test.ts com dados sintéticos, revisão preservada e normalização válida. Frontend revisa. Sem ativação, DNS ou tráfego externo.

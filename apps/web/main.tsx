@@ -297,7 +297,7 @@ function Panel({
     if (path.endsWith("/https-plan") && !res.ok) {
       if (res.status === 400)
         throw Error(
-          "Use dois endereços HTTPS diferentes, sem credenciais, parâmetros ou fragmentos.",
+          "Use dois endereços HTTPS diferentes, sem credenciais, parâmetros ou fragmentos. Confira os domínios e remova os segmentos . ou .. do caminho.",
         );
       if (res.status === 409)
         throw Error(

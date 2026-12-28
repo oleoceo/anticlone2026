@@ -18,9 +18,13 @@ function normalize(value: unknown) {
     !/^https:\/\/[a-z0-9.-]+(?::443)?(?:\/[a-z0-9._~/-]*)?$/i.test(value)
   )
     throw new TypeError();
+  // URL removes dot segments. Reject them before the operator's path changes.
+  if (value.split("/").some((part) => part === "." || part === ".."))
+    throw new TypeError();
   const url = new URL(value);
   if (
     isIP(url.hostname) ||
+    url.hostname.length > 253 ||
     url.hostname.endsWith(".localhost") ||
     !url.hostname.includes(".") ||
     url.hostname
