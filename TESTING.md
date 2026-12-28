@@ -153,3 +153,6 @@ No T6 de scripts/check-services.sh, conferir o contexto isolado do pacote servic
 
 ### Imagem256
 Com o PG17 restaurado, executar na mesma imagem verificada o --check-config de admin, ingestão, coletor com escopo e fila. Cada processo usa seu login restrito no destino. Exigir status zero, OK e stderr vazio. Manter a verificação negativa sem rede e o ciclo funcional do pacote separado. Remover a imagem descartável ao fim do conjunto.
+
+### Fila257
+Na última passagem da candidata pelo banco restaurado, rodar o coletor e a fila em dois contêineres da imagem candidata. Exigir porta dinâmica do coletor, prontidão da fila, processamento até 16 eventos e duas ocorrências com recibos locais distintos. Confirmar no painel os dois aceites e conferir que o primeiro token e horário de recibo permanecem intactos. Parar fila antes do coletor e exigir saída zero dos dois.

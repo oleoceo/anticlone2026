@@ -1,3 +1,4 @@
+import { serviceLine } from "./service-line.mjs";
 import { checkAdminAccount } from "./check-admin-account.mjs";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
@@ -585,20 +586,14 @@ try {
     { encoding: "utf8" },
   );
   assert.equal(label.trim(), "synthetic");
-  for (const [entry, config] of [
-    ["admin/start", { ADMIN_PORT: "0" }],
-    ["public/ingestion", ingestion],
-    ["worker/receipts", collector],
-    ["worker/start", worker],
-  ]) {
+  function imageCommand(entry, config, options) {
     const local = new URL(accounts.get(entry));
     local.port = "5432";
     const env = { ...config, DATABASE_URL: local.href };
-    const result = spawnSync(
-      "docker",
-      [
+    return {
+      args: [
         "run",
-        "--rm",
+        ...options,
         "--network",
         "container:" + target,
         "--read-only",
@@ -608,10 +603,57 @@ try {
         ...Object.keys(env).flatMap((key) => ["-e", key]),
         image,
         "dist/apps/" + entry + ".js",
-        "--check-config",
       ],
-      { env: { ...process.env, ...env }, encoding: "utf8", timeout: 15000 },
-    );
+      env: { ...process.env, ...env },
+    };
+  }
+  async function startWorkerImage(entry, config) {
+    const name = "anticlone-t6-" + randomBytes(12).toString("hex");
+    const { args, env } = imageCommand(entry, config, ["--name", name, "--rm"]);
+    const child = spawn("docker", args, {
+      env,
+      timeout: 60000,
+      killSignal: "SIGKILL",
+    });
+    const exit = once(child, "exit");
+    let stopped = false;
+    async function stop() {
+      if (stopped) return;
+      stopped = true;
+      try {
+        if (child.exitCode === null)
+          execFileSync("docker", ["stop", "-t", "8", name], {
+            stdio: "ignore",
+            timeout: 12000,
+          });
+        assert.equal((await exit)[0], 0, entry);
+      } finally {
+        if (child.exitCode !== 0)
+          spawnSync("docker", ["rm", "-f", name], {
+            stdio: "ignore",
+            timeout: 10000,
+          });
+      }
+    }
+    cleanup.unshift(stop);
+    const line = await serviceLine(child.stdout);
+    if (entry === "worker/receipts")
+      assert.ok(/^[1-9][0-9]{0,4}$/.test(line) && Number(line) <= 65535);
+    else assert.ok(line === "Fila local pronta.");
+    return { line, stop };
+  }
+  for (const [entry, config] of [
+    ["admin/start", { ADMIN_PORT: "0" }],
+    ["public/ingestion", ingestion],
+    ["worker/receipts", collector],
+    ["worker/start", worker],
+  ]) {
+    const { args, env } = imageCommand(entry, config, ["--rm"]);
+    const result = spawnSync("docker", [...args, "--check-config"], {
+      env,
+      encoding: "utf8",
+      timeout: 15000,
+    });
     assert.equal(result.status, 0, entry + " na imagem");
     assert.ok(
       result.stdout.trim() === "OK" && result.stderr.length === 0,
@@ -663,9 +705,10 @@ try {
       const panel = await login();
       const api = await start("public/ingestion", ingestion);
       endpoint = api.line + "/events";
-      const receipts = await start("worker/receipts", collector);
+      const launchWorker = total === 12 ? startWorkerImage : start;
+      const receipts = await launchWorker("worker/receipts", collector);
       worker.WORKER_SMTP_PORT = receipts.line;
-      const consumer = await start("worker/start", worker);
+      const consumer = await launchWorker("worker/start", worker);
       await observe(copy);
       await processed(total);
       assert.equal(await count("incident_evidence"), total - 2);

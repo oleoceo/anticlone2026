@@ -44,7 +44,7 @@ for suffix in '' -diagnostic; do
   node "$signature" "sign$suffix" "$tmp/private.pem" "$expected" "$archive" "$tmp/other$suffix.sig"
   reject_profile verify-services "$tmp/other$suffix.sig"
 done
-node --test scripts/check-release.test.mjs
+node --test scripts/check-release.test.mjs scripts/service-line.test.mjs
 bash scripts/test-stage.sh "$tmp" "$expected"
 bash scripts/check-services-image.sh "$tmp/services" "$tmp"
 # Approved historical baseline after the parser update, with schema 032.
