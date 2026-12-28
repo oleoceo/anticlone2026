@@ -101,6 +101,36 @@
   background: #112039;
   border-radius: 12px;
 }
+.https-saved {
+  margin-top: 12px;
+  padding: 12px;
+  background: #0b172b;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.https-saved .row {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.https-saved dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 8px 16px;
+  margin: 8px 0 0;
+}
+.https-saved dt {
+  color: var(--muted);
+}
+.https-saved dd {
+  margin: 0;
+}
+.https-saved span,
+.https-saved p {
+  color: #ffca75;
+}
+.https-saved p {
+  margin: 8px 0 0;
+}
 .https-plan fieldset,
 .https-plan label,
 .https-plan select,

@@ -218,3 +218,8 @@ No retorno à candidata, o T6 inicia o coletor com escopo no loopback do namespa
 ### HTTP interno da imagem
 
 O T6 também executa os quatro processos em contêineres simultâneos após o ciclo de eventos. Painel e ingestão usam portas dinâmicas de loopback no namespace do PG17 sintético. O painel recebe um tmpfs privado para a chave efêmera. A sonda Node roda no próprio contêiner administrativo. Não há mapeamento de portas dos serviços. O ensaio não cobre roteamento externo, TLS ou túnel SSH. O Chromium usa a ingestão no host. A sonda interna envia um novo evento sintético e sua retransmissão diretamente à imagem.
+
+### Limites do ensaio HTTPS local
+O resumo administrativo mostra os destinos persistidos de cada função. Se os dois endereços selecionados têm a mesma origem, uma única indisponibilidade pode atingir ambos. Origens diferentes ainda podem depender da mesma infraestrutura. O cadastro não habilita tráfego.
+
+A prova TLS de tests/https-loopback.test.ts usa uma autoridade de teste explicitamente confiada apenas pelo cliente sintético. O servidor temporário aceita somente sondas de saúde internas. Esse ensaio não configura TLS dos serviços, nem comprova o funcionamento de ingresso, certificado público, distribuição ou ingestão de eventos em HTTPS. Manter o painel fora das rotas públicas.

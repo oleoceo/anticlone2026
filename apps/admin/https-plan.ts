@@ -1,6 +1,6 @@
 import type { Pool } from "pg";
 import { labOrigin, validId, withProject } from "./origin-access.js";
-import { isIP } from "node:net";
+import { parseHttpsDestination } from "../shared/https-destination.js";
 
 export type HttpsPlan = {
   first: string;
@@ -17,28 +17,8 @@ export class InvalidHttpsPlan extends TypeError {
   }
 }
 function normalize(value: unknown, field: "first" | "second") {
-  if (
-    typeof value !== "string" ||
-    value.length > 512 ||
-    !/^https:\/\/[a-z0-9.-]+(?::443)?(?:\/[a-z0-9._~/-]*)?$/i.test(value)
-  )
-    throw new InvalidHttpsPlan(field);
-  // URL removes dot segments. Reject them before the operator's path changes.
-  if (value.split("/").some((part) => part === "." || part === ".."))
-    throw new InvalidHttpsPlan(field);
-  const url = URL.parse(value);
-  if (
-    !url ||
-    isIP(url.hostname) ||
-    url.hostname.length > 253 ||
-    url.hostname.endsWith(".localhost") ||
-    !url.hostname.includes(".") ||
-    url.hostname
-      .split(".")
-      .some((p) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(p)) ||
-    url.href.length > 512
-  )
-    throw new InvalidHttpsPlan(field);
+  const url = parseHttpsDestination(value);
+  if (!url) throw new InvalidHttpsPlan(field);
   return url.href;
 }
 const columns =
