@@ -382,7 +382,7 @@ export function PageCtas({
       </p>
       {current && (
         <>
-          {!inventory && (
+          {!inventory && !archived && (
             <p>
               Escolha o destino de cada link. A aba Proteção controla se o
               redirecionamento de CTA está habilitado e quais visitas
@@ -400,6 +400,11 @@ export function PageCtas({
             ) : !current.discovery ? (
               <p className="warning">
                 Consulta indisponível. Recarregue os CTAs.
+              </p>
+            ) : archived && !current.discovery.checkedAt ? (
+              <p>
+                Nenhuma leitura de links registrada. A detecção fica suspensa
+                enquanto a página ou o projeto estiver arquivado.
               </p>
             ) : !current.discovery.checkedAt ? (
               <p>

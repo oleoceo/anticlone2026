@@ -1,6 +1,8 @@
 import { chromium, type Locator } from "@playwright/test";
 import { Pool } from "pg";
 import { expect, test } from "vitest";
+import { createPage } from "../apps/admin/pages.js";
+import { recordServedPage } from "../apps/lab/discovery.js";
 import { startAdmin } from "../apps/admin/server.js";
 import { lab } from "../apps/lab/index.js";
 
@@ -170,6 +172,20 @@ test("T4 • disponibilidade do kit por vínculo e arquivo em 360 px", async () 
     await enter(
       projects.getByRole("button").filter({ hasText: local.project }),
     );
+    const sales = await createPage(db, local.project, { path: "/vendas" });
+    const root = await createPage(db, local.project, { path: "/" });
+    if (!sales || !root) throw Error("Páginas vinculadas ausentes");
+    const checkedAt = new Date();
+    expect(
+      await recordServedPage(
+        db,
+        local.id,
+        local.urls[0],
+        "/",
+        checkedAt,
+        [1, 0, 0],
+      ),
+    ).toBe(true);
     // A linked installation does not make arbitrary manual paths discoverable.
     await tab("Conversões");
     await enter(button(catalog, "Ver páginas"));
@@ -202,6 +218,41 @@ test("T4 • disponibilidade do kit por vínculo e arquivo em 360 px", async () 
       await offerCtas.getByLabel("Nome do CTA", { exact: true }).isEditable(),
     ).toBe(true);
     await checkWidth("Página manual em projeto vinculado");
+
+    const salesId = sales.id;
+    const salesCard = catalog.getByRole("article").filter({ hasText: salesId });
+    const instruction = "Abra esta página no laboratório original";
+    async function readDiscovery(id: string) {
+      const card = catalog.getByRole("article").filter({ hasText: id });
+      const discoveryUrl = admin.url + pagesPath + "/" + id + "/ctas/discovery";
+      const [result] = await Promise.all([
+        page.waitForResponse(
+          (r) => r.url() === discoveryUrl && r.request().method() === "GET",
+        ),
+        enter(button(card, "Ver CTAs")),
+      ]);
+      expect(result.status()).toBe(200);
+      return result.json();
+    }
+    async function checkArchivedSales() {
+      expect(await readDiscovery(salesId)).toEqual({
+        checkedAt: null,
+        links: [],
+      });
+      await salesCard
+        .getByText(/Nenhuma leitura de links registrada/)
+        .waitFor();
+      expect(await salesCard.innerText()).not.toContain(instruction);
+      expect(await button(salesCard, "Salvar CTA").count()).toBe(0);
+    }
+    await enter(button(salesCard, "Arquivar página"));
+    await enter(button(salesCard, "Confirmar arquivamento da página"));
+    await button(salesCard, "Restaurar página").waitFor();
+    await checkArchivedSales();
+    await checkWidth("Página arquivada sem leitura");
+    await enter(button(salesCard, "Restaurar página"));
+    await enter(button(salesCard, "Confirmar restauração da página"));
+    await salesCard.getByText(instruction).waitFor();
     await tab("Instalação");
     expect(await guidance.count()).toBe(0);
     const [response] = await Promise.all([
@@ -268,6 +319,19 @@ test("T4 • disponibilidade do kit por vínculo e arquivo em 360 px", async () 
     ).toBe(0);
     await checkSibling();
     await checkWidth("Projeto arquivado");
+    await tab("Conversões");
+    await enter(button(catalog, "Ver páginas"));
+    await checkArchivedSales();
+    expect(await readDiscovery(root.id)).toEqual({
+      checkedAt: checkedAt.toISOString(),
+      links: [{ source: "/checkout", count: 1 }],
+    });
+    const rootCard = catalog.getByRole("article").filter({ hasText: root.id });
+    await rootCard
+      .getByText("/checkout · 1 ocorrência", { exact: true })
+      .waitFor();
+    expect(await button(rootCard, "Usar link").count()).toBe(0);
+    await checkWidth("Histórico de links em projeto arquivado");
     await page.getByRole("tab", { name: "Resumo", exact: true }).press("Enter");
     await enter(archive.getByRole("button", { name: "Restaurar projeto" }));
     await enter(archive.getByRole("button", { name: "Confirmar restauração" }));

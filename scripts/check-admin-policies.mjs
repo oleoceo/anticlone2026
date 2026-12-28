@@ -121,7 +121,7 @@ export async function checkAdminPolicies({
     action: "conversion",
     policyRevision: first.config.revision,
     percentageRevision: first.traffic.revision,
-    rule: { enabled: true, paused: false },
+    rule: { enabled: true, paused: true },
     rates: { paid: 90, organic: 80, referral: 70, unknown: 60 },
   };
   // A stale percentage revision must roll back even the preceding policy write.
