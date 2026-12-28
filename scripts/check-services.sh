@@ -16,6 +16,9 @@ cleanup() {
   if [[ $target =~ ^[a-f0-9]{64}$ && $target != "$1" ]]; then
     docker stop -t 5 "$target" >/dev/null || result=1
   fi
+  if [[ -s $tmp/image-tag ]]; then
+    docker image rm "$(cat "$tmp/image-tag")" >/dev/null || result=1
+  fi
   rm -rf -- "$tmp"
   exit "$result"
 }
@@ -43,7 +46,7 @@ for suffix in '' -diagnostic; do
 done
 node --test scripts/check-release.test.mjs
 bash scripts/test-stage.sh "$tmp" "$expected"
-bash scripts/check-services-image.sh "$tmp/services"
+bash scripts/check-services-image.sh "$tmp/services" "$tmp"
 # Approved historical baseline after the parser update, with schema 032.
 previous=218bf94dd7211f2d5b1e9770484cb6dcf89e0dd1
 test "$previous" != "$expected"
@@ -72,4 +75,4 @@ for attempt in {1..30}; do
 done
 docker exec "$target" pg_isready -q -h 127.0.0.1 -U postgres
 RESTORE_SERVICES_URL="postgresql://postgres:$password@127.0.0.1:$port/services_restored" \
-DATABASE_URL="${restore_url%/*}/services_check" node scripts/verify-services.mjs "$tmp/services" "$1" "$tmp" "$tmp/baseline" "$target"
+DATABASE_URL="${restore_url%/*}/services_check" node scripts/verify-services.mjs "$tmp/services" "$1" "$tmp" "$tmp/baseline" "$target" "$(cat "$tmp/image-id")"

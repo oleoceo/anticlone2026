@@ -4,6 +4,8 @@ set -euo pipefail
 umask 077
 export LC_ALL=C
 runtime=${1:?}
+owner=${2:?}
+[[ $runtime == "$owner/services" && -d $owner ]]
 [[ $runtime == /* && $(uname -sm) == 'Linux x86_64' ]]
 grep -Fxq 'profile=services-local' "$runtime/BUILD"
 grep -Fxq "node=$(node -v)" "$runtime/BUILD"
@@ -12,7 +14,7 @@ tmp=$(mktemp -d)
 tag=anticlone-services-check:$(openssl rand -hex 12)
 cleanup() {
   local status=$?
-  if [[ -s $tmp/image ]]; then docker image rm "$tag" >/dev/null || status=1; fi
+  if [[ -s $tmp/image && ! -s $owner/image-tag ]]; then docker image rm "$tag" >/dev/null || status=1; fi
   rm -rf -- "$tmp"
   exit "$status"
 }
@@ -60,3 +62,7 @@ reject public/ingestion 'Ingestão local indisponível.'
 reject worker/start 'Fila local indisponível.'
 reject worker/receipts 'Coletor local indisponível.'
 echo 'T6 imagem local dos quatro serviços conferida sem rede.'
+# The outer T6 owns the tag until the restored database checks finish.
+printf '%s\n' "$image" > "$owner/image-id"
+printf '%s\n' "$tag" > "$tmp/tag"
+mv "$tmp/tag" "$owner/image-tag"
