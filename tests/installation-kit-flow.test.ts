@@ -128,6 +128,13 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
     const unsaved = "https://unsaved.example.test";
     const firstField = plan.getByLabel("Endereço HTTPS 1");
     const secondField = plan.getByLabel("Endereço HTTPS 2");
+    async function expectClear(text: string) {
+      for (const input of [firstField, secondField]) {
+        expect(await input.getAttribute("aria-invalid")).not.toBe("true");
+        expect(await input.getAttribute("aria-describedby")).toBeNull();
+      }
+      expect(await plan.getByText(text, { exact: true }).count()).toBe(0);
+    }
     for (const [field, first, second, message] of [
       ["first", invalid, unsaved, "Endereço HTTPS 1 inválido"],
       ["second", unsaved, invalid, "Endereço HTTPS 2 inválido"],
@@ -140,18 +147,47 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
     ] as const) {
       await firstField.fill(first);
       await secondField.fill(second);
-      const [rejected] = await Promise.all([
-        page.waitForResponse(planUrl),
-        enter(plan.getByRole("button", { name: "Salvar endereços" })),
-      ]);
-      expect(rejected.status()).toBe(400);
-      expect(await rejected.json()).toEqual({
-        error: "invalid_https_plan",
-        field,
-      });
-      const feedback = page.locator("#admin-feedback");
-      await feedback.filter({ hasText: message }).waitFor();
-      expect(await feedback.innerText()).not.toContain("example.test");
+      const focused = field === "second" ? secondField : firstField;
+      async function rejectDraft() {
+        const [rejected] = await Promise.all([
+          page.waitForResponse(planUrl),
+          enter(plan.getByRole("button", { name: "Salvar endereços" })),
+        ]);
+        expect(rejected.status()).toBe(400);
+        expect(await rejected.json()).toEqual({
+          error: "invalid_https_plan",
+          field,
+        });
+        const feedback = page.locator("#admin-feedback");
+        await feedback.filter({ hasText: message }).waitFor();
+        expect(await feedback.innerText()).not.toContain("example.test");
+        await expect
+          .poll(() =>
+            focused.evaluate((input) => input.matches(":enabled:focus")),
+          )
+          .toBe(true);
+        const text = await feedback.innerText();
+        for (const [input, name] of [
+          [firstField, "first"],
+          [secondField, "second"],
+        ] as const) {
+          const marked = field === "both" || field === name;
+          expect((await input.getAttribute("aria-invalid")) === "true").toBe(
+            marked,
+          );
+          const id = await input.getAttribute("aria-describedby");
+          if (!marked) {
+            expect(id).toBeNull();
+            continue;
+          }
+          expect(id).toBeTruthy();
+          const description = plan.locator(`[id="${id}"]`);
+          await description.waitFor({ state: "visible" });
+          expect(await description.innerText()).toBe(text);
+        }
+        return text;
+      }
+      const feedbackText = await rejectDraft();
       await plan.getByText("Alterações ainda não salvas.").waitFor();
       for (const [input, value] of [
         [firstField, first],
@@ -161,6 +197,12 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
         expect(await input.isEditable()).toBe(true);
       }
       await checkWidth("Recusa em 360 px · " + field);
+      const correction = field === "first" ? firstField : secondField;
+      await correction.fill("https://corrected.example.test/events");
+      await expectClear(feedbackText);
+      // Reload with a fresh error so the edit cannot mask a stale description.
+      await correction.fill(field === "first" ? first : second);
+      await rejectDraft();
       const [reload] = await Promise.all([
         page.waitForResponse(planUrl),
         enter(plan.getByRole("button", { name: "Recarregar cadastro" })),
@@ -171,6 +213,7 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
       await plan.getByText(/Cadastro salvo/).waitFor();
       expect(await firstField.inputValue()).toBe(stored.first);
       expect(await secondField.inputValue()).toBe(stored.second);
+      await expectClear(feedbackText);
     }
     const data = saved.request().postDataJSON();
     const headers = {

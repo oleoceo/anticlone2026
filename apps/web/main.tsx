@@ -24,6 +24,7 @@ import { normalizeLabOrigin } from "../../packages/admin/project-form.js";
 import { Dashboard } from "./dashboard.js";
 import { NotificationPanel } from "./notifications.js";
 import { EndpointPanel } from "./endpoints.js";
+import { HttpsFieldError } from "./https-plan.js";
 import { Installations } from "./installations.js";
 import {
   IncidentMissing,
@@ -300,14 +301,8 @@ function Panel({
         ensureActive();
         if (error?.error === "invalid_https_plan") {
           const field = error.field;
-          if (field === "first" || field === "second")
-            throw Error(
-              `Endereço HTTPS ${field === "first" ? 1 : 2} inválido. Use um domínio HTTPS sem credenciais, parâmetros ou fragmentos. Remova os segmentos . ou .. do caminho.`,
-            );
-          if (field === "both")
-            throw Error(
-              "Os endereços HTTPS 1 e 2 apontam para o mesmo destino. Informe dois endereços diferentes.",
-            );
+          if (field === "first" || field === "second" || field === "both")
+            throw new HttpsFieldError(field);
         }
         throw Error("Confira os endereços HTTPS e a distribuição dos scripts.");
       }

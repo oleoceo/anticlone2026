@@ -1,5 +1,19 @@
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { HttpsPlan } from "../admin/https-plan.js";
+
+export class HttpsFieldError extends Error {
+  constructor(readonly field: "first" | "second" | "both") {
+    super(
+      field === "both"
+        ? "Os endereços HTTPS 1 e 2 apontam para o mesmo destino. Informe dois endereços diferentes."
+        : `Endereço HTTPS ${field === "first" ? 1 : 2} inválido. Use um domínio HTTPS sem credenciais, parâmetros ou fragmentos. Remova os segmentos . ou .. do caminho.`,
+    );
+  }
+
+  affects(field: "first" | "second") {
+    return this.field === "both" || this.field === field;
+  }
+}
 
 export function HttpsEditor({
   path,
@@ -18,23 +32,45 @@ export function HttpsEditor({
 }) {
   const [draft, setDraft] = useState<HttpsPlan | null>(null);
   const [changed, setChanged] = useState(false);
+  const [error, setError] = useState<HttpsFieldError | null>(null);
+  const errorId = useId();
+  const first = useRef<HTMLInputElement>(null);
+  const second = useRef<HTMLInputElement>(null);
+  const pendingFocus = useRef(false);
+  useEffect(() => {
+    if (!pendingFocus.current || busy || archived || !error) return;
+    pendingFocus.current = false;
+    const target = error.field === "second" ? second : first;
+    target.current?.focus();
+  }, [busy, archived, error]);
+
   function persist(data?: HttpsPlan) {
+    pendingFocus.current = false;
+    setError(null);
     void run(async () => {
-      const saved = await request(
-        path,
-        data
-          ? {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "X-CSRF-Token": csrf,
-              },
-              body: JSON.stringify(data),
-            }
-          : undefined,
-      );
-      setDraft(saved as HttpsPlan);
-      setChanged(false);
+      try {
+        const saved = await request(
+          path,
+          data
+            ? {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-CSRF-Token": csrf,
+                },
+                body: JSON.stringify(data),
+              }
+            : undefined,
+        );
+        setDraft(saved as HttpsPlan);
+        setChanged(false);
+      } catch (cause) {
+        if (data && cause instanceof HttpsFieldError) {
+          pendingFocus.current = true;
+          setError(cause);
+        }
+        throw cause;
+      }
     });
   }
   function update(values: Partial<HttpsPlan>) {
@@ -88,17 +124,24 @@ export function HttpsEditor({
           </p>
           <fieldset disabled={busy || archived}>
             <legend>Destinos para homologação</legend>
+            {error && <p id={errorId}>{error.message}</p>}
             {(["first", "second"] as const).map((field, i) => (
               <label key={field}>
                 Endereço HTTPS {i + 1}
                 <input
+                  ref={field === "first" ? first : second}
+                  aria-invalid={error?.affects(field) || undefined}
+                  aria-describedby={error?.affects(field) ? errorId : undefined}
                   type="url"
                   required
                   maxLength={512}
                   placeholder="https://"
                   autoComplete="off"
                   value={draft[field]}
-                  onChange={(e) => update({ [field]: e.target.value })}
+                  onChange={(e) => {
+                    if (error?.affects(field)) setError(null);
+                    update({ [field]: e.target.value });
+                  }}
                 />
               </label>
             ))}

@@ -112,6 +112,14 @@
 .https-plan label {
   margin-bottom: 12px;
 }
+.https-plan input[aria-invalid="true"] {
+  border-color: #ffaba6;
+  scroll-margin-block: 3rem;
+}
+.https-plan input[aria-invalid="true"]:focus {
+  outline: 3px solid #ffca75;
+  outline-offset: 3px;
+}
 .install-kit .kit-blocks article {
   background: #112039;
   border: 1px solid #405675;
