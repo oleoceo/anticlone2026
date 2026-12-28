@@ -5,6 +5,7 @@ npm run typecheck
 npm test
 npm run build
 npm audit --audit-level=high
+bash scripts/test-migrate-services.sh
 export POSTGRES_PASSWORD="$(openssl rand -hex 20)"
 id=$(docker run --rm -d --label anticlone.t6=synthetic -e POSTGRES_PASSWORD -p 127.0.0.1::5432 postgres:17-alpine)
 witness_id=
