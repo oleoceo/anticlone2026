@@ -1,4 +1,9 @@
-import { readPlan, savePlan, PlanConflict } from "./https-plan.js";
+import {
+  readPlan,
+  savePlan,
+  PlanConflict,
+  InvalidHttpsPlan,
+} from "./https-plan.js";
 import type { LoginCheck } from "./credentials.js";
 import { localPreview } from "../../packages/policies/checkout.js";
 import { diagnosePolicy, type LabEvaluator } from "./policy-diagnostic.js";
@@ -562,7 +567,9 @@ export async function startAdmin(
       { bodyLimit: 2048 },
       async (req, reply) => {
         if (Object.keys(req.query as object).length)
-          return reply.code(400).send();
+          return reply
+            .code(400)
+            .send({ error: "invalid_https_plan", field: "plan" });
         try {
           return (
             (await savePlan(
@@ -574,7 +581,10 @@ export async function startAdmin(
           );
         } catch (error) {
           if (error instanceof PlanConflict) return reply.code(409).send();
-          if (error instanceof TypeError) return reply.code(400).send();
+          if (error instanceof InvalidHttpsPlan)
+            return reply
+              .code(400)
+              .send({ error: "invalid_https_plan", field: error.field });
           throw error;
         }
       },

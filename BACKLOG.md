@@ -729,3 +729,6 @@ Timeout recorrente em tests/local-ingestion-flow.test.ts (#246 e push #259). And
 
 ### HTTPS261 • M5 #153
 Andar retorno248, ac/https261. Maestro corrige apps/admin/https-plan.ts e mensagem de apps/web/main.tsx. URL com segmento relativo pode mudar de caminho ao salvar. Recusar segmentos . e .. e host DNS acima de 253 caracteres. T3 tests/https-plan.test.ts e Chromium em tests/installation-kit-flow.test.ts com dados sintéticos, revisão preservada e normalização válida. Frontend revisa. Sem ativação, DNS ou tráfego externo.
+
+### Destinos262 • M5 #153
+Após #261, o erro genérico não identifica qual endereço corrigir. Andar retorno248, ac/destinos262. Contrato do Maestro: POST privado https-plan responde 400 JSON {error:"invalid_https_plan",field:"first"|"second"|"both"|"plan"} sem valores enviados. first/second para URL inválida, both para duplicata canônica, plan demais erros. Ingestao75 implementa apps/admin/https-plan.ts e handler em apps/admin/server.ts com T3 tests/https-plan.test.ts. Frontend trata mensagem de campo em apps/web/main.tsx e tests/installation-kit-flow.test.ts com recarga e rascunho a 360 px. Painel75 revisa independentemente contrato e diff. CarolCI responde por GitHub, CI e integração com SHA liberado pelo Maestro. Sem rede externa de aplicação, VPS, contas ou credenciais.
