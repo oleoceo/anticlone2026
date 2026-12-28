@@ -508,3 +508,6 @@ T6 local scripts/check-services.sh passou em PG17 descartável e Chromium. Seis 
 
 ### Retomada246 · segunda etapa
 T6 aprovado em PG17 e Chromium com restauração e retomada dos quatro serviços do pacote local. O projeto sintético excluído pelo dono da fixture não voltou. Login novo, cartão de projeto, evidências e recibo único passaram. Revisão de Ingestao75, Frontend e Painel75 incorporada. A prova usa o mesmo cluster e a mesma versão. Próximos passos locais são o retorno de versão e a preparação do pacote de homologação. Testes em domínios próprios e SMTP real somente após instalação autorizada na VPS.
+
+### Instalação247 • M5 #153
+Frontend validou o pacote real e 11 testes. Ingestao75 comprovou instalação limpa, recusa de concorrência, banco ocupado e rollback na 032 em PG17 descartável. Painel75 revisou os riscos de extração e a confiança na chave. Maestro integrou o estágio privado e executou o T6 com pacote local assinado, banco vazio, Chromium e seis eventos. A versão anterior do diretório permaneceu intacta. Sem ativação ou instalação remota.

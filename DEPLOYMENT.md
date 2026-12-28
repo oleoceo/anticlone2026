@@ -137,3 +137,27 @@ A prévia do laboratório lê somente PREVIEW_USERNAME e PREVIEW_PASSWORD. Usar 
 ### Cadastro HTTPS por instalação
 
 Aplicar 032 após 031 e reaplicar as concessões do painel antes de iniciá-lo. A inicialização verifica leitura, inclusão e atualização de installation_https. O cadastro salva a escolha em banco e não faz requisições aos endereços. Os módulos desta revisão dependem das rotas locais do laboratório. Em retorno à versão anterior, preservar a tabela.
+
+## M5 #153 • Preparar uma revisão em diretório novo
+
+Este procedimento prepara os quatro serviços locais e um banco inicial vazio. Não publica sites, não instala proxies, não configura logins de serviço e não ativa SMTP externo. Executar os scripts a partir da revisão confiável em Linux com Bash, Node 24, npm, Python 3, GNU coreutils e cliente PostgreSQL. Usar diretório pai privado e gravável, fora do checkout. Reservar acesso ao registro npm ou cache previamente preenchido. As dependências externas são instaladas pelo lockfile com scripts de instalação desativados.
+
+O responsável pela distribuição gera o arquivo com `bash scripts/package.sh --services-local` redirecionando stdout para um arquivo novo. A revisão é o SHA completo de HEAD. O assinante autorizado usa `node scripts/lab-signature.mjs sign-services` com os argumentos caminho da chave privada, SHA, arquivo e caminho novo da assinatura. A chave privada permanece com o assinante. O destinatário confere a revisão aprovada e a chave pública por canal independente. As chaves temporárias dos testes não servem para distribuição.
+
+Com os caminhos definidos pelo operador, executar na raiz confiável do projeto
+
+```bash
+bash scripts/stage-services.sh "$PUBLIC_KEY" "$REVISION" "$ARCHIVE" "$SIGNATURE" "$RELEASE_DIR"
+```
+
+O destino não pode existir. O instalador autentica os bytes, rejeita links, caminhos externos e duplicatas, confere o perfil, as quatro entradas e a lista exata de arquivos antes de instalar dependências. A versão só aparece no destino após a conferência final. Uma falha mantém a versão anterior intacta. Nunca apontar o destino para o diretório em execução.
+
+### Inicialização de banco vazio
+
+Hermes deve identificar um banco PG17 dedicado vazio, sem outras conexões, e um proprietário de migração distinto dos logins de execução. Selecionar explicitamente PGHOST, PGPORT, PGDATABASE e PGUSER no ambiente e um PGPASSFILE privado. Conferir o destino antes de iniciar. Não usar banco de manutenção, dados reais ou conta da aplicação.
+
+```bash
+bash scripts/migrate-services.sh "$RELEASE_DIR/db"
+```
+
+Usar somente o diretório verificado sem alterações. O instalador conhece a estrutura de 001 a 032 e aplica os arquivos em uma transação com trava consultiva. Erro antes do commit reverte a instalação. Se houver perda de conexão, conferir o estado antes de repetir. Banco ocupado ou já iniciado é recusado. Esta ferramenta não atualiza esquemas existentes. A mudança para uma nova revisão exige plano de compatibilidade, backup e ensaio de retorno. A liberação para dois hosts HTTPS depende da configuração efetiva de origens, distribuição dos arquivos e ingestão, com painel separado e privado.

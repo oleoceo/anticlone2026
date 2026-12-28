@@ -30,18 +30,17 @@ for suffix in '' -diagnostic; do
   node "$signature" "sign$suffix" "$tmp/private.pem" "$expected" "$archive" "$tmp/other$suffix.sig"
   reject_profile verify-services "$tmp/other$suffix.sig"
 done
-mkdir "$tmp/services"
-node "$signature" verify-services "$tmp/public.pem" "$expected" "$archive" "$tmp/services.sig" |
-  tar --no-same-owner --no-same-permissions -xzf - -C "$tmp/services"
-(
-  cd "$tmp/services"
-  grep -Fxq 'profile=services-local' BUILD
-  grep -Fxq "revision=$expected" BUILD
-  sha256sum --strict --quiet -c SHA256SUMS
-  test ! -e dist/apps/lab
-  npm ci --omit=dev --ignore-scripts --no-fund --no-audit --prefer-offline
-)
+node --test scripts/check-release.test.mjs
+bash scripts/test-stage.sh "$tmp" "$expected"
 docker exec "${1:?}" createdb -U postgres services_check
-cat "$tmp/services"/db/0*.sql |
-  docker exec -i "$1" psql -Xq -U postgres -v ON_ERROR_STOP=1 -d services_check
+(
+  export PGHOST=127.0.0.1 PGUSER=postgres PGDATABASE=services_check PGCONNECT_TIMEOUT=5
+  export PGPORT PGPASSFILE="$tmp/pgpass"
+  PGPORT=$(docker port "$1" 5432/tcp | cut -d: -f2)
+  [[ $PGPORT =~ ^[0-9]+$ && $restore_url == *":$PGPORT/restore_check" ]]
+  pass=${restore_url#postgresql://postgres:}
+  printf '127.0.0.1:%s:services_check:postgres:%s\n' "$PGPORT" "${pass%%@*}" > "$PGPASSFILE"
+  unset PGPASSWORD PGSERVICE PGSERVICEFILE PGHOSTADDR
+  bash scripts/migrate-services.sh "$tmp/services/db"
+)
 DATABASE_URL="${restore_url%/*}/services_check" node scripts/verify-services.mjs "$tmp/services" "$1" "$tmp"
