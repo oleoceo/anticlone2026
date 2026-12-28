@@ -711,3 +711,6 @@ Andar retorno248, branch ac/origem254. A retomada ainda consulta services_check.
 
 ### Imagem255 • M5 #153
 Andar retorno248, ac/imagem255. Falta comprovar a imagem do conjunto de quatro serviços em isolamento. Maestro implementa scripts/services.Dockerfile, scripts/check-services-image.sh e integração em check-services.sh. T6 sintético sem rede, não privilegiado, inventário e carregamento das entradas. Painel75 revisa isolamento. Sem distribuição ou deploy.
+
+### Imagem256 • M5 #153
+Andar retorno248 ac/imagem256. Maestro integra scripts/check-services-image.sh, check-services.sh e verify-services.mjs para executar --check-config dos quatro serviços na imagem com o PG17 sintético restaurado, sem publicar portas. T6 com logins restritos existentes. Painel75 revisa isolamento e limpeza.

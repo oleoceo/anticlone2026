@@ -533,3 +533,5 @@ M5 #153 • ACL253. T6 local de c467391 aprovado. Em dois clusters PG17 sintéti
 M5 #153 • Origem254. T6 local de 46bc4ea aprovado com services_check indisponível no ciclo candidata → referência → candidata, 16 eventos e dois recibos no destino. Origem reaberta com contagens preservadas. Revisão independente de Painel75 sem bloqueios. O controlador continua conectado ao banco de manutenção do cluster descartável. Sem prova de perda do host ou validação externa.
 
 M5 #153 • Imagem255. T6 local de 1d04ae9 aprovado, revisão de Painel75 sem bloqueios. Imagem descartável sem rede com inventário e quatro recusas de configuração confirmados. PG17 e Chromium fora da imagem passaram com origem indisponível, 16 eventos e dois recibos. Faltam validação positiva dentro da imagem e confiança externa sobre distribuição.
+
+M5 #153 • Imagem256. T6 local de 26b9c6a aprovado com as quatro entradas da imagem em --check-config no PG17 restaurado. Painel75 revisou a integração sem bloqueios. Ciclo funcional fora da imagem aprovado com 16 eventos e dois recibos. Recursos descartáveis removidos. Não comprova escuta ou tráfego real dentro da imagem.

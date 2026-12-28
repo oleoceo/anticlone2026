@@ -569,6 +569,58 @@ try {
     }
   }
   await checkAccounts("services_restored");
+  const target = process.argv[6];
+  const image = process.argv[7];
+  assert.match(target, /^[a-f0-9]{64}$/);
+  assert.match(image, /^sha256:[a-f0-9]{64}$/);
+  const label = execFileSync(
+    "docker",
+    [
+      "inspect",
+      "--type=container",
+      "-f",
+      '{{index .Config.Labels "anticlone.t6"}}',
+      target,
+    ],
+    { encoding: "utf8" },
+  );
+  assert.equal(label.trim(), "synthetic");
+  for (const [entry, config] of [
+    ["admin/start", { ADMIN_PORT: "0" }],
+    ["public/ingestion", ingestion],
+    ["worker/receipts", collector],
+    ["worker/start", worker],
+  ]) {
+    const local = new URL(accounts.get(entry));
+    local.port = "5432";
+    const env = { ...config, DATABASE_URL: local.href };
+    const result = spawnSync(
+      "docker",
+      [
+        "run",
+        "--rm",
+        "--network",
+        "container:" + target,
+        "--read-only",
+        "--cap-drop=ALL",
+        "--security-opt=no-new-privileges",
+        "--pids-limit=128",
+        ...Object.keys(env).flatMap((key) => ["-e", key]),
+        image,
+        "dist/apps/" + entry + ".js",
+        "--check-config",
+      ],
+      { env: { ...process.env, ...env }, encoding: "utf8", timeout: 15000 },
+    );
+    assert.equal(result.status, 0, entry + " na imagem");
+    assert.ok(
+      result.stdout.trim() === "OK" && result.stderr.length === 0,
+      entry + " saída da imagem",
+    );
+  }
+  console.log(
+    "T6 configuração dos quatro serviços na imagem aprovada com PG17 restaurado.",
+  );
   db = restored;
   const incident = (
     await restored.query("SELECT id FROM incidents WHERE project_id=$1", [

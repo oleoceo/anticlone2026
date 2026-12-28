@@ -150,3 +150,6 @@ No T6 do conjunto, encerrar o pool de services_check após a restauração. Ante
 
 ### Imagem255
 No T6 de scripts/check-services.sh, conferir o contexto isolado do pacote services-local após a instalação. Exigir mesma árvore de arquivos em /app, UID/GID 10001, raiz somente leitura, somente loopback, nenhuma capacidade efetiva e NoNewPrivs. Cada entrada deve carregar e recusar --check-config sem ambiente com código 1, stdout vazio e mensagem própria no stderr. Falha de importação não satisfaz esse contrato.
+
+### Imagem256
+Com o PG17 restaurado, executar na mesma imagem verificada o --check-config de admin, ingestão, coletor com escopo e fila. Cada processo usa seu login restrito no destino. Exigir status zero, OK e stderr vazio. Manter a verificação negativa sem rede e o ciclo funcional do pacote separado. Remover a imagem descartável ao fim do conjunto.
