@@ -212,3 +212,7 @@ Depois da verificação sem rede, o T6 reutiliza o ID da imagem em quatro execu�
 ### Fila e coletor na imagem local
 
 No retorno à candidata, o T6 inicia o coletor com escopo no loopback do namespace do PostgreSQL descartável e fornece a porta atribuída à fila. Cada serviço usa seu próprio contêiner com raiz somente leitura. O painel, a ingestão e o Chromium continuam no host de teste. A entrega sintética fica no coletor local. Este teste não usa Brevo nem valida exposição HTTPS.
+
+### HTTP interno da imagem
+
+O T6 também executa os quatro processos em contêineres simultâneos após o ciclo de eventos. Painel e ingestão usam portas dinâmicas de loopback no namespace do PG17 sintético. O painel recebe um tmpfs privado para a chave efêmera. A sonda Node roda no próprio contêiner administrativo. Não há mapeamento de portas dos serviços. O ensaio não cobre roteamento externo, TLS ou túnel SSH. O Chromium usa a ingestão no host. A sonda interna envia um novo evento sintético e sua retransmissão diretamente à imagem.
