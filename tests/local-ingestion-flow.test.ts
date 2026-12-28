@@ -1,3 +1,5 @@
+import { once } from "node:events";
+import { connect } from "node:net";
 import { readFile } from "node:fs/promises";
 import Fastify from "fastify";
 import { chromium } from "@playwright/test";
@@ -19,8 +21,27 @@ test("T5 • ingestão local recebe Runtime e Legacy em duas origens e isola as 
     const page = await browser.newPage();
     page.setDefaultTimeout(5000);
     async function site() {
-      const server = Fastify();
-      cleanup.unshift(() => server.close());
+      // Chromium can preconnect without sending a request. A bare TCP socket
+      // must not keep this fixture alive while the browser is still open.
+      const server = Fastify({ forceCloseConnections: true });
+      let idle: ReturnType<typeof connect> | undefined = undefined;
+      cleanup.unshift(async () => {
+        let timer: NodeJS.Timeout | undefined;
+        try {
+          await Promise.race([
+            server.close(),
+            new Promise<never>((_, reject) => {
+              timer = setTimeout(
+                () => reject(Error("Site sintético não encerrou em 5 s.")),
+                5000,
+              );
+            }),
+          ]);
+        } finally {
+          clearTimeout(timer);
+          idle?.destroy();
+        }
+      });
       server.get("/", async (_, reply) =>
         reply.type("text/html").send("<title>Teste local</title>"),
       );
@@ -30,7 +51,10 @@ test("T5 • ingestão local recebe Runtime e Legacy em duas origens e isola as 
           reply.type("text/javascript").send(script),
         );
       }
-      return server.listen(listen);
+      const url = await server.listen(listen);
+      idle = connect(Number(new URL(url).port), listen.host);
+      await once(idle, "connect");
+      return url;
     }
     const original = await site(),
       copy = await site();
