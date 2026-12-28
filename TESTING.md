@@ -129,5 +129,8 @@ A partir de clone com histórico, compilar a revisão atual e a referência 218b
 
 No banco restaurado exigir 8, 10 e 12 jobs concluídos, respectivamente, sem mudança na geração ou retorno do projeto apagado. Verificar o mesmo recibo e uma única ocorrência até a troca terminar. Encerrar a ocorrência sintética e confirmar em duas novas visitas que o total chega a 16 jobs e duas entregas locais distintas. A origem deve conservar apenas um recibo. Os dois pacotes iniciais usam os mesmos serviços e esquema 032. Atualizar a referência somente após revisão da compatibilidade das mudanças futuras. Não é reversão de esquema nem teste de entrega externa.
 
+## M5 #153 • Prontidão249
+No T6 do pacote candidato, antes do login, exigir 200 em /live e /ready e 401 em /projects. Revogar e devolver separadamente SELECT em installation_https e UPDATE em projects no banco descartável. Para cada revogação esperar 503 em /ready e 200 em /live. Após o GRANT exigir recuperação no mesmo processo. Conferir no-store, ausência de cookie e corpo mínimo. No Chromium validar a configuração com credenciais e a ausência das rotas na prévia. A referência 218bf94 não implementa as sondagens.
+
 ## M5 #153 • Ingestão250
 Em scripts/verify-services.mjs, confirmar no mesmo processo da ingestão independente a transição de /ready de 200 para 503 e retorno a 200, sem perda de /live. Revogar e devolver separadamente INSERT(event_id) em jobs, UPDATE(expires_at) em active_session_links e DELETE em execution_attempts. Conferir JSON exato. Após as sondagens o mesmo processo deve receber os eventos do ensaio T6.

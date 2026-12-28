@@ -16,6 +16,8 @@ test("T4 • listener separado, origem, login, CSRF e revogação", async () => 
   try {
     expect((await api.inject("/report")).statusCode).toBe(404);
     const page = await browser.newPage();
+    for (const path of ["/live", "/ready"])
+      expect((await page.request.get(url + path)).status()).toBe(404);
     expect((await page.request.get(url + "/report")).status()).toBe(401);
     expect(
       (

@@ -167,5 +167,15 @@ O T6 em scripts/check-services.sh utiliza a referência histórica 218bf94 e o c
 
 Antes de escolher uma versão para homologação, confrontar as migrações, as permissões, o formato dos dados e os artefatos de navegador das duas revisões. Se a revisão anterior não puder interpretar o esquema atual, interromper a troca. A recuperação de backup exige conferência independente da geração de exclusões. Não restaurar um banco antigo apenas para trocar de executável.
 
+### Saúde do painel independente
+Consultar no próprio ambiente do painel com Host localhost e a porta informada na partida. Não publicar as rotas no proxy. Os exemplos usam a porta padrão e não exigem cookie.
+
+```sh
+curl --fail --silent --show-error --max-time 10 http://localhost:4345/live
+curl --fail --silent --show-error --max-time 10 http://localhost:4345/ready
+```
+
+GET /live confirma resposta HTTP do processo. GET /ready repete as verificações de partida do esquema, da geração de recuperação e das restrições da 030, com planos sem execução para cadastro e edição de projetos e configuração HTTPS. Resposta 200 com ok verdadeiro indica sucesso desses controles. Resposta 503 com ok falso exige conferir conectividade, migrações e privilégios antes de liberar o painel. O processo pode recuperar prontidão sem reiniciar. As consultas não comprovam todas as operações de negócio, funcionamento do worker ou entrega SMTP. Evitar sondagens frequentes. A prévia de demonstração não oferece essas rotas.
+
 ### Saúde da ingestão independente
 No processo start:ingestion, consultar GET /live e /ready apenas pelo canal interno na porta de ingestão. O primeiro confirma vida do processo. O segundo verifica a instalação, o projeto ativo, a origem original, o esquema de recuperação e as permissões necessárias para receber observações, enfileirar, renovar e expurgar sessões. O serviço planeja as escritas com EXPLAIN sem executar as operações. Em caso de 503 com ready falso, conferir banco, projeto e concessões antes de encaminhar tráfego. A sondagem não comprova entrega pelo worker. A prévia e a entrada genérica conservam seus controles próprios.
