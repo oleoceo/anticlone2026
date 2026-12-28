@@ -607,9 +607,15 @@ try {
       env: { ...process.env, ...env },
     };
   }
-  async function startWorkerImage(entry, config) {
+  async function startImage(entry, config) {
     const name = "anticlone-t6-" + randomBytes(12).toString("hex");
-    const { args, env } = imageCommand(entry, config, ["--name", name, "--rm"]);
+    const options = ["--name", name, "--rm"];
+    if (entry === "admin/start")
+      options.push(
+        "--tmpfs",
+        "/app/.local:rw,noexec,nosuid,nodev,size=1m,uid=10001,gid=10001,mode=0700",
+      );
+    const { args, env } = imageCommand(entry, config, options);
     const child = spawn("docker", args, {
       env,
       timeout: 60000,
@@ -639,8 +645,12 @@ try {
     const line = await serviceLine(child.stdout);
     if (entry === "worker/receipts")
       assert.ok(/^[1-9][0-9]{0,4}$/.test(line) && Number(line) <= 65535);
-    else assert.ok(line === "Fila local pronta.");
-    return { line, stop };
+    else if (entry === "worker/start") assert.ok(line === "Fila local pronta.");
+    else
+      assert.ok(
+        /^http:\/\/(localhost|127\.0\.0\.1):[1-9][0-9]{0,4}$/.test(line),
+      );
+    return { line, stop, name };
   }
   for (const [entry, config] of [
     ["admin/start", { ADMIN_PORT: "0" }],
@@ -705,7 +715,7 @@ try {
       const panel = await login();
       const api = await start("public/ingestion", ingestion);
       endpoint = api.line + "/events";
-      const launchWorker = total === 12 ? startWorkerImage : start;
+      const launchWorker = total === 12 ? startImage : start;
       const receipts = await launchWorker("worker/receipts", collector);
       worker.WORKER_SMTP_PORT = receipts.line;
       const consumer = await launchWorker("worker/start", worker);
@@ -783,6 +793,35 @@ try {
       await panel.page.close();
       await panel.stop();
       await api.stop();
+      if (total === 12) {
+        const adminImage = await startImage("admin/start", { ADMIN_PORT: "0" });
+        const ingestionImage = await startImage("public/ingestion", ingestion);
+        const probe = spawnSync(
+          "docker",
+          [
+            "exec",
+            "-i",
+            adminImage.name,
+            "/bin/node",
+            "--input-type=module",
+            "-",
+            adminImage.line,
+            ingestionImage.line,
+            project,
+          ],
+          {
+            input: await readFile(
+              new URL("./probe-services-image.mjs", import.meta.url),
+            ),
+            encoding: "utf8",
+            timeout: 20000,
+          },
+        );
+        assert.equal(probe.status, 0, "HTTP interno da imagem");
+        assert.ok(probe.stdout.trim() === "OK" && probe.stderr.length === 0);
+        await ingestionImage.stop();
+        await adminImage.stop();
+      }
       await consumer.stop();
       await receipts.stop();
       await originOffline();
