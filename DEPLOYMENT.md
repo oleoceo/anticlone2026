@@ -208,3 +208,7 @@ O teste confere os arquivos da aplicação contra o manifesto autenticado e comp
 ### Conferência da imagem com o banco restaurado
 
 Depois da verificação sem rede, o T6 reutiliza o ID da imagem em quatro execuções separadas de --check-config. Cada execução compartilha o namespace de rede do PG17 descartável de destino, alcança o banco pelo loopback interno na porta 5432 e recebe somente a configuração da sua entrada e o login sintético correspondente. Essa etapa não acrescenta portas publicadas. O namespace do banco não garante bloqueio de saída. O teste não define a topologia de homologação. A conferência termina antes da escuta de serviços, da manutenção e da entrega SMTP.
+
+### Fila e coletor na imagem local
+
+No retorno à candidata, o T6 inicia o coletor com escopo no loopback do namespace do PostgreSQL descartável e fornece a porta atribuída à fila. Cada serviço usa seu próprio contêiner com raiz somente leitura. O painel, a ingestão e o Chromium continuam no host de teste. A entrega sintética fica no coletor local. Este teste não usa Brevo nem valida exposição HTTPS.
