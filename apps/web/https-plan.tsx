@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { HttpsPlan } from "../admin/https-plan.js";
+import { parseHttpsDestination } from "../shared/https-destination.js";
 
 export class HttpsFieldError extends Error {
   constructor(readonly field: "first" | "second" | "both") {
@@ -13,6 +14,49 @@ export class HttpsFieldError extends Error {
   affects(field: "first" | "second") {
     return this.field === "both" || this.field === field;
   }
+}
+
+// Older rows may satisfy the database constraint without passing HTTPS validation.
+function savedAddress(value: string) {
+  return parseHttpsDestination(value) === null ? "" : value;
+}
+
+function SavedDestinations({ plan }: { plan: HttpsPlan }) {
+  const principal = plan.main === 1 ? plan.first : plan.second;
+  const independent = plan.extra === 1 ? plan.first : plan.second;
+  const origin = URL.parse(principal)?.origin;
+  const sameOrigin = origin && origin === URL.parse(independent)?.origin;
+  return (
+    <div
+      className="https-saved"
+      role="group"
+      aria-label="Destinos HTTPS salvos"
+    >
+      <div className="row">
+        <strong>Destinos HTTPS salvos</strong>
+        <span>Ativação pendente</span>
+      </div>
+      <dl>
+        <div>
+          <dt>Principal</dt>
+          <dd>{principal || "Endereço inválido"}</dd>
+        </div>
+        <div>
+          <dt>Independente</dt>
+          <dd>{independent || "Endereço inválido"}</dd>
+        </div>
+      </dl>
+      {(!plan.first || !plan.second) && (
+        <p>Corrija os endereços salvos inválidos nos campos em branco.</p>
+      )}
+      {sameOrigin && (
+        <p>
+          Os destinos salvos têm a mesma origem. Se ela ficar indisponível,
+          ambos os scripts poderão falhar após a ativação.
+        </p>
+      )}
+    </div>
+  );
 }
 
 export function HttpsEditor({
@@ -31,6 +75,7 @@ export function HttpsEditor({
   run: (action: () => Promise<void>) => Promise<void>;
 }) {
   const [draft, setDraft] = useState<HttpsPlan | null>(null);
+  const [persisted, setPersisted] = useState<HttpsPlan | null>(null);
   const [changed, setChanged] = useState(false);
   const [error, setError] = useState<HttpsFieldError | null>(null);
   const errorId = useId();
@@ -49,7 +94,7 @@ export function HttpsEditor({
     setError(null);
     void run(async () => {
       try {
-        const saved = await request(
+        const saved = (await request(
           path,
           data
             ? {
@@ -61,8 +106,14 @@ export function HttpsEditor({
                 body: JSON.stringify(data),
               }
             : undefined,
-        );
-        setDraft(saved as HttpsPlan);
+        )) as HttpsPlan;
+        const plan = {
+          ...saved,
+          first: savedAddress(saved.first),
+          second: savedAddress(saved.second),
+        };
+        setPersisted(plan.revision ? plan : null);
+        setDraft(plan);
         setChanged(false);
       } catch (cause) {
         if (data && cause instanceof HttpsFieldError) {
@@ -111,6 +162,7 @@ export function HttpsEditor({
           {draft ? "Recarregar cadastro" : "Configurar endereços"}
         </button>
       </div>
+      {persisted && <SavedDestinations plan={persisted} />}
       {draft && (
         <form
           onSubmit={(e) => {

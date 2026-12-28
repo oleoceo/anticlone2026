@@ -97,7 +97,16 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
     }
     const planUrl = url.replace("/kit", "/endpoints/https-plan");
     const plan = page.getByRole("region", { name: "Homologação HTTPS" });
-    await enter(plan.getByRole("button", { name: "Configurar endereços" }));
+    const savedSummary = plan.getByRole("group", {
+      name: "Destinos HTTPS salvos",
+    });
+    const [initialPlan] = await Promise.all([
+      page.waitForResponse(planUrl),
+      enter(plan.getByRole("button", { name: "Configurar endereços" })),
+    ]);
+    expect(initialPlan.status()).toBe(200);
+    await plan.getByLabel("Endereço HTTPS 1").waitFor({ state: "visible" });
+    expect(await savedSummary.count()).toBe(0);
     await plan
       .getByLabel("Endereço HTTPS 1")
       .fill("https://first.example.test/events");
@@ -123,7 +132,33 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
       first: "https://first.example.test/events",
       second: "https://second.example.test/events",
     });
+    async function expectSavedSummary(
+      principal = stored.first,
+      independent = stored.second,
+      sameOrigin = false,
+    ) {
+      await savedSummary.waitFor({ state: "visible" });
+      await savedSummary.getByText("Principal").waitFor();
+      await savedSummary.getByText("Independente").waitFor();
+      await savedSummary.getByText("Ativação pendente").waitFor();
+      const entries = await savedSummary.locator("dl div").all();
+      expect(entries).toHaveLength(2);
+      expect(await entries[0].locator("dt").innerText()).toBe("Principal");
+      expect(await entries[0].locator("dd").innerText()).toBe(principal);
+      expect(await entries[1].locator("dt").innerText()).toBe("Independente");
+      expect(await entries[1].locator("dd").innerText()).toBe(independent);
+      const notice = savedSummary.getByText(
+        "Os destinos salvos têm a mesma origem.",
+      );
+      if (sameOrigin) await notice.waitFor({ state: "visible" });
+      else expect(await notice.count()).toBe(0);
+      const text = (await savedSummary.textContent()) ?? "";
+      expect(text).not.toContain("unsaved.example.test");
+      expect(text).not.toContain("corrected.example.test");
+      expect(await savedSummary.locator("a, [role='link']").count()).toBe(0);
+    }
     await plan.getByText(/Cadastro salvo/).waitFor();
+    await expectSavedSummary();
     const invalid = "https://first.example.test/site/../outro";
     const unsaved = "https://unsaved.example.test";
     const firstField = plan.getByLabel("Endereço HTTPS 1");
@@ -189,6 +224,7 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
       }
       const feedbackText = await rejectDraft();
       await plan.getByText("Alterações ainda não salvas.").waitFor();
+      await expectSavedSummary();
       for (const [input, value] of [
         [firstField, first],
         [secondField, second],
@@ -200,6 +236,7 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
       const correction = field === "first" ? firstField : secondField;
       await correction.fill("https://corrected.example.test/events");
       await expectClear(feedbackText);
+      await expectSavedSummary();
       // Reload with a fresh error so the edit cannot mask a stale description.
       await correction.fill(field === "first" ? first : second);
       await rejectDraft();
@@ -214,6 +251,7 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
       expect(await firstField.inputValue()).toBe(stored.first);
       expect(await secondField.inputValue()).toBe(stored.second);
       await expectClear(feedbackText);
+      await expectSavedSummary();
     }
     const data = saved.request().postDataJSON();
     const headers = {
@@ -260,6 +298,25 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
       ).status(),
     ).toBe(404);
     expect(await (await page.request.get(planUrl)).json()).toEqual(stored);
+    await plan.getByLabel("Distribuição dos scripts").selectOption("shared");
+    await plan.getByLabel("Destino compartilhado").selectOption("2");
+    const [sharedSaved] = await Promise.all([
+      page.waitForResponse(planUrl),
+      enter(plan.getByRole("button", { name: "Salvar endereços" })),
+    ]);
+    expect(sharedSaved.status()).toBe(200);
+    const sharedStored = await sharedSaved.json();
+    expect(sharedStored).toMatchObject({
+      main: 2,
+      extra: 2,
+      shared: true,
+      first: stored.first,
+      second: stored.second,
+    });
+    expect(sharedStored.revision).not.toBe(stored.revision);
+    await plan.getByText(/Cadastro salvo/).waitFor();
+    await expectSavedSummary(stored.second, stored.second, true);
+    await checkWidth("Mesma origem em 360 px");
     await page
       .getByRole("button", { name: "Ver versões", exact: true })
       .click();

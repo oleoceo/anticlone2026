@@ -162,3 +162,8 @@ No T6, depois dos dois aceites locais, encerrar painel e ingestão do host e ini
 
 ### Confiança259
 No estágio local de scripts/check-services.sh, usar o par efêmero do ensaio e uma assinatura válida do perfil services-local. Alterar um dígito da impressão do PEM e exigir código 1. Referências truncadas ou vazias exigem código 2. Em todos os negativos exigir erro específico, stdout vazio e ausência de release e resíduos temporários. Com a referência correta, exigir instalação da candidata. A revisão anterior mantém a chamada de cinco argumentos.
+
+### Homologação264
+Executar tests/https-loopback.test.ts com OpenSSL, PG17 descartável e Node 24. O cliente conecta apenas a 127.0.0.1 e verifica o nome .test contra certificado efêmero. A sonda usa HTTPS até um servidor de teste e Fastify inject até a aplicação. Conferir recusa sem confiança e com nome errado, filtro de método, caminho, Host e Origin e prontidão 503 após arquivamento. Nenhuma resolução externa ou instalação de certificado no sistema. Em Chromium, conferir a separação entre rascunho e destinos HTTPS salvos em 360 px.
+
+Em tests/https-installations-flow.test.ts, preservar o rascunho de A ao salvar e recarregar B no mesmo projeto. Validar os dois destinos e o aviso de origem comum mesmo em caminhos diferentes. Em tests/https-loopback.test.ts, cruzar os dois nomes e certificados independentes e fechar o primeiro listener antes de reconferir o segundo. Ambos usam a mesma aplicação de teste. Em tests/https-destination.test.ts, testar o validador compartilhado por painel e servidor.
