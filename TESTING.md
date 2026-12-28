@@ -141,3 +141,6 @@ Executar o T6 de scripts/check-services.sh na revisão commitada. Antes de abrir
 ### Recuperação252
 
 No candidato limpo, testar configuração parcial, pré-instalação e início com senha, login em Chromium, troca de senha após reinício, invalidação de sessão e saída. Exigir ausência da chave temporária e manter o ensaio por chave em separado. Na recuperação, comparar identificadores dos clusters, recusar as quatro senhas anteriores (28P01) e testar a recusa de conexão de um quinto login válido (42501).
+
+### ACL253
+Executar o T6 do conjunto em dois PG17 descartáveis. Comparar por nome os proprietários e as permissões de esquemas, tabelas, vistas, sequências, colunas e rotinas em public e receipt_service. No destino, retirar UPDATE(description) de t_ingest em transação, exigir diferença de conteúdo e exigir igualdade após ROLLBACK. A ACL do banco e as associações dos papéis têm controles separados em check-restored-acl.sql.

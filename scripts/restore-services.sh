@@ -12,6 +12,9 @@ cluster_id() {
 before=$(cluster_id "$container")
 after=$(cluster_id "$destination")
 [[ $before =~ ^[0-9]+$ && $after =~ ^[0-9]+$ && $before != "$after" ]]
+service_acl() {
+  docker exec -i "$1" psql -XAtq -v ON_ERROR_STOP=1 -U postgres -d "$2"
+}
 services_snapshot() {
   local container=$2
   docker exec -i "$container" psql -XAtq -v ON_ERROR_STOP=1 -U postgres -d "$1" < scripts/public-fingerprint.sql
@@ -20,6 +23,8 @@ SELECT installation,origin FROM receipt_service.scope ORDER BY installation,orig
 SQL
 }
 services_snapshot services_check "$container" > "$tmp/before"
+service_acl "$container" services_check < scripts/service-fingerprint.sql > "$tmp/source-acl"
+test -s "$tmp/source-acl"
 docker exec -i "$destination" psql -Xq -v ON_ERROR_STOP=1 -U postgres <<'SQL'
 CREATE ROLE t_admin LOGIN;
 CREATE ROLE t_ingest LOGIN;
@@ -36,6 +41,19 @@ docker exec "$container" pg_dump -U postgres -Fc services_check |
 docker exec -i "$destination" psql -Xq -v ON_ERROR_STOP=1 -U postgres -d services_restored < scripts/check-restored-acl.sql
 services_snapshot services_restored "$destination" > "$tmp/after"
 cmp "$tmp/before" "$tmp/after"
+# Exercise a column outside the targeted checks, without committing a change.
+{
+  echo 'BEGIN;'
+  echo 'REVOKE UPDATE (description) ON public.projects FROM t_ingest;'
+  cat scripts/service-fingerprint.sql
+  echo 'ROLLBACK;'
+} | service_acl "$destination" services_restored > "$tmp/missing-acl"
+test -s "$tmp/missing-acl"
+status=0
+cmp -s "$tmp/source-acl" "$tmp/missing-acl" || status=$?
+test "$status" -eq 1
+service_acl "$destination" services_restored < scripts/service-fingerprint.sql > "$tmp/restored-acl"
+cmp "$tmp/source-acl" "$tmp/restored-acl"
 docker exec -i "$destination" psql -Xq -v ON_ERROR_STOP=1 -U postgres -d services_restored <<'SQL'
 BEGIN;
 DO $$
