@@ -19,6 +19,14 @@ async function main() {
   let ownsKey = false;
   async function checkReady() {
     await assertLabSchema(db, "admin");
+    // Plan only. Do not create projects, execute triggers or lock an existing row.
+    await db.query(`
+      EXPLAIN INSERT INTO public.projects
+        (id,name,original_origin,description,ticket_cents,conversion_bps)
+        VALUES (NULL,NULL,NULL,NULL,NULL,NULL);
+      EXPLAIN UPDATE public.projects SET name=NULL,description=NULL,ticket_cents=NULL,
+        conversion_bps=NULL,alerts_paused=NULL,revision=NULL WHERE false;
+    `);
     // Migration 030 extends both destination families, while 029 has the same columns.
     const constraints = await db.query(`
       SELECT FROM pg_catalog.pg_constraint c

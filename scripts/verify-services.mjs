@@ -181,14 +181,19 @@ try {
       await probe("/live", 200);
       await probe("/ready", 200);
       if (db === source) {
-        await db.query("REVOKE SELECT ON installation_https FROM t_admin");
-        try {
-          await probe("/ready", 503);
-          await probe("/live", 200);
-        } finally {
-          await db.query("GRANT SELECT ON installation_https TO t_admin");
+        for (const privilege of [
+          "SELECT ON installation_https",
+          "UPDATE ON projects",
+        ]) {
+          await db.query(`REVOKE ${privilege} FROM t_admin`);
+          try {
+            await probe("/ready", 503);
+            await probe("/live", 200);
+          } finally {
+            await db.query(`GRANT ${privilege} TO t_admin`);
+          }
+          await probe("/ready", 200);
         }
-        await probe("/ready", 200);
       }
       assert.equal((await page.request.get(url + "/projects")).status(), 401);
     }
