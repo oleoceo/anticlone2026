@@ -720,3 +720,6 @@ Andar retorno248, ac/fila257. Maestro altera scripts/verify-services.mjs para ex
 
 ### HTTP258 • M5 #153
 Andar retorno248, ac/http258. Maestro integra scripts/verify-services.mjs e scripts/probe-services-image.mjs. T6 com quatro processos simultâneos na imagem, sondagens de ingestão e painel, sessão privada e contagens restauradas. Frontend revisa sessão e isolamento. Sem publicação de portas.
+
+### Confiança259 • M5 #153
+Andar retorno248 ac/confianca259. Maestro implementa em scripts/stage-services.sh a opção de comparar SHA-256 do PEM com referência independente antes da verificação, preservando a chamada local existente. scripts/test-stage.sh cobre aprovação e recusas com material sintético. Painel75 revisa vínculo dos bytes e falhas. Sem alteração de chaves, contas ou distribuição externa.
