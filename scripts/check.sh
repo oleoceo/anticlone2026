@@ -209,18 +209,7 @@ JS
 npm run integration
 
 fingerprint() {
-  docker exec -i "$id" psql -XAtq -v ON_ERROR_STOP=1 -U postgres -d "$1" <<'SQL'
-SET TIME ZONE 'UTC';
-SELECT format(
-  'SELECT %L, count(*), md5(coalesce(string_agg(h, '''' ORDER BY h), ''''))
-     FROM (SELECT md5(to_jsonb(t)::text) AS h FROM public.%I AS t) s',
-  tablename, tablename)
-FROM pg_tables WHERE schemaname='public' ORDER BY tablename
-\gexec
-SELECT format('SELECT %L, last_value, is_called FROM public.%I', sequencename, sequencename)
-FROM pg_sequences WHERE schemaname='public' ORDER BY sequencename
-\gexec
-SQL
+  docker exec -i "$id" psql -XAtq -v ON_ERROR_STOP=1 -U postgres -d "$1" < scripts/public-fingerprint.sql
 }
 
 # Repetir 029 e 030 também com tentativas e eventos reais da suíte sintética.

@@ -117,3 +117,6 @@ Em tests/active-metrics.test.ts, reutilizar deliberadamente um hash em duas orig
 
 ## T5 #214
 Em tests/session-ingestion.test.ts reduzir a validade da sessão sintética para uma hora e conferir o vencimento exato após dois reenvios. Manter a linha bloqueada até observar duas conexões da fixture aguardando o upsert. Liberar a retransmissão e o evento Legacy inédito e conferir renovação por 24 horas. Duplicatas e conflitos subsequentes preservam esse prazo.
+
+## M5 #153 • Retomada246
+Após o encerramento dos quatro serviços em scripts/check-services.sh, restaurar o dump completo de services_check em services_restored criado de template0 no mesmo cluster PG17 descartável. Não reaplicar grants. Comparar o conteúdo sintético de public, sequências e escopo do coletor. Exigir recibo único, função com proprietário sem login e caminho de pesquisa fixo, operações representativas dos quatro papéis e recusa 42501 de escrita direta pelo coletor. A comparação usa o mesmo resumo do T6 de restauração. Os logins já existem no cluster. Não comprova recuperação dos logins em outro servidor, reinicialização dos processos no destino, exclusões ou troca de versão.

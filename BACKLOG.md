@@ -679,3 +679,6 @@ Maestro atualiza a seção Verificação local do README.md e registra a tarefa 
 
 ### P04G6Q · Reconciliação do PR #244
 O PR #245 integrou P04G6J e P04G6M. Maestro preserva os três registros e a orientação do README sobre o Chromium. Conferir o diff documental contra a nova main e solicitar revisão independente antes de publicar o merge local.
+
+### Retomada246 · M5 #153 · T6
+Continuidade após transferência. Falta provar recuperação do conjunto sem perder dados ou permissões. Maestro em ac/m5-retomada246 implementa restauração em PG17 descartável e valida scripts/check-services.sh. Ingestao75 revisa escopo SQL, Frontend revisa aceite do painel, Painel75 verifica cobertura de exclusões e CarolCI confere base e CI, todos somente leitura. Retorno entre versões permanece separado.
