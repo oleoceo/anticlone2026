@@ -11,18 +11,24 @@ export type HttpsPlan = {
   revision: string | null;
 };
 export class PlanConflict extends Error {}
-function normalize(value: unknown) {
+export class InvalidHttpsPlan extends TypeError {
+  constructor(readonly field: "first" | "second" | "both" | "plan") {
+    super("invalid_https_plan");
+  }
+}
+function normalize(value: unknown, field: "first" | "second") {
   if (
     typeof value !== "string" ||
     value.length > 512 ||
     !/^https:\/\/[a-z0-9.-]+(?::443)?(?:\/[a-z0-9._~/-]*)?$/i.test(value)
   )
-    throw new TypeError();
+    throw new InvalidHttpsPlan(field);
   // URL removes dot segments. Reject them before the operator's path changes.
   if (value.split("/").some((part) => part === "." || part === ".."))
-    throw new TypeError();
-  const url = new URL(value);
+    throw new InvalidHttpsPlan(field);
+  const url = URL.parse(value);
   if (
+    !url ||
     isIP(url.hostname) ||
     url.hostname.length > 253 ||
     url.hostname.endsWith(".localhost") ||
@@ -32,7 +38,7 @@ function normalize(value: unknown) {
       .some((p) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(p)) ||
     url.href.length > 512
   )
-    throw new TypeError();
+    throw new InvalidHttpsPlan(field);
   return url.href;
 }
 const columns =
@@ -67,22 +73,23 @@ export async function savePlan(
   if (
     !input ||
     typeof input !== "object" ||
+    Object.keys(input).length !== 6 ||
     Object.keys(input).sort().join(",") !==
       "extra,first,main,revision,second,shared"
   )
-    throw new TypeError();
+    throw new InvalidHttpsPlan("plan");
   const { first, second, main, extra, revision, shared } = input as HttpsPlan;
-  const a = normalize(first),
-    b = normalize(second);
+  const a = normalize(first, "first"),
+    b = normalize(second, "second");
+  if (a === b) throw new InvalidHttpsPlan("both");
   if (
-    a === b ||
     typeof shared !== "boolean" ||
     ![1, 2].includes(main) ||
     ![1, 2].includes(extra) ||
     (shared && main !== extra) ||
     (revision !== null && !validId(revision))
   )
-    throw new TypeError();
+    throw new InvalidHttpsPlan("plan");
   return withProject(db, project, async (client) => {
     const { rows } = await client.query(
       `SELECT h.revision FROM public.installations i LEFT JOIN public.installation_https h ON h.installation_id=i.id WHERE i.project_id=$1 AND i.id=$2`,

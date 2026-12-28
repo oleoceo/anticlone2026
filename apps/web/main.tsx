@@ -295,10 +295,22 @@ function Panel({
       if (res.ok) changes.current?.postMessage("policy-inputs-changed");
     }
     if (path.endsWith("/https-plan") && !res.ok) {
-      if (res.status === 400)
-        throw Error(
-          "Use dois endereços HTTPS diferentes, sem credenciais, parâmetros ou fragmentos. Confira os domínios e remova os segmentos . ou .. do caminho.",
-        );
+      if (res.status === 400) {
+        const error = await res.json().catch(() => null);
+        ensureActive();
+        if (error?.error === "invalid_https_plan") {
+          const field = error.field;
+          if (field === "first" || field === "second")
+            throw Error(
+              `Endereço HTTPS ${field === "first" ? 1 : 2} inválido. Use um domínio HTTPS sem credenciais, parâmetros ou fragmentos. Remova os segmentos . ou .. do caminho.`,
+            );
+          if (field === "both")
+            throw Error(
+              "Os endereços HTTPS 1 e 2 apontam para o mesmo destino. Informe dois endereços diferentes.",
+            );
+        }
+        throw Error("Confira os endereços HTTPS e a distribuição dos scripts.");
+      }
       if (res.status === 409)
         throw Error(
           "Cadastro alterado em outra sessão. Recarregue o cadastro antes de editar.",

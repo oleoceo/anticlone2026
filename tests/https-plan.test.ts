@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { startAdmin } from "../apps/admin/server.js";
 import { Pool } from "pg";
 import { expect, test } from "vitest";
 import { readPlan, savePlan, PlanConflict } from "../apps/admin/https-plan.js";
@@ -61,6 +62,56 @@ test("T3 • destinos privados respeitam instalação, revisão, arquivo e exclu
           savePlan(db, project, id, { ...saved, [field]: address }),
         ).rejects.toBeInstanceOf(TypeError);
       }
+    }
+    const { app, key, url } = await startAdmin(db, null);
+    try {
+      const headers = { host: new URL(url).host, origin: url };
+      const login = await app.inject({
+        method: "POST",
+        url: "/session",
+        headers,
+        payload: { key },
+      });
+      expect(login.statusCode).toBe(204);
+      const session = {
+        ...headers,
+        cookie: login.headers["set-cookie"]!.toString().split(";")[0],
+      };
+      const report = await app.inject({ url: "/report", headers: session });
+      const auth = { ...session, "x-csrf-token": report.json().csrf };
+      const path = `/projects/${project}/installations/${id}/endpoints/https-plan`;
+      const post = (payload: object, suffix = "") =>
+        app.inject({
+          method: "POST",
+          url: path + suffix,
+          headers: auth,
+          payload,
+        });
+      for (const [field, change] of [
+        ["first", { first: data.first + "/../private" }],
+        ["second", { second: "https://example.999" }],
+        ["both", { second: "https://FIRST.example.test:443/" }],
+        ["plan", { extra: 1 }],
+        ["plan", { revision: "invalid" }],
+        ["plan", { unexpected: true }],
+      ] as const) {
+        const input = { ...saved, ...change };
+        await expect(savePlan(db, project, id, input)).rejects.toBeInstanceOf(
+          TypeError,
+        );
+        const response = await post(input);
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toEqual({ error: "invalid_https_plan", field });
+      }
+      const query = await post(data, "?extra=1");
+      expect(query.statusCode).toBe(400);
+      expect(query.json()).toEqual({
+        error: "invalid_https_plan",
+        field: "plan",
+      });
+      expect((await post(data)).statusCode).toBe(409);
+    } finally {
+      await app.close();
     }
     expect(await readPlan(db, project, id)).toEqual(saved);
     const normalized = await savePlan(db, project, id, {

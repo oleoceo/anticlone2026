@@ -128,28 +128,50 @@ test("T4 • kit manual do laboratório por teclado em 360 px", async () => {
     const unsaved = "https://unsaved.example.test";
     const firstField = plan.getByLabel("Endereço HTTPS 1");
     const secondField = plan.getByLabel("Endereço HTTPS 2");
-    await firstField.fill(invalid);
-    await secondField.fill(unsaved);
-    const [rejected] = await Promise.all([
-      page.waitForResponse(planUrl),
-      enter(plan.getByRole("button", { name: "Salvar endereços" })),
-    ]);
-    expect(rejected.status()).toBe(400);
-    await page.getByText(/Confira os domínios/).waitFor();
-    for (const [field, value] of [
-      [firstField, invalid],
-      [secondField, unsaved],
+    for (const [field, first, second, message] of [
+      ["first", invalid, unsaved, "Endereço HTTPS 1 inválido"],
+      ["second", unsaved, invalid, "Endereço HTTPS 2 inválido"],
+      [
+        "both",
+        unsaved,
+        "https://UNSAVED.example.test:443/",
+        "Os endereços HTTPS 1 e 2 apontam para o mesmo destino",
+      ],
     ] as const) {
-      expect(await field.inputValue()).toBe(value);
-      expect(await field.isEditable()).toBe(true);
+      await firstField.fill(first);
+      await secondField.fill(second);
+      const [rejected] = await Promise.all([
+        page.waitForResponse(planUrl),
+        enter(plan.getByRole("button", { name: "Salvar endereços" })),
+      ]);
+      expect(rejected.status()).toBe(400);
+      expect(await rejected.json()).toEqual({
+        error: "invalid_https_plan",
+        field,
+      });
+      const feedback = page.locator("#admin-feedback");
+      await feedback.filter({ hasText: message }).waitFor();
+      expect(await feedback.innerText()).not.toContain("example.test");
+      await plan.getByText("Alterações ainda não salvas.").waitFor();
+      for (const [input, value] of [
+        [firstField, first],
+        [secondField, second],
+      ] as const) {
+        expect(await input.inputValue()).toBe(value);
+        expect(await input.isEditable()).toBe(true);
+      }
+      await checkWidth("Recusa em 360 px · " + field);
+      const [reload] = await Promise.all([
+        page.waitForResponse(planUrl),
+        enter(plan.getByRole("button", { name: "Recarregar cadastro" })),
+      ]);
+      expect(reload.request().method()).toBe("GET");
+      expect(reload.status()).toBe(200);
+      expect(await reload.json()).toEqual(stored);
+      await plan.getByText(/Cadastro salvo/).waitFor();
+      expect(await firstField.inputValue()).toBe(stored.first);
+      expect(await secondField.inputValue()).toBe(stored.second);
     }
-    await checkWidth("Recusa de caminho em 360 px");
-    await enter(plan.getByRole("button", { name: "Recarregar cadastro" }));
-    await plan.getByText(/Cadastro salvo/).waitFor();
-    expect(await plan.getByLabel("Endereço HTTPS 1").inputValue()).toBe(
-      stored.first,
-    );
-    expect(await secondField.inputValue()).toBe(stored.second);
     const data = saved.request().postDataJSON();
     const headers = {
       Origin: admin.url,
