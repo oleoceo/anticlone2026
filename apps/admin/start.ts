@@ -17,7 +17,7 @@ async function main() {
   });
   let admin: Awaited<ReturnType<typeof startAdmin>> | undefined;
   let ownsKey = false;
-  try {
+  async function checkReady() {
     await assertLabSchema(db, "admin");
     // Migration 030 extends both destination families, while 029 has the same columns.
     const constraints = await db.query(`
@@ -33,6 +33,9 @@ async function main() {
         AND strpos(pg_catalog.pg_get_constraintdef(c.oid),required.prefix)>0
     `);
     if (constraints.rowCount !== 4) throw Error();
+  }
+  try {
+    await checkReady();
     await mkdir(".local", { recursive: true, mode: 0o700 });
     const login = await configureLogin(process.env);
     admin = await startAdmin(
@@ -45,6 +48,7 @@ async function main() {
       undefined,
       undefined,
       login,
+      checkReady,
     );
     if (!login) {
       const file = await open(keyPath, "wx", 0o600);
