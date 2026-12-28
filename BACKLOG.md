@@ -708,3 +708,6 @@ Andar retorno248, branch ac/acl253. A auditoria de privilégios selecionados pod
 
 ### Origem254 • M5 #153
 Andar retorno248, branch ac/origem254. A retomada ainda consulta services_check. Maestro altera scripts/verify-services.mjs para recusar conexões à origem sintética durante o ciclo de versões e verificar a origem após reabertura. T6 PG17 e Chromium. Revisão independente Painel75. Nenhuma alteração em contas ou credenciais.
+
+### Imagem255 • M5 #153
+Andar retorno248, ac/imagem255. Falta comprovar a imagem do conjunto de quatro serviços em isolamento. Maestro implementa scripts/services.Dockerfile, scripts/check-services-image.sh e integração em check-services.sh. T6 sintético sem rede, não privilegiado, inventário e carregamento das entradas. Painel75 revisa isolamento. Sem distribuição ou deploy.

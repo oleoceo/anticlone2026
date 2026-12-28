@@ -43,6 +43,7 @@ for suffix in '' -diagnostic; do
 done
 node --test scripts/check-release.test.mjs
 bash scripts/test-stage.sh "$tmp" "$expected"
+bash scripts/check-services-image.sh "$tmp/services"
 # Approved historical baseline after the parser update, with schema 032.
 previous=218bf94dd7211f2d5b1e9770484cb6dcf89e0dd1
 test "$previous" != "$expected"
