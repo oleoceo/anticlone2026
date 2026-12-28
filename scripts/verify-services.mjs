@@ -10,10 +10,14 @@ import { chromium } from "@playwright/test";
 import { Pool } from "pg";
 import { deleteProject } from "../dist/apps/admin/delete-project.js";
 
-const cwd = process.argv[2];
+const candidate = process.argv[2];
+const baseline = process.argv[5];
+let cwd = candidate;
 const connectionString = process.env.DATABASE_URL;
 if (
   !cwd ||
+  !baseline ||
+  baseline === candidate ||
   !/^postgresql:\/\/postgres:[0-9a-f]{40}@127\.0\.0\.1:[0-9]{1,5}\/services_check$/.test(
     connectionString,
   )
@@ -114,14 +118,21 @@ async function start(entry, env) {
   return { line: output.toString().trim(), stop };
 }
 async function site() {
-  const files = new Map();
-  for (const name of ["bootstrap", "legacy"])
-    files.set(
-      "/" + name + ".js",
-      await readFile(join(cwd, "dist/browser", name, "v1.1.0.js")),
-    );
-  const server = createServer((req, res) => {
-    const script = files.get(req.url);
+  const server = createServer(async (req, res) => {
+    const name = new Map([
+      ["/bootstrap.js", "bootstrap"],
+      ["/legacy.js", "legacy"],
+    ]).get(req.url);
+    let script;
+    if (name) {
+      try {
+        script = await readFile(join(cwd, "dist/browser", name, "v1.1.0.js"));
+      } catch {
+        res.writeHead(500).end();
+        return;
+      }
+    }
+    res.setHeader("Cache-Control", "no-store");
     res.setHeader("Content-Type", script ? "text/javascript" : "text/html");
     res.end(script ?? "<title>Teste T6</title>");
   });
@@ -133,11 +144,12 @@ async function site() {
 async function count(sql) {
   return (await db.query("SELECT FROM " + sql)).rowCount;
 }
-async function processed(n) {
+async function processed(n, deliveries = 1) {
   for (let i = 0; i < 100; i++) {
     if (
       (await count("jobs WHERE status='done'")) === n &&
-      (n === 2 || (await count("outbox WHERE sent_at IS NOT NULL")) === 1)
+      (n === 2 ||
+        (await count("outbox WHERE sent_at IS NOT NULL")) === deliveries)
     )
       return;
     await wait(100);
@@ -274,6 +286,19 @@ try {
   visit.setDefaultTimeout(7000);
   async function observe(origin) {
     await visit.goto(origin);
+    const files = ["bootstrap", "legacy"].map(async (name) => {
+      const response = await visit.waitForResponse(
+        (r) =>
+          r.url() === origin + "/" + name + ".js" &&
+          r.request().method() === "GET",
+      );
+      assert.equal(response.status(), 200);
+      assert.equal(response.headers()["cache-control"], "no-store");
+      const expected = await readFile(
+        join(cwd, "dist/browser", name, "v1.1.0.js"),
+      );
+      assert.ok(expected.equals(await response.body()));
+    });
     const accepted = ["runtime", "legacy"].map((source) =>
       visit.waitForResponse(
         (r) =>
@@ -285,6 +310,7 @@ try {
     const args = JSON.stringify([installation, endpoint, [original, copy]]);
     const [responses] = await Promise.all([
       Promise.all(accepted),
+      Promise.all(files),
       visit.addScriptTag({
         type: "module",
         content: `import {bootstrap} from "/bootstrap.js"; import {legacy} from "/legacy.js";bootstrap(...${args});legacy(...${args});`,
@@ -384,61 +410,115 @@ try {
   });
   cleanup.unshift(() => restored.end());
   db = restored;
-  assert.equal(await generation(), current);
-  const panel = await login();
-  endpoint = (await start("public/ingestion", ingestion)).line + "/events";
-  worker.WORKER_SMTP_PORT = (await start("worker/receipts", collector)).line;
-  await start("worker/start", worker);
-  await observe(copy);
-  await processed(8);
-  assert.equal(await count("incident_evidence"), 6);
-  assert.equal(await count("notification_attempts"), 1);
-  const kept = await receipt();
-  assert.equal(kept.length, 1);
-  assert.ok(
-    kept[0].token === before[0].token &&
-      kept[0].receipt_at === before[0].receipt_at,
-  );
-  assert.equal((await source.query("SELECT FROM jobs")).rowCount, 6);
-  const incident = (
-    await source.query("SELECT id FROM incidents WHERE project_id=$1", [
-      project,
-    ])
-  ).rows[0].id;
-  const detail = await panel.get(
-    "/projects/" + project + "/incidents/" + incident,
-  );
-  assert.equal(detail.evidence.length, 6);
-  assert.equal(
-    (await source.query("SELECT FROM incident_evidence")).rowCount,
-    4,
-  );
-  await panel.page
-    .locator("#overview-status")
-    .filter({ hasText: "Visão geral atualizada." })
-    .waitFor();
-  await panel.page
-    .getByRole("navigation", { name: "Principal" })
-    .getByRole("button", { name: "Meus projetos" })
-    .click();
-  const cardRestored = panel.page
-    .locator("#project-" + project)
-    .filter({ hasText: "Conjunto T6" });
-  await cardRestored.waitFor();
-  assert.deepEqual(
-    await cardRestored.locator(".card-numbers strong").allTextContents(),
-    ["1", "1"],
-  );
-  const cards = await panel.get("/projects");
-  assert.equal(cards.length, 1);
-  assert.equal(cards[0].id, project);
-  assert.equal(cards[0].activeIncidents, 1);
-  const notifications = await panel.get("/notifications?project=" + project);
-  assert.equal(notifications.totals.accepted, 1);
-  assert.equal(notifications.items.length, 1);
-  assert.equal(notifications.items[0].delivery, "Entregue localmente");
+  for (const [release, total] of [
+    [candidate, 8],
+    [baseline, 10],
+    [candidate, 12],
+  ]) {
+    cwd = release;
+    assert.equal(await generation(), current);
+    const panel = await login();
+    const api = await start("public/ingestion", ingestion);
+    endpoint = api.line + "/events";
+    const receipts = await start("worker/receipts", collector);
+    worker.WORKER_SMTP_PORT = receipts.line;
+    const consumer = await start("worker/start", worker);
+    await observe(copy);
+    await processed(total);
+    assert.equal(await count("incident_evidence"), total - 2);
+    assert.equal(await count("notification_attempts"), 1);
+    const kept = await receipt();
+    assert.equal(kept.length, 1);
+    assert.ok(
+      kept[0].token === before[0].token &&
+        kept[0].receipt_at === before[0].receipt_at,
+    );
+    assert.equal((await source.query("SELECT FROM jobs")).rowCount, 6);
+    const incident = (
+      await source.query("SELECT id FROM incidents WHERE project_id=$1", [
+        project,
+      ])
+    ).rows[0].id;
+    const detail = await panel.get(
+      "/projects/" + project + "/incidents/" + incident,
+    );
+    assert.equal(detail.evidence.length, total - 2);
+    assert.equal(
+      (await source.query("SELECT FROM incident_evidence")).rowCount,
+      4,
+    );
+    await panel.page
+      .locator("#overview-status")
+      .filter({ hasText: "Visão geral atualizada." })
+      .waitFor();
+    await panel.page
+      .getByRole("navigation", { name: "Principal" })
+      .getByRole("button", { name: "Meus projetos" })
+      .click();
+    const cardRestored = panel.page
+      .locator("#project-" + project)
+      .filter({ hasText: "Conjunto T6" });
+    await cardRestored.waitFor();
+    assert.deepEqual(
+      await cardRestored.locator(".card-numbers strong").allTextContents(),
+      ["1", "1"],
+    );
+    const cards = await panel.get("/projects");
+    assert.equal(cards.length, 1);
+    assert.equal(cards[0].id, project);
+    assert.equal(cards[0].activeIncidents, 1);
+    const notifications = await panel.get("/notifications?project=" + project);
+    assert.equal(notifications.totals.accepted, 1);
+    assert.equal(notifications.items.length, 1);
+    assert.equal(notifications.items[0].delivery, "Entregue localmente");
+    if (total === 12) {
+      // A new incident must still be deliverable after the round trip.
+      assert.equal(
+        (
+          await restored.query(
+            "UPDATE incidents SET closed_at=clock_timestamp() WHERE id=$1 AND closed_at IS NULL",
+            [incident],
+          )
+        ).rowCount,
+        1,
+      );
+      await observe(copy);
+      await processed(14, 2);
+      await observe(copy);
+      await processed(16, 2);
+      assert.equal(await count("incidents"), 2);
+      assert.equal(await count("notification_attempts"), 2);
+      const delivered = await receipt();
+      assert.equal(delivered.length, 2);
+      assert.ok(
+        delivered.some(
+          (row) =>
+            row.token === before[0].token &&
+            row.receipt_at === before[0].receipt_at,
+        ),
+      );
+      assert.ok(delivered.some((row) => row.token !== before[0].token));
+      const updated = await panel.get("/notifications?project=" + project);
+      assert.equal(updated.totals.accepted, 2);
+      assert.equal(
+        (await source.query("SELECT FROM notification_attempts")).rowCount,
+        1,
+      );
+    }
+    await panel.page.close();
+    await panel.stop();
+    await api.stop();
+    await consumer.stop();
+    await receipts.stop();
+    assert.equal(await generation(), current);
+    assert.equal(
+      (await restored.query("SELECT FROM projects WHERE id=$1", [removed]))
+        .rowCount,
+      0,
+    );
+  }
   console.log(
-    "T6 conjunto aprovado com oito eventos e um único recibo após restauração.",
+    "T6 aprovado com retorno à referência e retomada, dezesseis eventos e dois recibos para duas ocorrências.",
   );
 } finally {
   for (const close of cleanup)

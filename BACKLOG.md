@@ -687,3 +687,6 @@ Retomada246 • segunda etapa no mesmo PR. Maestro altera scripts/verify-service
 
 ### Instalação247 • M5 #153
 Preparar instalação local reproduzível para Hermes antes da VPS. Pacote services-local continua limitado a loopback. Maestro integra em ac/instalacao247, scripts/stage-services.sh, DEPLOYMENT e T6. Frontend em ac/verificador247 implementa scripts/check-release.mjs e scripts/check-release.test.mjs para conferir a árvore extraída. Ingestao75 em ac/migracao247 implementa scripts/migrate-services.sh e scripts/test-migrate-services.sh para banco vazio PG17 descartável com trava transacional. Painel75 revisa riscos do pacote e CarolCI monitora #246. Contratos de interface sob responsabilidade do Maestro. Sem alteração da VPS.
+
+### Retorno248 • M5 #153
+Maestro em ac/retorno248 integra scripts/check-services.sh e verify-services.mjs. Após recuperar no pacote atual, alternar os quatro processos para a referência assinada 218bf94 e voltar ao atual sem trocar o banco. Verificar progresso, geração, ausência do projeto removido, painel e recibo. Ingestao75 revisa segurança da restauração e Frontend o aceite no navegador. CarolCI acompanha 246/247. Sem VPS.

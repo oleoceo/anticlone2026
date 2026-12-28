@@ -32,6 +32,12 @@ for suffix in '' -diagnostic; do
 done
 node --test scripts/check-release.test.mjs
 bash scripts/test-stage.sh "$tmp" "$expected"
+# Approved historical baseline after the parser update, with schema 032.
+previous=218bf94dd7211f2d5b1e9770484cb6dcf89e0dd1
+test "$previous" != "$expected"
+bash scripts/package.sh --services-local "$previous" > "$tmp/previous.tar.gz"
+node "$signature" sign-services "$tmp/private.pem" "$previous" "$tmp/previous.tar.gz" "$tmp/previous.sig"
+bash scripts/stage-services.sh "$tmp/public.pem" "$previous" "$tmp/previous.tar.gz" "$tmp/previous.sig" "$tmp/baseline"
 docker exec "${1:?}" createdb -U postgres services_check
 (
   export PGHOST=127.0.0.1 PGUSER=postgres PGDATABASE=services_check PGCONNECT_TIMEOUT=5
@@ -43,4 +49,4 @@ docker exec "${1:?}" createdb -U postgres services_check
   unset PGPASSWORD PGSERVICE PGSERVICEFILE PGHOSTADDR
   bash scripts/migrate-services.sh "$tmp/services/db"
 )
-DATABASE_URL="${restore_url%/*}/services_check" node scripts/verify-services.mjs "$tmp/services" "$1" "$tmp"
+DATABASE_URL="${restore_url%/*}/services_check" node scripts/verify-services.mjs "$tmp/services" "$1" "$tmp" "$tmp/baseline"
