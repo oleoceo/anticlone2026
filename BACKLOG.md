@@ -693,3 +693,6 @@ Maestro em ac/retorno248 integra scripts/check-services.sh e verify-services.mjs
 
 ### Prontidão249 • M5 #153
 Para detectar indisponibilidade após instalação, Maestro reutiliza o andar retorno248 em ac/prontidao249. apps/admin/start.ts e server.ts oferecem GET /live e /ready apenas no painel independente local. Reutilizar validação inicial sem abrir nova rota na prévia. Exercitar revogação e recuperação com t_admin em scripts/verify-services.mjs. Frontend revisa isolamento HTTP, Ingestao75 revisa banco e Painel75 revisa cobertura. Sem infraestrutura.
+
+### Ingestão250 • M5 #153
+O serviço pode anunciar /ready mesmo após perda de INSERT na fila. Reutilizar andar instalacao247, branch ac/ingestao250. Maestro mantém apps/public/app.ts e ingestion.ts e documentação. Frontend implementa só controles T6 em scripts/verify-services.mjs. Ingestao75 revisa privilégios da ingestão e Painel75 avalia regressões da prontidão. Testar PG17 e Chromium, sem serviços externos.

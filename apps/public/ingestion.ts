@@ -1,6 +1,7 @@
 import { labOrigin, validId } from "../admin/origin-access.js";
 import { assertRecoverySchema } from "../lab/startup.js";
 import { localDatabase } from "../shared/local-db.js";
+import { checkSessionWrites } from "./session-links.js";
 import { createApp } from "./app.js";
 
 async function main() {
@@ -23,7 +24,7 @@ async function main() {
     for (const signal of ["SIGINT", "SIGTERM"])
       process.on(signal, () => resolve());
   });
-  try {
+  async function checkReady() {
     await assertRecoverySchema(db);
     await db.query(`
       SELECT installation_id,source,event_id,payload,session_hash FROM public.observations LIMIT 0;
@@ -34,6 +35,10 @@ async function main() {
       SELECT project_id,installation_id,origin,lookup_hash,session_hash,expires_at FROM public.active_session_links LIMIT 0;
       SELECT project_id,installation_id,origin,session_hash,expires_at FROM public.execution_attempts LIMIT 0;
     `);
+    await checkSessionWrites(db);
+  }
+  try {
+    await checkReady();
     const {
       rows: [row],
     } = await db.query(
@@ -52,6 +57,7 @@ async function main() {
       project: row.project_id,
       original,
       copy,
+      checkReady,
     });
     try {
       const url = await app.listen({ host: "127.0.0.1", port: Number(port) });

@@ -519,3 +519,6 @@ PR #247 aprovado na CI 52376643928. T6 local com Chromium e PostgreSQL 17 passou
 
 ### Prontidão249 • M5 #153 sobre 6de2650
 Painel independente com sondagens locais de processo e prontidão. Frontend orientou os controles de Host, login e prévia. Ingestao75 apontou o risco de edição indisponível com prontidão positiva. Painel75 revisou o ensaio. Passaram tipos, ESLint focado, três testes administrativos em Chromium, build e T6 PG17 com perda e recuperação de duas permissões, restauração, troca de pacotes, dezesseis eventos e dois recibos. A prévia não recebe essas rotas. Nenhuma alteração da VPS.
+
+### Ingestão250 • M5 #153
+Prontidão da ingestão separada agora valida novamente as condições de partida e planeja o UPSERT e o expurgo reais sem executar escritas. Frontend implementou os controles de disponibilidade, Painel75 conferiu contratos e Ingestao75 revisou permissões e o diff. Passaram tipos, lint focado, build e T6 PG17/Chromium com três revogações independentes, recuperação no mesmo processo, troca de versão, 16 eventos e dois recibos. Sem alterações de infraestrutura.
