@@ -702,3 +702,6 @@ Antes de ativar o pacote, validar ambiente, banco e escopo das quatro entradas p
 
 ### Recuperação252 • M5 #153
 Andar retorno248, branch ac/recuperacao252. Maestro integra check-services.sh, restore-services.sh e verify-services.mjs para segundo cluster sintético PG17 com identidades e senhas novas. Frontend implementa scripts/check-admin-account.mjs, Ingestao75 scripts/check-restored-acl.sql. Painel75 revisa isolamento. Provar login sem criação de chave e recuperação com dados e permissões em cluster distinto. Sem VPS.
+
+### ACL253 • M5 #153
+Andar retorno248, branch ac/acl253. A auditoria de privilégios selecionados pode omitir diferenças por coluna entre origem e restauração. Maestro compara permissões e proprietários por nome em scripts/restore-services.sh e scripts/service-fingerprint.sql. T6 com controle negativo transacional sintético e revisão independente por Ingestao75. Sem tocar em contas ou dados externos.
