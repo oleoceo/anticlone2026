@@ -170,6 +170,33 @@ try {
     });
     page.setDefaultTimeout(7000);
     assert.equal((await page.request.get(url + "/projects")).status(), 401);
+    if (cwd === candidate) {
+      async function probe(path, status) {
+        const response = await page.request.get(url + path);
+        assert.equal(response.status(), status);
+        assert.equal(response.headers()["cache-control"], "no-store");
+        assert.equal(response.headers()["set-cookie"], undefined);
+        assert.deepEqual(await response.json(), { ok: status === 200 });
+      }
+      await probe("/live", 200);
+      await probe("/ready", 200);
+      if (db === source) {
+        for (const privilege of [
+          "SELECT ON installation_https",
+          "UPDATE ON projects",
+        ]) {
+          await db.query(`REVOKE ${privilege} FROM t_admin`);
+          try {
+            await probe("/ready", 503);
+            await probe("/live", 200);
+          } finally {
+            await db.query(`GRANT ${privilege} TO t_admin`);
+          }
+          await probe("/ready", 200);
+        }
+      }
+      assert.equal((await page.request.get(url + "/projects")).status(), 401);
+    }
     await page.goto(url);
     await page
       .getByLabel("Chave local")

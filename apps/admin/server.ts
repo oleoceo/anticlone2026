@@ -97,6 +97,7 @@ export async function startAdmin(
   kit?: ReturnType<typeof createKitReader>,
   evaluator?: LabEvaluator,
   loginCheck?: LoginCheck,
+  checkReady?: () => Promise<void>,
 ) {
   const app = Fastify({ forceCloseConnections: true, bodyLimit: 1024 });
   const sessions = createAdminSessions({ now });
@@ -137,6 +138,21 @@ export async function startAdmin(
     )
       return reply.code(403).send();
   });
+  if (report === null && checkReady) {
+    let pending: Promise<void> | undefined;
+    app.get("/live", async () => ({ ok: true }));
+    app.get("/ready", async (_req, reply) => {
+      try {
+        pending ??= checkReady().finally(() => {
+          pending = undefined;
+        });
+        await pending;
+        return { ok: true };
+      } catch {
+        return reply.code(503).send({ ok: false });
+      }
+    });
+  }
   const extract = (header?: string) =>
     header
       ?.split(/;\s*/)

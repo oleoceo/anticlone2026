@@ -48,6 +48,7 @@ test("T4 • conta privada em 360 px preserva sessão, CSRF e saída sem aceitar
     undefined,
     undefined,
     check,
+    async () => {},
   );
   try {
     const browser = await chromium.launch();
@@ -57,6 +58,17 @@ test("T4 • conta privada em 360 px preserva sessão, CSRF e saída sem aceitar
       });
       page.setDefaultTimeout(5000);
       const { url } = admin;
+      for (const path of ["/live", "/ready"]) {
+        expect((await page.request.get(url + path)).status()).toBe(200);
+        expect(
+          (
+            await admin.app.inject({
+              url: path,
+              headers: { host: "other.test" },
+            })
+          ).statusCode,
+        ).toBe(403);
+      }
       await page.goto(url);
       const login = (data: object) =>
         page.request.post(url + "/session", { headers: { Origin: url }, data });
