@@ -1,3 +1,4 @@
+import { checkAdminAccount } from "./check-admin-account.mjs";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
@@ -23,6 +24,15 @@ if (
   )
 )
   throw Error("Banco local descartável obrigatório.");
+const restoreUrl = process.env.RESTORE_SERVICES_URL;
+delete process.env.RESTORE_SERVICES_URL;
+if (
+  !/^postgresql:\/\/postgres:[0-9a-f]{40}@127\.0\.0\.1:[0-9]{1,5}\/services_restored$/.test(
+    restoreUrl,
+  ) ||
+  new URL(restoreUrl).port === new URL(connectionString).port
+)
+  throw Error("Destino local independente obrigatório.");
 const source = new Pool({ connectionString });
 let db = source;
 const cleanup = [() => source.end()];
@@ -178,6 +188,11 @@ try {
 
   const browser = await chromium.launch();
   cleanup.unshift(() => browser.close());
+  await checkAdminAccount({
+    cwd: candidate,
+    connectionString: accounts.get("admin/start"),
+    browser,
+  });
   async function login() {
     const { line: url, stop } = await start("admin/start", { ADMIN_PORT: "0" });
     const page = await browser.newPage({
@@ -505,28 +520,51 @@ try {
   assert.notEqual(current, previous);
   execFileSync(
     "bash",
-    ["scripts/restore-services.sh", process.argv[3], process.argv[4]],
+    [
+      "scripts/restore-services.sh",
+      process.argv[3],
+      process.argv[4],
+      process.argv[6],
+    ],
     {
       stdio: "inherit",
-      env: {
-        ...process.env,
-        DATABASE_URL: undefined,
-        POSTGRES_PASSWORD: undefined,
-      },
+      env: Object.fromEntries(
+        Object.entries(process.env).filter(
+          ([key]) => !["DATABASE_URL", "POSTGRES_PASSWORD"].includes(key),
+        ),
+      ),
     },
   );
-  function restoredUrl(value) {
-    const url = new URL(value);
-    url.pathname = "/services_restored";
-    return url.href;
-  }
-  for (const [entry, value] of accounts)
-    accounts.set(entry, restoredUrl(value));
-  await checkAccounts("services_restored");
-  const restored = new Pool({
-    connectionString: restoredUrl(connectionString),
-  });
+  const restored = new Pool({ connectionString: restoreUrl });
   cleanup.unshift(() => restored.end());
+  const identity = async (pool) =>
+    (await pool.query("SELECT system_identifier FROM pg_control_system()"))
+      .rows[0].system_identifier;
+  assert.notEqual(await identity(source), await identity(restored));
+  for (const [entry, user] of [
+    ...Object.entries(services),
+    ["outside", "t_outside"],
+  ]) {
+    const password = randomBytes(24).toString("hex");
+    await restored.query(`ALTER ROLE ${user} PASSWORD '${password}'`);
+    const url = new URL(restoreUrl);
+    url.username = user;
+    url.password =
+      entry === "outside" ? password : new URL(accounts.get(entry)).password;
+    const refused = new Pool({ connectionString: url.href });
+    try {
+      await assert.rejects(refused.query("SELECT 1"), {
+        code: entry === "outside" ? "42501" : "28P01",
+      });
+    } finally {
+      await refused.end();
+    }
+    if (entry !== "outside") {
+      url.password = password;
+      accounts.set(entry, url.href);
+    }
+  }
+  await checkAccounts("services_restored");
   db = restored;
   for (const [release, total] of [
     [candidate, 8],

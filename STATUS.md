@@ -525,3 +525,5 @@ Prontidão da ingestão separada agora valida novamente as condições de partid
 
 ### Pré-instalação251 • M5 #153
 As quatro entradas aceitam --check-config. Ingestao75 implementou fila e recibos, Frontend os controles T6 e Painel75 revisou os efeitos a evitar. Tipos, lint focado, build e T6 PG17/Chromium passaram no WSL. Conferência sem criar chave e sem movimentar a fila. Após a ativação normal, 16 eventos e dois recibos na troca dos pacotes. Validação real de hosts e SMTP segue para a VPS.
+
+M5 #153 • Recuperação252. T6 local em 1e14dd2 aprovado com dois clusters PG17 descartáveis, autenticação por senha no pacote e por chave em separado, recusa das credenciais antigas, ACLs restauradas, retorno à referência e retomada com 16 eventos e dois recibos locais. Sem VPS, envio externo ou mudança de esquema. A prova entre clusters no mesmo host não inclui perda do host nem migrações incompatíveis.

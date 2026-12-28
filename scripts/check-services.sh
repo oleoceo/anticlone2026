@@ -10,7 +10,18 @@ restore_url=$DATABASE_URL
 unset DATABASE_URL POSTGRES_PASSWORD
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
-trap 'rm -rf -- "$tmp"' EXIT
+target=
+cleanup() {
+  local result=$?
+  if [[ $target =~ ^[a-f0-9]{64}$ && $target != "$1" ]]; then
+    docker stop -t 5 "$target" >/dev/null || result=1
+  fi
+  rm -rf -- "$tmp"
+  exit "$result"
+}
+trap 'cleanup "${1:-}"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 expected=$(git rev-parse HEAD)
 signature=scripts/lab-signature.mjs
 archive="$tmp/services.tar.gz"
@@ -49,4 +60,15 @@ docker exec "${1:?}" createdb -U postgres services_check
   unset PGPASSWORD PGSERVICE PGSERVICEFILE PGHOSTADDR
   bash scripts/migrate-services.sh "$tmp/services/db"
 )
-DATABASE_URL="${restore_url%/*}/services_check" node scripts/verify-services.mjs "$tmp/services" "$1" "$tmp" "$tmp/baseline"
+password=$(openssl rand -hex 20)
+target=$(POSTGRES_PASSWORD="$password" docker run -d --rm --label anticlone.t6=synthetic -e POSTGRES_PASSWORD -p 127.0.0.1::5432 postgres:17-alpine)
+[[ $target =~ ^[a-f0-9]{64}$ && $target != "$1" ]]
+port=$(docker port "$target" 5432/tcp | cut -d: -f2)
+[[ $port =~ ^[0-9]+$ ]]
+for attempt in {1..30}; do
+  if docker exec "$target" pg_isready -q -h 127.0.0.1 -U postgres; then break; fi
+  sleep 1
+done
+docker exec "$target" pg_isready -q -h 127.0.0.1 -U postgres
+RESTORE_SERVICES_URL="postgresql://postgres:$password@127.0.0.1:$port/services_restored" \
+DATABASE_URL="${restore_url%/*}/services_check" node scripts/verify-services.mjs "$tmp/services" "$1" "$tmp" "$tmp/baseline" "$target"

@@ -60,7 +60,7 @@ O laboratório roda como 10001:10001, sem capabilities, com no-new-privileges, r
 
 O banco da imagem recebe apenas migrações e dados sintéticos. O papel lab_app não é superusuário. A senha aleatória é exclusiva do ensaio e pode ser lida por quem administra o Docker enquanto o contêiner está ativo. Não reutilizar esse modelo para segredos externos. A preparação de homologação ainda exige imagem com procedência independente, separação dos serviços e gestão de segredos em ambiente delegado.
 
-Em caso de recusa na inicialização, conferir a conexão local, as migrações até 028, os privilégios de leitura e o contrato de apps/lab/startup.ts antes de reiniciar. O processo não imprime credenciais ou mensagens do banco. Usar o controle do preview com trava exclusiva e diretório privado por instância, pois a inicialização remove a chave anterior.
+Em caso de recusa na inicialização, conferir a conexão local, as migrações até 028 para esse diagnóstico isolado, os privilégios de leitura e o contrato de apps/lab/startup.ts antes de reiniciar. O processo não imprime credenciais ou mensagens do banco. Usar o controle do preview com trava exclusiva e diretório privado por instância, pois a inicialização remove a chave anterior.
 
 ## Diagnóstico local independente
 
@@ -80,7 +80,7 @@ O ensaio local #192 requer histórico Git completo e cache das duas revisões. E
 
 ### Ensaio local do painel privado sem demonstração
 
-No pacote local extraído com dependências de execução, `npm run start:admin` abre somente o painel em `http://localhost:4345`. A variável ADMIN_PORT aceita outra porta ou 0 para alocação automática. O endereço é impresso quando a chave está pronta. Use um banco PG17 local dedicado com as migrações 001 a 030 aplicadas e DATABASE_URL no formato `postgresql://USUARIO:SENHA@127.0.0.1:PORTA/BANCO`. Usuário e banco aceitam identificadores simples em minúsculas. A senha aceita letras, números, hífen e sublinhado. Não há migração automática.
+No pacote local extraído com dependências de execução, `npm run start:admin` abre somente o painel em `http://localhost:4345`. A variável ADMIN_PORT aceita outra porta ou 0 para alocação automática. O endereço é impresso quando a chave está pronta. Use um banco PG17 local dedicado com as migrações 001 a 032 aplicadas e DATABASE_URL no formato `postgresql://USUARIO:SENHA@127.0.0.1:PORTA/BANCO`. O host deve ser 127.0.0.1. Usuário e banco aceitam identificadores simples em minúsculas de até 63 caracteres. A senha aceita letras, números, hífen e sublinhado. Não há migração automática.
 
 A chave temporária fica em `.local/private-admin.key` com permissão 0600. A saída por SIGTERM ou SIGINT remove a chave. Outra instância recusa sobrescrevê-la. Após interrupção abrupta, confirme que não há processo ativo nesse diretório antes de retirar uma chave residual. O cookie é separado do laboratório. Use um diretório privado e apenas serviços locais confiáveis, pois cookies de localhost podem chegar a outras portas.
 
@@ -92,7 +92,7 @@ No pacote extraído com dependências de execução, use `npm run start:worker` 
 
 O processo consome as tarefas da instalação para o original e a cópia configurada. Outras origens ficam pendentes. A saída exige vínculo entre projeto e instalação e evidências da instalação na origem da cópia. Origens misturadas impedem o envio. A reserva é persistida antes do contato SMTP. Um recibo gravado pelo coletor pode confirmar a tentativa no reinício. Sem recibo nem confirmação persistida, a tentativa permanece sem reenvio automático. Um coletor SMTP comum não grava recibos no banco. A confirmação de transporte não comprova leitura.
 
-SIGTERM ou SIGINT solicita encerramento após o trabalho em curso. Falha de banco encerra o processo com erro. Para retorno, pare o serviço antes de retomar o laboratório em seu banco próprio. Nenhuma migração nova. Este ensaio não provisiona ingestão, coletor, supervisor de processo ou entrega externa.
+SIGTERM ou SIGINT solicita encerramento após o trabalho em curso. Falha de banco encerra o processo com erro. Para retorno, pare o serviço antes de retomar o laboratório em seu banco próprio. O modo Brevo requer 031. Este ensaio não provisiona ingestão, coletor, supervisor de processo ou entrega externa.
 
 ### Ingestão HTTP local · M5 #153
 
@@ -104,7 +104,7 @@ Nos módulos Runtime e Legacy use a configuração padrão sem reportLabPath. A 
 
 ### Coletor independente de recibos SMTP · M5 #153
 
-Para testar notificações sem iniciar sites ou dados de demonstração, execute `npm run start:receipts` antes da fila. Use o mesmo banco local dedicado, WORKER_INSTALLATION_ID e WORKER_COPY_ORIGIN da fila. WORKER_SMTP_PORT define a porta do coletor em 127.0.0.1. O valor 0 solicita uma porta livre e o processo imprime o número escolhido. Configure a fila com esse número antes de iniciar `npm run start:worker`. Uma tentativa sem confirmação não é reenviada automaticamente.
+Para testar notificações sem iniciar sites ou dados de demonstração, execute `npm run start:receipts` antes da fila. Use o mesmo banco local dedicado, WORKER_INSTALLATION_ID e WORKER_COPY_ORIGIN da fila. RECEIPT_MODE aceita local (padrão) ou scoped (função restrita descrita abaixo). WORKER_SMTP_PORT define a porta do coletor em 127.0.0.1. O valor 0 solicita uma porta livre e o processo imprime o número escolhido. Configure a fila com esse número antes de iniciar `npm run start:worker`. Uma tentativa sem confirmação não é reenviada automaticamente.
 
 O coletor de teste só aceita o envelope de worker@example.test para owner@example.test e mensagens de até 64 KiB. A identificação da mensagem deve corresponder a uma tentativa pendente ou incerta da instalação e às evidências da origem configurada. A confirmação SMTP vem após a gravação do recibo no banco. Não há armazenamento do corpo, encaminhamento, autenticação SMTP ou TLS. Restrinja o ensaio ao loopback em ambiente de confiança. O recibo comprova aceitação local e não comprova entrega em uma caixa externa.
 
@@ -118,13 +118,13 @@ O ensaio de `scripts/check.sh` gera o pacote duas vezes, compara os bytes, assin
 
 ### Alertas automáticos via Brevo · M5 #153
 
-A fila independente usa o coletor local por padrão. Após aplicar 031, o modo opcional exige WORKER_TRANSPORT=brevo, instalação e origem controladas conforme a fila local, sem WORKER_SMTP_PORT. Injetar apenas no processo da fila SMTP_HOST=smtp-relay.brevo.com, SMTP_PORT=587, SMTP_REQUIRE_TLS=true, SMTP_USER, SMTP_PASSWORD, SMTP_FROM e SMTP_TO. Usar remetente verificado e uma única caixa autorizada. Não armazenar valores privados no repositório ou pacote.
+A fila independente usa o coletor local por padrão. Após aplicar 031, o modo opcional exige WORKER_TRANSPORT=brevo, instalação e origem controladas conforme a fila local, com WORKER_SMTP_PORT ausente do ambiente. Uma string vazia também é recusada. Injetar apenas no processo da fila SMTP_HOST=smtp-relay.brevo.com, SMTP_PORT=587, SMTP_REQUIRE_TLS=true, SMTP_USER, SMTP_PASSWORD, SMTP_FROM e SMTP_TO. Usar remetente verificado e uma única caixa autorizada. Não armazenar valores privados no repositório ou pacote.
 
 A ativação processa também alertas pendentes da instalação no escopo da origem. Conferir a fila antes de ativar e manter um único transporte por instalação. A reserva da tentativa precede o envio. O banco guarda o marcador brevo. O painel indica aceite pelo servidor SMTP, sem confirmar chegada à caixa. Resultado incerto exige conferência manual sem reenvio automático. Para interromper, pausar os alertas e encerrar a fila. Preservar 031 e o histórico ao desativar o transporte.
 
 ### Permissões no ensaio conjunto · M5 #153
 
-O T6 de scripts/check-services.sh usa exclusivamente o PostgreSQL 17 descartável do teste. scripts/verify-services.mjs provisiona quatro logins efêmeros no cluster e aplica scripts/service-grants.sql ao banco services_check. A conta de preparação cria a instalação de teste via painel e vincula o coletor à instalação e origem cadastradas. Cada processo recebe somente sua própria conexão. O modo RECEIPT_MODE=scoped requer a função receipt_service.confirm com proprietário sem login e privilégios limitados. O modo local anterior continua disponível para o ensaio isolado de recibos.
+O T6 de scripts/check-services.sh usa dois clusters PostgreSQL 17 descartáveis. scripts/verify-services.mjs provisiona quatro logins efêmeros no cluster e aplica scripts/service-grants.sql ao banco services_check. A conta de preparação cria a instalação de teste via painel e vincula o coletor à instalação e origem cadastradas. Cada processo recebe somente sua própria conexão. O modo RECEIPT_MODE=scoped requer a função receipt_service.confirm com proprietário sem login e privilégios limitados. O modo local anterior continua disponível para o ensaio isolado de recibos.
 
 O teste verifica acessos negados, inicialização com privilégios revogados, cadastro, ingestão, incidente, recibo, reinício e leitura no painel. As concessões são específicas do ensaio. A ingestão ainda possui exclusão direta para expurgo e os bloqueios FOR SHARE exigem permissão de atualização de uma coluna. A segregação por linha dos serviços, a gestão completa do painel e as permissões do ambiente remoto precisam de validação própria. Não aplicar os logins descartáveis na VPS.
 
@@ -154,7 +154,7 @@ O destino não pode existir. O instalador autentica os bytes, rejeita links, cam
 
 ### Inicialização de banco vazio
 
-Hermes deve identificar um banco PG17 dedicado vazio, sem outras conexões, e um proprietário de migração distinto dos logins de execução. Selecionar explicitamente PGHOST, PGPORT, PGDATABASE e PGUSER no ambiente e um PGPASSFILE privado. Conferir o destino antes de iniciar. Não usar banco de manutenção, dados reais ou conta da aplicação.
+Hermes deve identificar um banco PG17 dedicado vazio, sem outras conexões, e um proprietário de migração distinto dos logins de execução. Selecionar explicitamente PGHOST, PGPORT, PGDATABASE e PGUSER no ambiente e um PGPASSFILE privado. O instalador recusa PGHOST com vírgula, PGHOSTADDR ou PGSERVICE preenchidos e ignora PGSERVICEFILE e PGOPTIONS. Conferir o destino antes de iniciar. Não usar banco de manutenção, dados reais ou conta da aplicação.
 
 ```bash
 bash scripts/migrate-services.sh "$RELEASE_DIR/db"
@@ -194,3 +194,7 @@ node dist/apps/worker/receipts.js --check-config
 A única opção aceita é --check-config. Sem opção o processo inicia normalmente. No modo de conferência, exigir código zero e a linha OK. A validação conecta ao banco com o login do serviço, confere esquema, permissões e configuração aplicáveis e fecha a conexão. Não cria chave administrativa, não abre portas, não executa expurgo, não reconcilia recibos nem envia mensagens. Em caso de erro, corrigir a configuração antes de iniciar. Não registrar valores privados.
 
 Uma conferência bem-sucedida não verifica disponibilidade de porta, escrita no diretório, autenticação no provedor SMTP, TLS externo ou equivalência entre ambientes de processos diferentes. A conta do painel sem usuário e senha ainda admite chave temporária. Para o acesso por senha, fornecer ADMIN_USERNAME e ADMIN_PASSWORD juntos antes do teste.
+
+### Recuperação do conjunto local
+
+O ensaio exige dois contêineres PG17 simultâneos em loopback. O destino recebe papéis novos antes do pg_restore. O dump preserva proprietários e permissões dos objetos. O acesso ao banco criado de template0 precisa ser limitado separadamente aos quatro logins de serviço. Não reaplicar service-grants.sql sobre a restauração. O teste usa contas sintéticas e valida a troca de senhas em TCP. Não usar esses scripts para restaurar dados reais.
