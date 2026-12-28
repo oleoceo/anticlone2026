@@ -198,3 +198,9 @@ Uma conferência bem-sucedida não verifica disponibilidade de porta, escrita no
 ### Recuperação do conjunto local
 
 O ensaio exige dois contêineres PG17 simultâneos em loopback. O destino recebe papéis novos antes do pg_restore. O dump preserva proprietários e permissões dos objetos. O acesso ao banco criado de template0 precisa ser limitado separadamente aos quatro logins de serviço. Não reaplicar service-grants.sql sobre a restauração. O teste usa contas sintéticas e valida a troca de senhas em TCP. Não usar esses scripts para restaurar dados reais.
+
+### Imagem descartável do conjunto de serviços
+
+O T6 usa scripts/services.Dockerfile com um contexto privado montado por scripts/check-services-image.sh no Linux x86_64. A imagem compartilha a revisão e as dependências das quatro entradas. Cada execução escolhe um único processo. Sem comando explícito, mostra apenas a versão do Node. O contexto inclui Node e bibliotecas locais, BUILD, package.json, dist e dependências de execução. O SQL permanece no estágio de instalação.
+
+O teste confere os arquivos da aplicação contra o manifesto autenticado e compara os arquivos instalados de /app antes e depois da construção. Node, bibliotecas do host e dependências instaladas são insumos locais. A assinatura do pacote não autentica a imagem resultante. O teste usa rede desativada, raiz somente leitura e UID 10001. Não publica imagem ou porta. A validação funcional com banco e navegador ocorre fora dessa imagem. A entrega ao Hermes ainda exige confiança independente sobre os artefatos e definição da rede autorizada.

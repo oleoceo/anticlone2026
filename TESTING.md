@@ -147,3 +147,6 @@ Executar o T6 do conjunto em dois PG17 descartáveis. Comparar por nome os propr
 
 ### Origem254
 No T6 do conjunto, encerrar o pool de services_check após a restauração. Antes de retomar os serviços e após cada versão, conferir zero sessões, conexões desabilitadas e recusa TCP com SQLSTATE 55000. Reabrir em finally e reconferir seis jobs, quatro evidências e uma tentativa na origem. O banco postgres do cluster original fica disponível ao controlador do teste. Não simula queda do host.
+
+### Imagem255
+No T6 de scripts/check-services.sh, conferir o contexto isolado do pacote services-local após a instalação. Exigir mesma árvore de arquivos em /app, UID/GID 10001, raiz somente leitura, somente loopback, nenhuma capacidade efetiva e NoNewPrivs. Cada entrada deve carregar e recusar --check-config sem ambiente com código 1, stdout vazio e mensagem própria no stderr. Falha de importação não satisfaz esse contrato.
