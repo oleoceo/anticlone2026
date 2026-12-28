@@ -161,3 +161,8 @@ bash scripts/migrate-services.sh "$RELEASE_DIR/db"
 ```
 
 Usar somente o diretório verificado sem alterações. O instalador conhece a estrutura de 001 a 032 e aplica os arquivos em uma transação com trava consultiva. Erro antes do commit reverte a instalação. Se houver perda de conexão, conferir o estado antes de repetir. Banco ocupado ou já iniciado é recusado. Esta ferramenta não atualiza esquemas existentes. A mudança para uma nova revisão exige plano de compatibilidade, backup e ensaio de retorno. A liberação para dois hosts HTTPS depende da configuração efetiva de origens, distribuição dos arquivos e ingestão, com painel separado e privado.
+
+### Ensaio de troca de diretórios
+O T6 em scripts/check-services.sh utiliza a referência histórica 218bf94 e o candidato no mesmo PG17. Um clone raso sem a referência não atende ao ensaio. O retorno preserva o banco mais recente, os logins e a geração após exclusão. Os processos antigos encerram antes do início da outra revisão. Os arquivos do painel e dos módulos vêm do diretório ativo. O ensaio conserva os dois diretórios para a retomada.
+
+Antes de escolher uma versão para homologação, confrontar as migrações, as permissões, o formato dos dados e os artefatos de navegador das duas revisões. Se a revisão anterior não puder interpretar o esquema atual, interromper a troca. A recuperação de backup exige conferência independente da geração de exclusões. Não restaurar um banco antigo apenas para trocar de executável.

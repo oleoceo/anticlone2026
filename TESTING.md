@@ -123,3 +123,8 @@ Após o encerramento dos quatro serviços em scripts/check-services.sh, restaura
 
 ## M5 #153 • Instalação247
 Executar node --test scripts/check-release.test.mjs e bash scripts/test-migrate-services.sh. O segundo requer cliente psql, pg_isready e Docker para PG17 descartável. Verificar recusa de conjunto incompleto, sessão concorrente, trava ocupada, falha ao final da 032 sem tabelas residuais e recusa de repetição. O ensaio check-services usa a distribuição assinada, testa assinatura de outro perfil, link assinado e destino existente, prepara o diretório novo e inicializa services_check com as migrações da distribuição. Não aponta para a VPS.
+
+## M5 #153 • Retorno248
+A partir de clone com histórico, compilar a revisão atual e a referência 218bf94 em pacotes services-local. O T6 assina e instala cada um em diretório próprio e recupera o banco apenas uma vez. Com os mesmos papéis e dados, alternar os quatro processos do candidato para a referência e de volta ao diretório candidato. Manter as origens das páginas e a sessão do navegador. A cada visita comparar os dois módulos recebidos por GET com os arquivos da revisão ativa e exigir POSTs 202.
+
+No banco restaurado exigir 8, 10 e 12 jobs concluídos, respectivamente, sem mudança na geração ou retorno do projeto apagado. Verificar o mesmo recibo e uma única ocorrência até a troca terminar. Encerrar a ocorrência sintética e confirmar em duas novas visitas que o total chega a 16 jobs e duas entregas locais distintas. A origem deve conservar apenas um recibo. Os dois pacotes iniciais usam os mesmos serviços e esquema 032. Atualizar a referência somente após revisão da compatibilidade das mudanças futuras. Não é reversão de esquema nem teste de entrega externa.
