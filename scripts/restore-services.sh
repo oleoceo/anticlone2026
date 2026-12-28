@@ -3,22 +3,40 @@ set -euo pipefail
 umask 077
 tmp=${2:?}
 [[ $1 =~ ^[a-f0-9]{64}$ && -d $tmp/services ]]
-# The verifier has stopped all writers. Keep the cluster roles, restore the
-# schema, owners and grants from the archive without replaying service-grants.
 container=$1
+destination=${3:?}
+[[ $destination =~ ^[a-f0-9]{64}$ && $destination != "$container" ]]
+cluster_id() {
+  docker exec "$1" psql -XAtq -U postgres -c "SELECT system_identifier FROM pg_control_system() WHERE current_setting('server_version_num')::int/10000=17"
+}
+before=$(cluster_id "$container")
+after=$(cluster_id "$destination")
+[[ $before =~ ^[0-9]+$ && $after =~ ^[0-9]+$ && $before != "$after" ]]
 services_snapshot() {
+  local container=$2
   docker exec -i "$container" psql -XAtq -v ON_ERROR_STOP=1 -U postgres -d "$1" < scripts/public-fingerprint.sql
   docker exec -i "$container" psql -XAtq -v ON_ERROR_STOP=1 -U postgres -d "$1" <<'SQL'
 SELECT installation,origin FROM receipt_service.scope ORDER BY installation,origin;
 SQL
 }
-services_snapshot services_check > "$tmp/before"
-docker exec "$container" createdb -U postgres -T template0 services_restored
+services_snapshot services_check "$container" > "$tmp/before"
+docker exec -i "$destination" psql -Xq -v ON_ERROR_STOP=1 -U postgres <<'SQL'
+CREATE ROLE t_admin LOGIN;
+CREATE ROLE t_ingest LOGIN;
+CREATE ROLE t_worker LOGIN;
+CREATE ROLE t_receipt LOGIN;
+CREATE ROLE t_recorder NOLOGIN;
+CREATE ROLE t_outside LOGIN;
+CREATE DATABASE services_restored TEMPLATE template0;
+REVOKE ALL ON DATABASE services_restored FROM PUBLIC;
+GRANT CONNECT ON DATABASE services_restored TO t_admin,t_ingest,t_worker,t_receipt;
+SQL
 docker exec "$container" pg_dump -U postgres -Fc services_check |
-  docker exec -i "$container" pg_restore -U postgres --single-transaction --exit-on-error -d services_restored
-services_snapshot services_restored > "$tmp/after"
+  docker exec -i "$destination" pg_restore -U postgres --single-transaction --exit-on-error -d services_restored
+docker exec -i "$destination" psql -Xq -v ON_ERROR_STOP=1 -U postgres -d services_restored < scripts/check-restored-acl.sql
+services_snapshot services_restored "$destination" > "$tmp/after"
 cmp "$tmp/before" "$tmp/after"
-docker exec -i "$container" psql -Xq -v ON_ERROR_STOP=1 -U postgres -d services_restored <<'SQL'
+docker exec -i "$destination" psql -Xq -v ON_ERROR_STOP=1 -U postgres -d services_restored <<'SQL'
 BEGIN;
 DO $$
 DECLARE relation regclass; residue boolean;

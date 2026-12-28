@@ -699,3 +699,6 @@ O serviço pode anunciar /ready mesmo após perda de INSERT na fila. Reutilizar 
 
 ### Pré-instalação251 • M5 #153
 Antes de ativar o pacote, validar ambiente, banco e escopo das quatro entradas por --check-config. Modo sem escuta, gravações, processamento ou SMTP. Argumento desconhecido deve falhar antes de ativar. Andar retorno248 ac/preflight251. Maestro controla contrato, apps/shared/check-config.ts, apps/admin/start.ts e apps/public/ingestion.ts. Ingestao75 altera apenas apps/worker/start.ts e receipts.ts. Frontend adiciona controles sintéticos a scripts/verify-services.mjs. Painel75 revisa efeitos colaterais. T6 PG17 e Chromium local.
+
+### Recuperação252 • M5 #153
+Andar retorno248, branch ac/recuperacao252. Maestro integra check-services.sh, restore-services.sh e verify-services.mjs para segundo cluster sintético PG17 com identidades e senhas novas. Frontend implementa scripts/check-admin-account.mjs, Ingestao75 scripts/check-restored-acl.sql. Painel75 revisa isolamento. Provar login sem criação de chave e recuperação com dados e permissões em cluster distinto. Sem VPS.
