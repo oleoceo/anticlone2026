@@ -9,6 +9,7 @@ import type { Cta, CtaPath } from "../admin/page-ctas.js";
 export class StaleCta extends Error {}
 
 type Props = {
+  discoveryAvailable: boolean;
   originalOrigin: string;
   inventory: boolean;
   path: string;
@@ -125,6 +126,7 @@ function normalizeName(raw: string): string | null {
 }
 
 export function PageCtas({
+  discoveryAvailable,
   originalOrigin,
   inventory,
   path,
@@ -211,9 +213,9 @@ export function PageCtas({
       setFeedback({ path: requestedPath, text: "" });
       try {
         const items = parseCtaList(await request(requestedPath));
-        const discovery = parseDiscovery(
-          await request(requestedPath + "/discovery"),
-        );
+        const discovery = discoveryAvailable
+          ? parseDiscovery(await request(requestedPath + "/discovery"))
+          : null;
         if (activePath.current !== requestedPath) return;
         setState({
           path: requestedPath,
@@ -380,7 +382,7 @@ export function PageCtas({
       </p>
       {current && (
         <>
-          {!inventory && (
+          {!inventory && !archived && (
             <p>
               Escolha o destino de cada link. A aba Proteção controla se o
               redirecionamento de CTA está habilitado e quais visitas
@@ -389,9 +391,20 @@ export function PageCtas({
           )}
           <section aria-label="Links detectados no original">
             {!inventory && <h4>Links detectados no original</h4>}
-            {!current.discovery ? (
+            {!discoveryAvailable ? (
+              <p>
+                Esta página não está vinculada ao laboratório ativo. A detecção
+                de links está indisponível.
+                {!archived && " Você pode cadastrar os CTAs manualmente."}
+              </p>
+            ) : !current.discovery ? (
               <p className="warning">
                 Consulta indisponível. Recarregue os CTAs.
+              </p>
+            ) : archived && !current.discovery.checkedAt ? (
+              <p>
+                Nenhuma leitura de links registrada. A detecção fica suspensa
+                enquanto a página ou o projeto estiver arquivado.
               </p>
             ) : !current.discovery.checkedAt ? (
               <p>

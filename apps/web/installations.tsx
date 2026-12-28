@@ -71,6 +71,14 @@ export function Installations({
           </button>
         )}
       </div>
+      {!project.archived &&
+        !project.installations.some((item) => item.id === labInstallation) && (
+          <p>
+            Este projeto não está vinculado ao laboratório ativo. Criar uma
+            instalação não libera o kit nem a detecção de links. Você pode
+            configurar os CTAs manualmente em Conversões.
+          </p>
+        )}
       <ProjectActivitySummary
         empty={project.installations.length === 0}
         key={project.id + "-" + project.installations.length}

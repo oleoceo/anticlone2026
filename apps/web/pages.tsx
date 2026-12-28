@@ -474,6 +474,9 @@ export function Pages({
                 </p>
               )}
               <PageCtas
+                discoveryAvailable={
+                  linked && (item.path === "/" || item.path === "/vendas")
+                }
                 originalOrigin={project.originalOrigin}
                 inventory={inventory && chosen?.id === item.id}
                 path={endpoint + "/" + item.id + "/ctas"}
