@@ -123,6 +123,37 @@ test("T3 • destinos privados respeitam instalação, revisão, arquivo e exclu
       first: "https://" + host + "/",
       second: data.second + "/.well-known/site..v2",
     });
+    // Race two editors on the sibling, first without a revision, then with
+    // the same persisted revision. Never assume which transaction wins.
+    let revision: string | null = null;
+    for (const phase of ["create", "edit"]) {
+      const drafts = ["alpha", "beta"].map((name) => ({
+        ...data,
+        revision,
+        first: `https://${name}.example.test/${phase}/first`,
+        second: `https://${name}.example.test/${phase}/second`,
+      }));
+      const results = await Promise.allSettled(
+        drafts.map((draft) => savePlan(db, project, sibling, draft)),
+      );
+      const winner = results.findIndex((r) => r.status === "fulfilled");
+      expect(winner).toBeGreaterThanOrEqual(0);
+      expect(results[1 - winner]).toMatchObject({
+        status: "rejected",
+        reason: expect.any(PlanConflict),
+      });
+      const result = results[winner];
+      if (result.status !== "fulfilled" || !result.value)
+        throw Error("Cadastro ausente");
+      expect(result.value).toEqual({
+        ...drafts[winner],
+        revision: expect.any(String),
+      });
+      expect(result.value.revision).not.toBe(revision);
+      expect(await readPlan(db, project, sibling)).toEqual(result.value);
+      expect(await readPlan(db, project, id)).toEqual(normalized);
+      revision = result.value.revision;
+    }
     await db.query("UPDATE projects SET archived=true WHERE id=$1", [project]);
     expect(await savePlan(db, project, id, saved)).toBeNull();
     expect(await readPlan(db, project, id)).toEqual(normalized);

@@ -24,7 +24,7 @@ import { normalizeLabOrigin } from "../../packages/admin/project-form.js";
 import { Dashboard } from "./dashboard.js";
 import { NotificationPanel } from "./notifications.js";
 import { EndpointPanel } from "./endpoints.js";
-import { HttpsFieldError } from "./https-plan.js";
+import { HttpsFieldError, HttpsPlanConflict } from "./https-plan.js";
 import { Installations } from "./installations.js";
 import {
   IncidentMissing,
@@ -306,10 +306,8 @@ function Panel({
         }
         throw Error("Confira os endereços HTTPS e a distribuição dos scripts.");
       }
-      if (res.status === 409)
-        throw Error(
-          "Cadastro alterado em outra sessão. Recarregue o cadastro antes de editar.",
-        );
+      if (res.status === 409 && options?.method === "POST")
+        throw new HttpsPlanConflict("Cadastro alterado em outra sessão.");
       throw Error("Cadastro de homologação indisponível.");
     }
     if (path.endsWith("/ctas/discovery") && res.status >= 500) return null;

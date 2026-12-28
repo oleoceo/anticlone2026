@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { HttpsPlan } from "../admin/https-plan.js";
 import { parseHttpsDestination } from "../shared/https-destination.js";
 
+export class HttpsPlanConflict extends Error {}
+
 export class HttpsFieldError extends Error {
   constructor(readonly field: "first" | "second" | "both") {
     super(
@@ -19,6 +21,26 @@ export class HttpsFieldError extends Error {
 // Older rows may satisfy the database constraint without passing HTTPS validation.
 function savedAddress(value: string) {
   return parseHttpsDestination(value) === null ? "" : value;
+}
+
+function isInitialPlan(plan: HttpsPlan) {
+  return (
+    plan.revision === null &&
+    plan.first === "" &&
+    plan.second === "" &&
+    plan.shared === true &&
+    plan.main === 1 &&
+    plan.extra === 1 &&
+    Object.keys(plan).length === 6
+  );
+}
+
+function readAddresses(saved: HttpsPlan) {
+  return {
+    ...saved,
+    first: savedAddress(saved.first),
+    second: savedAddress(saved.second),
+  };
 }
 
 function SavedDestinations({ plan }: { plan: HttpsPlan }) {
@@ -78,6 +100,9 @@ export function HttpsEditor({
   const [persisted, setPersisted] = useState<HttpsPlan | null>(null);
   const [changed, setChanged] = useState(false);
   const [error, setError] = useState<HttpsFieldError | null>(null);
+  const [conflict, setConflict] = useState<"retry" | "choose" | null>(null);
+  const conflictTitle = useRef<HTMLHeadingElement>(null);
+  const focusConflict = useRef(false);
   const errorId = useId();
   const first = useRef<HTMLInputElement>(null);
   const second = useRef<HTMLInputElement>(null);
@@ -89,7 +114,45 @@ export function HttpsEditor({
     target.current?.focus();
   }, [busy, archived, error]);
 
+  useEffect(() => {
+    if (busy || archived || !conflict || !focusConflict.current) return;
+    focusConflict.current = false;
+    conflictTitle.current?.focus();
+  }, [busy, archived, conflict]);
+
+  async function compareSaved() {
+    if (archived) return;
+    try {
+      const latest = (await request(path)) as HttpsPlan;
+      // Check the raw response before invalid legacy addresses become empty strings.
+      if (
+        !isInitialPlan(latest) &&
+        (typeof latest.revision !== "string" || !latest.revision.trim())
+      )
+        throw Error("Versão salva indisponível.");
+      setPersisted(readAddresses(latest));
+      setConflict("choose");
+    } catch (cause) {
+      setConflict("retry");
+      throw cause;
+    } finally {
+      focusConflict.current = true;
+    }
+  }
+
+  function resolveConflict(keepDraft: boolean) {
+    if (busy || archived || conflict !== "choose" || !draft || !persisted)
+      return;
+    setDraft(
+      keepDraft ? { ...draft, revision: persisted.revision } : persisted,
+    );
+    setChanged(keepDraft);
+    setConflict(null);
+    first.current?.focus();
+  }
+
   function persist(data?: HttpsPlan) {
+    if (busy || conflict || (archived && data)) return;
     pendingFocus.current = false;
     setError(null);
     void run(async () => {
@@ -107,15 +170,15 @@ export function HttpsEditor({
               }
             : undefined,
         )) as HttpsPlan;
-        const plan = {
-          ...saved,
-          first: savedAddress(saved.first),
-          second: savedAddress(saved.second),
-        };
+        const plan = readAddresses(saved);
         setPersisted(plan.revision ? plan : null);
         setDraft(plan);
         setChanged(false);
       } catch (cause) {
+        if (data && cause instanceof HttpsPlanConflict) {
+          await compareSaved();
+          return;
+        }
         if (data && cause instanceof HttpsFieldError) {
           pendingFocus.current = true;
           setError(cause);
@@ -158,11 +221,96 @@ export function HttpsEditor({
     <section className="https-plan" aria-label="Homologação HTTPS">
       <div className="row">
         <strong>Homologação HTTPS</strong>
-        <button type="button" disabled={busy} onClick={() => persist()}>
+        <button
+          type="button"
+          disabled={busy || !!conflict}
+          onClick={() => persist()}
+        >
           {draft ? "Recarregar cadastro" : "Configurar endereços"}
         </button>
       </div>
-      {persisted && <SavedDestinations plan={persisted} />}
+      {persisted?.revision && conflict !== "retry" && (
+        <SavedDestinations plan={persisted} />
+      )}
+      {conflict && (
+        <div
+          className="https-saved"
+          role="group"
+          aria-label="Conflito de endereços HTTPS"
+        >
+          <h4 ref={conflictTitle} tabIndex={-1}>
+            Cadastro alterado em outra sessão.
+          </h4>
+          {conflict === "choose" && persisted ? (
+            <>
+              {persisted.revision === null ? (
+                <>
+                  <p>Não há mais cadastro salvo.</p>
+                  <p>
+                    Usar a versão salva limpa o formulário. Se mantiver o
+                    rascunho, clique em Salvar endereços para criar o cadastro.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p>
+                    Compare os dados salvos com seu rascunho no formulário. Usar
+                    a versão salva descarta suas alterações. Se mantiver o
+                    rascunho, você ainda precisará salvá-lo.
+                  </p>
+                  <dl>
+                    <div>
+                      <dt>Endereço 1 salvo</dt>
+                      <dd>{persisted.first || "Endereço inválido"}</dd>
+                    </div>
+                    <div>
+                      <dt>Endereço 2 salvo</dt>
+                      <dd>{persisted.second || "Endereço inválido"}</dd>
+                    </div>
+                  </dl>
+                  <p>
+                    {persisted.shared
+                      ? "Mesmo destino para ambos"
+                      : "Um destino por script"}{" "}
+                    · Principal {persisted.main} · Independente{" "}
+                    {persisted.extra}
+                  </p>
+                </>
+              )}
+              <div className="row">
+                <button
+                  type="button"
+                  disabled={busy || archived}
+                  onClick={() => resolveConflict(false)}
+                >
+                  Usar versão salva
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || archived}
+                  onClick={() => resolveConflict(true)}
+                >
+                  Manter meu rascunho
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p>
+                Não foi possível consultar a versão salva. Seu rascunho foi
+                preservado.
+              </p>
+              <button
+                type="button"
+                disabled={busy || archived}
+                onClick={() => void run(compareSaved)}
+              >
+                Consultar novamente
+              </button>
+            </>
+          )}
+        </div>
+      )}
       {draft && (
         <form
           onSubmit={(e) => {
@@ -219,7 +367,7 @@ export function HttpsEditor({
             )}
             {!draft.shared && select("extra", "Destino do independente")}
             {!archived && (
-              <button className="primary" disabled={!changed}>
+              <button className="primary" disabled={!changed || !!conflict}>
                 Salvar endereços
               </button>
             )}
