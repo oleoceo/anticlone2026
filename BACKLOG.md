@@ -705,3 +705,6 @@ Andar retorno248, branch ac/recuperacao252. Maestro integra check-services.sh, r
 
 ### ACL253 • M5 #153
 Andar retorno248, branch ac/acl253. A auditoria de privilégios selecionados pode omitir diferenças por coluna entre origem e restauração. Maestro compara permissões e proprietários por nome em scripts/restore-services.sh e scripts/service-fingerprint.sql. T6 com controle negativo transacional sintético e revisão independente por Ingestao75. Sem tocar em contas ou dados externos.
+
+### Origem254 • M5 #153
+Andar retorno248, branch ac/origem254. A retomada ainda consulta services_check. Maestro altera scripts/verify-services.mjs para recusar conexões à origem sintética durante o ciclo de versões e verificar a origem após reabertura. T6 PG17 e Chromium. Revisão independente Painel75. Nenhuma alteração em contas ou credenciais.

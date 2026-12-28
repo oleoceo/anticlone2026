@@ -144,3 +144,6 @@ No candidato limpo, testar configuração parcial, pré-instalação e início c
 
 ### ACL253
 Executar o T6 do conjunto em dois PG17 descartáveis. Comparar por nome os proprietários e as permissões de esquemas, tabelas, vistas, sequências, colunas e rotinas em public e receipt_service. No destino, retirar UPDATE(description) de t_ingest em transação, exigir diferença de conteúdo e exigir igualdade após ROLLBACK. A ACL do banco e as associações dos papéis têm controles separados em check-restored-acl.sql.
+
+### Origem254
+No T6 do conjunto, encerrar o pool de services_check após a restauração. Antes de retomar os serviços e após cada versão, conferir zero sessões, conexões desabilitadas e recusa TCP com SQLSTATE 55000. Reabrir em finally e reconferir seis jobs, quatro evidências e uma tentativa na origem. O banco postgres do cluster original fica disponível ao controlador do teste. Não simula queda do host.

@@ -35,7 +35,11 @@ if (
   throw Error("Destino local independente obrigatório.");
 const source = new Pool({ connectionString });
 let db = source;
-const cleanup = [() => source.end()];
+const cleanup = [
+  async () => {
+    if (!source.ending) await source.end();
+  },
+];
 const accounts = new Map();
 const services = {
   "admin/start": "t_admin",
@@ -566,115 +570,153 @@ try {
   }
   await checkAccounts("services_restored");
   db = restored;
-  for (const [release, total] of [
-    [candidate, 8],
-    [baseline, 10],
-    [candidate, 12],
-  ]) {
-    cwd = release;
-    assert.equal(await generation(), current);
-    const panel = await login();
-    const api = await start("public/ingestion", ingestion);
-    endpoint = api.line + "/events";
-    const receipts = await start("worker/receipts", collector);
-    worker.WORKER_SMTP_PORT = receipts.line;
-    const consumer = await start("worker/start", worker);
-    await observe(copy);
-    await processed(total);
-    assert.equal(await count("incident_evidence"), total - 2);
-    assert.equal(await count("notification_attempts"), 1);
-    const kept = await receipt();
-    assert.equal(kept.length, 1);
-    assert.ok(
-      kept[0].token === before[0].token &&
-        kept[0].receipt_at === before[0].receipt_at,
+  const incident = (
+    await restored.query("SELECT id FROM incidents WHERE project_id=$1", [
+      project,
+    ])
+  ).rows[0].id;
+  const controlUrl = new URL(connectionString);
+  controlUrl.pathname = "/postgres";
+  const control = new Pool({
+    connectionString: controlUrl.href,
+    connectionTimeoutMillis: 3000,
+  });
+  cleanup.unshift(() => control.end());
+  assert.equal(await identity(control), await identity(source));
+  await source.end();
+  async function originOffline() {
+    const state =
+      await control.query(`SELECT datallowconn, pg_stat_get_db_numbackends(oid) AS sessions
+      FROM pg_database WHERE datname='services_check'`);
+    assert.deepEqual(state.rows, [{ datallowconn: false, sessions: 0 }]);
+    const probe = new Pool({ connectionString, connectionTimeoutMillis: 3000 });
+    try {
+      await assert.rejects(probe.query("SELECT 1"), { code: "55000" });
+    } finally {
+      await probe.end();
+    }
+  }
+  try {
+    await control.query(
+      "ALTER DATABASE services_check ALLOW_CONNECTIONS false",
     );
-    assert.equal((await source.query("SELECT FROM jobs")).rowCount, 6);
-    const incident = (
-      await source.query("SELECT id FROM incidents WHERE project_id=$1", [
-        project,
-      ])
-    ).rows[0].id;
-    const detail = await panel.get(
-      "/projects/" + project + "/incidents/" + incident,
-    );
-    assert.equal(detail.evidence.length, total - 2);
-    assert.equal(
-      (await source.query("SELECT FROM incident_evidence")).rowCount,
-      4,
-    );
-    await panel.page
-      .locator("#overview-status")
-      .filter({ hasText: "Visão geral atualizada." })
-      .waitFor();
-    await panel.page
-      .getByRole("navigation", { name: "Principal" })
-      .getByRole("button", { name: "Meus projetos" })
-      .click();
-    const cardRestored = panel.page
-      .locator("#project-" + project)
-      .filter({ hasText: "Conjunto T6" });
-    await cardRestored.waitFor();
-    assert.deepEqual(
-      await cardRestored.locator(".card-numbers strong").allTextContents(),
-      ["1", "1"],
-    );
-    const cards = await panel.get("/projects");
-    assert.equal(cards.length, 1);
-    assert.equal(cards[0].id, project);
-    assert.equal(cards[0].activeIncidents, 1);
-    const notifications = await panel.get("/notifications?project=" + project);
-    assert.equal(notifications.totals.accepted, 1);
-    assert.equal(notifications.items.length, 1);
-    assert.equal(notifications.items[0].delivery, "Entregue localmente");
-    if (total === 12) {
-      // A new incident must still be deliverable after the round trip.
-      assert.equal(
-        (
-          await restored.query(
-            "UPDATE incidents SET closed_at=clock_timestamp() WHERE id=$1 AND closed_at IS NULL",
-            [incident],
-          )
-        ).rowCount,
-        1,
-      );
+    await originOffline();
+    for (const [release, total] of [
+      [candidate, 8],
+      [baseline, 10],
+      [candidate, 12],
+    ]) {
+      cwd = release;
+      assert.equal(await generation(), current);
+      const panel = await login();
+      const api = await start("public/ingestion", ingestion);
+      endpoint = api.line + "/events";
+      const receipts = await start("worker/receipts", collector);
+      worker.WORKER_SMTP_PORT = receipts.line;
+      const consumer = await start("worker/start", worker);
       await observe(copy);
-      await processed(14, 2);
-      await observe(copy);
-      await processed(16, 2);
-      assert.equal(await count("incidents"), 2);
-      assert.equal(await count("notification_attempts"), 2);
-      const delivered = await receipt();
-      assert.equal(delivered.length, 2);
+      await processed(total);
+      assert.equal(await count("incident_evidence"), total - 2);
+      assert.equal(await count("notification_attempts"), 1);
+      const kept = await receipt();
+      assert.equal(kept.length, 1);
       assert.ok(
-        delivered.some(
-          (row) =>
-            row.token === before[0].token &&
-            row.receipt_at === before[0].receipt_at,
-        ),
+        kept[0].token === before[0].token &&
+          kept[0].receipt_at === before[0].receipt_at,
       );
-      assert.ok(delivered.some((row) => row.token !== before[0].token));
-      const updated = await panel.get("/notifications?project=" + project);
-      assert.equal(updated.totals.accepted, 2);
+      const detail = await panel.get(
+        "/projects/" + project + "/incidents/" + incident,
+      );
+      assert.equal(detail.evidence.length, total - 2);
+
+      await panel.page
+        .locator("#overview-status")
+        .filter({ hasText: "Visão geral atualizada." })
+        .waitFor();
+      await panel.page
+        .getByRole("navigation", { name: "Principal" })
+        .getByRole("button", { name: "Meus projetos" })
+        .click();
+      const cardRestored = panel.page
+        .locator("#project-" + project)
+        .filter({ hasText: "Conjunto T6" });
+      await cardRestored.waitFor();
+      assert.deepEqual(
+        await cardRestored.locator(".card-numbers strong").allTextContents(),
+        ["1", "1"],
+      );
+      const cards = await panel.get("/projects");
+      assert.equal(cards.length, 1);
+      assert.equal(cards[0].id, project);
+      assert.equal(cards[0].activeIncidents, 1);
+      const notifications = await panel.get(
+        "/notifications?project=" + project,
+      );
+      assert.equal(notifications.totals.accepted, 1);
+      assert.equal(notifications.items.length, 1);
+      assert.equal(notifications.items[0].delivery, "Entregue localmente");
+      if (total === 12) {
+        // A new incident must still be deliverable after the round trip.
+        assert.equal(
+          (
+            await restored.query(
+              "UPDATE incidents SET closed_at=clock_timestamp() WHERE id=$1 AND closed_at IS NULL",
+              [incident],
+            )
+          ).rowCount,
+          1,
+        );
+        await observe(copy);
+        await processed(14, 2);
+        await observe(copy);
+        await processed(16, 2);
+        assert.equal(await count("incidents"), 2);
+        assert.equal(await count("notification_attempts"), 2);
+        const delivered = await receipt();
+        assert.equal(delivered.length, 2);
+        assert.ok(
+          delivered.some(
+            (row) =>
+              row.token === before[0].token &&
+              row.receipt_at === before[0].receipt_at,
+          ),
+        );
+        assert.ok(delivered.some((row) => row.token !== before[0].token));
+        const updated = await panel.get("/notifications?project=" + project);
+        assert.equal(updated.totals.accepted, 2);
+      }
+      await panel.page.close();
+      await panel.stop();
+      await api.stop();
+      await consumer.stop();
+      await receipts.stop();
+      await originOffline();
+      assert.equal(await generation(), current);
       assert.equal(
-        (await source.query("SELECT FROM notification_attempts")).rowCount,
-        1,
+        (await restored.query("SELECT FROM projects WHERE id=$1", [removed]))
+          .rowCount,
+        0,
       );
     }
-    await panel.page.close();
-    await panel.stop();
-    await api.stop();
-    await consumer.stop();
-    await receipts.stop();
-    assert.equal(await generation(), current);
-    assert.equal(
-      (await restored.query("SELECT FROM projects WHERE id=$1", [removed]))
-        .rowCount,
-      0,
-    );
+  } finally {
+    await control.query("ALTER DATABASE services_check ALLOW_CONNECTIONS true");
   }
+  const reopened = new Pool({
+    connectionString,
+    connectionTimeoutMillis: 3000,
+  });
+  cleanup.unshift(() => reopened.end());
+  assert.equal((await reopened.query("SELECT FROM jobs")).rowCount, 6);
+  assert.equal(
+    (await reopened.query("SELECT FROM incident_evidence")).rowCount,
+    4,
+  );
+  assert.equal(
+    (await reopened.query("SELECT FROM notification_attempts")).rowCount,
+    1,
+  );
   console.log(
-    "T6 aprovado com retorno à referência e retomada, dezesseis eventos e dois recibos para duas ocorrências.",
+    "T6 aprovado com origem indisponível, retorno à referência e retomada, dezesseis eventos e dois recibos para duas ocorrências.",
   );
 } finally {
   for (const close of cleanup)
