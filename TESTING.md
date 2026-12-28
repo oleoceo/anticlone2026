@@ -159,3 +159,6 @@ Na última passagem da candidata pelo banco restaurado, rodar o coletor e a fila
 
 ### HTTP258
 No T6, depois dos dois aceites locais, encerrar painel e ingestão do host e iniciar os equivalentes da imagem com fila e coletor ainda ativos. Conferir /live e /ready nas duas entradas, /projects ausente na ingestão e privado no painel, autenticação com chave efêmera do tmpfs, projeto restaurado, dois aceites, logout recusado sem CSRF, saída com CSRF e recusa do cookie anterior. Enviar duas vezes o mesmo evento sintético à imagem, exigir dois 202, exatamente 17 jobs, uma evidência correspondente e apenas duas tentativas de notificação. A sonda por stdin só devolve OK em caso de sucesso.
+
+### Confiança259
+No estágio local de scripts/check-services.sh, usar o par efêmero do ensaio e uma assinatura válida do perfil services-local. Alterar um dígito da impressão do PEM e exigir código 1. Referências truncadas ou vazias exigem código 2. Em todos os negativos exigir erro específico, stdout vazio e ausência de release e resíduos temporários. Com a referência correta, exigir instalação da candidata. A revisão anterior mantém a chamada de cinco argumentos.

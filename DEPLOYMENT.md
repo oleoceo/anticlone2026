@@ -144,13 +144,15 @@ Este procedimento prepara os quatro serviços locais e um banco inicial vazio. N
 
 O responsável pela distribuição gera o arquivo com `bash scripts/package.sh --services-local` redirecionando stdout para um arquivo novo. A revisão é o SHA completo de HEAD. O assinante autorizado usa `node scripts/lab-signature.mjs sign-services` com os argumentos caminho da chave privada, SHA, arquivo e caminho novo da assinatura. A chave privada permanece com o assinante. O destinatário confere a revisão aprovada e a chave pública por canal independente. As chaves temporárias dos testes não servem para distribuição.
 
+Para a entrega ao Hermes, obter REVISION e TRUSTED_KEY_SHA256 por canal autenticado independente da remessa. A referência consiste em 64 dígitos hexadecimais minúsculos do SHA-256 dos bytes exatos do PEM público aprovado, incluindo quebras de linha. O responsável pela assinatura pode calcular a referência com `sha256sum < "$PUBLIC_KEY"` na origem confiável. Não derivar a referência do arquivo recebido no destino. Se faltar a referência ou houver divergência, interromper a instalação. Uma rotação exige nova confirmação independente.
+
 Com os caminhos definidos pelo operador, executar na raiz confiável do projeto
 
 ```bash
-bash scripts/stage-services.sh "$PUBLIC_KEY" "$REVISION" "$ARCHIVE" "$SIGNATURE" "$RELEASE_DIR"
+bash scripts/stage-services.sh --trusted-key-sha256 "$TRUSTED_KEY_SHA256" "$PUBLIC_KEY" "$REVISION" "$ARCHIVE" "$SIGNATURE" "$RELEASE_DIR"
 ```
 
-O destino não pode existir. O instalador autentica os bytes, rejeita links, caminhos externos e duplicatas, confere o perfil, as quatro entradas e a lista exata de arquivos antes de instalar dependências. A versão só aparece no destino após a conferência final. Uma falha mantém a versão anterior intacta. Nunca apontar o destino para o diretório em execução.
+A chamada local de cinco argumentos permanece compatível e pressupõe uma chave já confiável. Com a opção acima, o instalador confere a referência em uma cópia privada e usa essa mesma cópia para verificar a assinatura. O destino não pode existir. O instalador autentica os bytes, rejeita links, caminhos externos e duplicatas, confere o perfil, as quatro entradas e a lista exata de arquivos antes de instalar dependências. A versão só aparece no destino após a conferência final. Uma falha mantém a versão anterior intacta. Nunca apontar o destino para o diretório em execução.
 
 ### Inicialização de banco vazio
 
