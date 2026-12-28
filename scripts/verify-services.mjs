@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { chromium } from "@playwright/test";
 import { Pool } from "pg";
+import { deleteProject } from "../dist/apps/admin/delete-project.js";
 
 const cwd = process.argv[2];
 const connectionString = process.env.DATABASE_URL;
@@ -18,16 +19,17 @@ if (
   )
 )
   throw Error("Banco local descartável obrigatório.");
-const db = new Pool({ connectionString });
-const cleanup = [() => db.end()];
+const source = new Pool({ connectionString });
+let db = source;
+const cleanup = [() => source.end()];
 const accounts = new Map();
+const services = {
+  "admin/start": "t_admin",
+  "public/ingestion": "t_ingest",
+  "worker/start": "t_worker",
+  "worker/receipts": "t_receipt",
+};
 async function prepareAccounts() {
-  const services = {
-    "admin/start": "t_admin",
-    "public/ingestion": "t_ingest",
-    "worker/start": "t_worker",
-    "worker/receipts": "t_receipt",
-  };
   for (const [entry, user] of Object.entries(services)) {
     const password = randomBytes(24).toString("hex");
     await db.query(`CREATE ROLE ${user} LOGIN PASSWORD '${password}'`);
@@ -39,15 +41,19 @@ async function prepareAccounts() {
   await db.query(
     await readFile(new URL("./service-grants.sql", import.meta.url), "utf8"),
   );
+  await checkAccounts("services_check");
+}
+async function checkAccounts(database) {
   for (const [entry, url] of accounts) {
     const client = new Pool({ connectionString: url });
     try {
       const {
         rows: [role],
       } = await client.query(
-        "SELECT rolname,rolsuper,rolcreaterole,rolcreatedb FROM pg_roles WHERE rolname=current_user",
+        "SELECT current_database() AS database,rolname,rolsuper,rolcreaterole,rolcreatedb FROM pg_roles WHERE rolname=current_user",
       );
       assert.deepEqual(role, {
+        database,
         rolname: services[entry],
         rolsuper: false,
         rolcreaterole: false,
@@ -95,7 +101,7 @@ async function start(entry, env) {
   });
   const exit = once(child, "exit");
   async function stop() {
-    child.kill("SIGTERM");
+    if (!child.killed) child.kill("SIGTERM");
     assert.equal((await exit)[0], 0, entry);
   }
   cleanup.unshift(stop);
@@ -142,21 +148,32 @@ try {
   await prepareAccounts();
   const original = await site(),
     copy = await site();
-  const { line: url } = await start("admin/start", { ADMIN_PORT: "0" });
+
   const browser = await chromium.launch();
   cleanup.unshift(() => browser.close());
-  const page = await browser.newPage({ viewport: { width: 360, height: 740 } });
-  page.setDefaultTimeout(7000);
-  assert.equal((await page.request.get(url + "/projects")).status(), 401);
-  await page.goto(url);
-  await page
-    .getByLabel("Chave local")
-    .fill(
-      (await readFile(join(cwd, ".local/private-admin.key"), "utf8")).trim(),
-    );
-  await page.getByRole("button", { name: "Entrar" }).click();
-  await page.getByRole("heading", { name: "Dashboard" }).waitFor();
-  const get = async (path) => (await page.request.get(url + path)).json();
+  async function login() {
+    const { line: url, stop } = await start("admin/start", { ADMIN_PORT: "0" });
+    const page = await browser.newPage({
+      viewport: { width: 360, height: 740 },
+    });
+    page.setDefaultTimeout(7000);
+    assert.equal((await page.request.get(url + "/projects")).status(), 401);
+    await page.goto(url);
+    await page
+      .getByLabel("Chave local")
+      .fill(
+        (await readFile(join(cwd, ".local/private-admin.key"), "utf8")).trim(),
+      );
+    await page.getByRole("button", { name: "Entrar" }).click();
+    await page.getByRole("heading", { name: "Dashboard" }).waitFor();
+    const get = async (path) => {
+      const response = await page.request.get(url + path);
+      assert.equal(response.status(), 200);
+      return response.json();
+    };
+    return { page, url, get, stop };
+  }
+  const { page, url, get, stop: stopAdmin } = await login();
   assert.deepEqual(await get("/projects"), []);
   async function save(path, button) {
     const [r] = await Promise.all([
@@ -238,10 +255,14 @@ try {
   await db.query("REVOKE SELECT(payload) ON observations FROM t_recorder");
   refuse("worker/receipts", collector);
   await db.query("GRANT SELECT(payload) ON observations TO t_recorder");
-  const { line: base } = await start("public/ingestion", ingestion);
-  const endpoint = base + "/events";
+  const { line: base, stop: stopIngestion } = await start(
+    "public/ingestion",
+    ingestion,
+  );
+  let endpoint = base + "/events";
   assert.equal((await fetch(base + "/report")).status, 404);
-  worker.WORKER_SMTP_PORT = (await start("worker/receipts", collector)).line;
+  const smtp = await start("worker/receipts", collector);
+  worker.WORKER_SMTP_PORT = smtp.line;
   await db.query("REVOKE UPDATE(status) ON jobs FROM t_worker");
   refuse("worker/start", worker);
   await db.query("GRANT UPDATE(status) ON jobs TO t_worker");
@@ -285,7 +306,7 @@ try {
   const before = await receipt();
   assert.equal(before.length, 1);
   await first.stop();
-  await start("worker/start", worker);
+  const second = await start("worker/start", worker);
   await observe(copy);
   await processed(6);
   assert.equal(await count("incidents"), 1);
@@ -313,8 +334,111 @@ try {
   const report = await get("/notifications?project=" + project);
   assert.equal(report.totals.accepted, 1);
   assert.equal(report.items[0].delivery, "Entregue localmente");
+  await page.close();
+  await stopAdmin();
+  await stopIngestion();
+  await second.stop();
+  await smtp.stop();
+  // Only the disposable fixture owner removes this archived synthetic project.
+  const removed = "a1350000-0000-4000-8000-000000000001";
+  const generation = async () =>
+    (await db.query("SELECT generation FROM recovery_generation")).rows[0]
+      .generation;
+  await db.query(
+    await readFile(new URL("./restore-project.sql", import.meta.url), "utf8"),
+  );
+  const previous = await generation();
+  assert.equal(
+    await deleteProject(
+      db,
+      removed,
+      { confirmId: removed, revision: "a1350000-0000-4000-8000-000000000002" },
+      "53000000-0000-4000-8000-000000000153",
+    ),
+    true,
+  );
+  const current = await generation();
+  assert.notEqual(current, previous);
+  execFileSync(
+    "bash",
+    ["scripts/restore-services.sh", process.argv[3], process.argv[4]],
+    {
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        DATABASE_URL: undefined,
+        POSTGRES_PASSWORD: undefined,
+      },
+    },
+  );
+  function restoredUrl(value) {
+    const url = new URL(value);
+    url.pathname = "/services_restored";
+    return url.href;
+  }
+  for (const [entry, value] of accounts)
+    accounts.set(entry, restoredUrl(value));
+  await checkAccounts("services_restored");
+  const restored = new Pool({
+    connectionString: restoredUrl(connectionString),
+  });
+  cleanup.unshift(() => restored.end());
+  db = restored;
+  assert.equal(await generation(), current);
+  const panel = await login();
+  endpoint = (await start("public/ingestion", ingestion)).line + "/events";
+  worker.WORKER_SMTP_PORT = (await start("worker/receipts", collector)).line;
+  await start("worker/start", worker);
+  await observe(copy);
+  await processed(8);
+  assert.equal(await count("incident_evidence"), 6);
+  assert.equal(await count("notification_attempts"), 1);
+  const kept = await receipt();
+  assert.equal(kept.length, 1);
+  assert.ok(
+    kept[0].token === before[0].token &&
+      kept[0].receipt_at === before[0].receipt_at,
+  );
+  assert.equal((await source.query("SELECT FROM jobs")).rowCount, 6);
+  const incident = (
+    await source.query("SELECT id FROM incidents WHERE project_id=$1", [
+      project,
+    ])
+  ).rows[0].id;
+  const detail = await panel.get(
+    "/projects/" + project + "/incidents/" + incident,
+  );
+  assert.equal(detail.evidence.length, 6);
+  assert.equal(
+    (await source.query("SELECT FROM incident_evidence")).rowCount,
+    4,
+  );
+  await panel.page
+    .locator("#overview-status")
+    .filter({ hasText: "Visão geral atualizada." })
+    .waitFor();
+  await panel.page
+    .getByRole("navigation", { name: "Principal" })
+    .getByRole("button", { name: "Meus projetos" })
+    .click();
+  const cardRestored = panel.page
+    .locator("#project-" + project)
+    .filter({ hasText: "Conjunto T6" });
+  await cardRestored.waitFor();
+  assert.deepEqual(
+    await cardRestored.locator(".card-numbers strong").allTextContents(),
+    ["1", "1"],
+  );
+  const cards = await panel.get("/projects");
+  assert.equal(cards.length, 1);
+  assert.equal(cards[0].id, project);
+  assert.equal(cards[0].activeIncidents, 1);
+  const notifications = await panel.get("/notifications?project=" + project);
+  assert.equal(notifications.totals.accepted, 1);
+  assert.equal(notifications.items.length, 1);
+  assert.equal(notifications.items[0].delivery, "Entregue localmente");
   console.log(
-    "T6 conjunto aprovado com seis eventos e um único recibo após reinício.",
+    "T6 conjunto aprovado com oito eventos e um único recibo após restauração.",
   );
 } finally {
   for (const close of cleanup)

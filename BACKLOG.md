@@ -682,3 +682,5 @@ O PR #245 integrou P04G6J e P04G6M. Maestro preserva os três registros e a orie
 
 ### Retomada246 · M5 #153 · T6
 Continuidade após transferência. Falta provar recuperação do conjunto sem perder dados ou permissões. Maestro em ac/m5-retomada246 implementa restauração em PG17 descartável e valida scripts/check-services.sh. Ingestao75 revisa escopo SQL, Frontend revisa aceite do painel, Painel75 verifica cobertura de exclusões e CarolCI confere base e CI, todos somente leitura. Retorno entre versões permanece separado.
+
+Retomada246 • segunda etapa no mesmo PR. Maestro altera scripts/verify-services.mjs e extrai a restauração de scripts/check-services.sh para scripts/restore-services.sh. Provar retomada no banco irmão sem reaplicar grants, login novo, dois eventos novos e recibo inalterado. Frontend e Ingestao75 revisam de forma independente. Painel75 avalia próximos controles de exclusão. CarolCI acompanha a revisão publicada.
