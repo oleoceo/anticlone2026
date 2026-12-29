@@ -114,6 +114,10 @@ export async function prepareHttpsOrigin(
     throw Error("Configuração HTTPS inválida.");
 
   const origins = new Set([scope.original, scope.copy]);
+  if (homologation && hosts.some((host) => origins.has("https://" + host)))
+    throw Error(
+      "Destinos de scripts e origens de páginas devem ser distintos.",
+    );
   let context: ReturnType<typeof createSecureContext> | undefined;
   if (certPath && keyPath) {
     const [cert, key] = await Promise.all([

@@ -20,7 +20,7 @@ import { processOne } from "../apps/worker/index.js";
 const hosts = ["first.example.test", "second.example.test"];
 const entry = "dist/apps/public/ingestion.js";
 
-async function certificate(dir: string) {
+async function certificate(dir: string, names: string[]) {
   await writeFile(
     join(dir, "fixture.cnf"),
     "[req]\ndistinguished_name=dn\n[dn]\nCN=Common Name\n",
@@ -42,7 +42,7 @@ async function certificate(dir: string) {
       "-subj",
       "/CN=" + hosts[0],
       "-addext",
-      "subjectAltName=" + hosts.map((host) => "DNS:" + host).join(","),
+      "subjectAltName=" + names.map((host) => "DNS:" + host).join(","),
       "-addext",
       "basicConstraints=critical,CA:TRUE",
       "-keyout",
@@ -138,7 +138,13 @@ async function checkOriginFlow(mode: "lab" | "proxy" | "tls") {
   try {
     const dir = await mkdtemp(join(tmpdir(), "https-origin-"));
     cleanup.unshift(() => rm(dir, { recursive: true, force: true }));
-    const ca = await certificate(dir);
+    // Ensure overlap is refused even when the TLS certificate covers both page names.
+    const ca = await certificate(
+      dir,
+      mode === "tls"
+        ? [...hosts, new URL(original).hostname, new URL(copy).hostname]
+        : hosts,
+    );
     if (homologation) {
       await expect(
         createProject(db, { name: "Escopo", originalOrigin: copy }, original),
@@ -235,6 +241,13 @@ async function checkOriginFlow(mode: "lab" | "proxy" | "tls") {
       );
     }
     if (homologation) {
+      for (const page of [original, copy]) {
+        for (const index of [0, 1]) {
+          const overlapping = [...hosts];
+          overlapping[index] = new URL(page).hostname;
+          check({ ...env, INGESTION_TLS_HOSTS: overlapping.join(",") }, false);
+        }
+      }
       check({ ...env, HOMOLOGATION_ORIGINS: undefined }, false);
       check({ ...env, HOMOLOGATION_ORIGINS: copy + "," + original }, false);
       check(
@@ -311,7 +324,9 @@ async function checkOriginFlow(mode: "lab" | "proxy" | "tls") {
         expect((await probe(path)).status).toBe(403);
       }
       const other = mode === "proxy" ? "other.invalid.test" : hosts[1 - index];
-      const foreign = "http://127.0.0.1:21056";
+      const foreign = homologation
+        ? "https://unknown.pages.test"
+        : "http://127.0.0.1:21056";
       expect((await probe(asset, { host: other })).status).toBe(403);
       expect((await probe(asset, { origin: foreign })).status).toBe(403);
       for (const part of ["bootstrap", "legacy"]) {
@@ -350,6 +365,25 @@ async function checkOriginFlow(mode: "lab" | "proxy" | "tls") {
           sessionId: randomUUID(),
         }),
       };
+      for (const route of [
+        "/v1/sessions/heartbeat",
+        "/ordinary/prepare",
+        "/ordinary/start",
+      ]) {
+        expect((await probe(route, post)).status).toBe(403);
+      }
+      if (homologation) {
+        const body = JSON.stringify({
+          ...JSON.parse(post.body),
+          origin: foreign,
+        });
+        for (const route of ["/events", "/v1/observations"]) {
+          expect(
+            (await probe(route, { ...post, body, origin: foreign })).status,
+          ).toBe(403);
+          expect((await probe(route, { ...post, body })).status).toBe(403);
+        }
+      }
       expect((await probe("/events", { ...post, host: other })).status).toBe(
         403,
       );
