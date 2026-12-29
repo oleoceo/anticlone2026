@@ -1,7 +1,12 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { request } from "node:http";
+import { request as plain } from "node:http";
+import { request as secure } from "node:https";
+import { mkdtemp, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { certificate } from "./https-certificate.js";
 import { createInterface } from "node:readline";
 import { chromium, type Request } from "@playwright/test";
 import { Pool } from "pg";
@@ -18,8 +23,9 @@ const modules = [
 ] as const;
 
 // Only the HTTPS edge is simulated. The browser supplies Origin and the actual
-// HTTP listener handles the canonical external Host, CORS, assets and events.
-async function forward(port: number, req: Request) {
+// private listener handles the canonical external Host, CORS, assets and events.
+async function forward(port: number, req: Request, ca?: Buffer) {
+  const request = ca ? secure : plain;
   const url = new URL(req.url());
   const headers: Record<string, string> = { host: url.host };
   for (const key of [
@@ -40,6 +46,9 @@ async function forward(port: number, req: Request) {
       {
         hostname: "127.0.0.1",
         port,
+        ...(ca
+          ? { ca, servername: url.hostname, rejectUnauthorized: true }
+          : {}),
         method: req.method(),
         path: url.pathname + url.search,
         headers,
@@ -74,7 +83,13 @@ async function forward(port: number, req: Request) {
   });
 }
 
-test("T4 • ESM HTTPS em duas origens autorizadas, fontes independentes e eventos sem comprovação de publicação", async () => {
+test.each(["http", "tls"])(
+  "T4 • Nuvora via %s • ESM HTTPS em duas origens autorizadas, fontes independentes e eventos sem comprovação de publicação",
+  checkLanding,
+  30000,
+);
+
+async function checkLanding(mode: string) {
   if (!process.env.DATABASE_URL) throw Error("use scripts/check.sh");
   const db = new Pool({ connectionString: process.env.DATABASE_URL });
   const project = randomUUID(),
@@ -101,6 +116,15 @@ test("T4 • ESM HTTPS em duas origens autorizadas, fontes independentes e event
         installation,
       ]),
     );
+    const dir = await mkdtemp(join(tmpdir(), "nuvora-"));
+    cleanup.unshift(() => rm(dir, { recursive: true, force: true }));
+    const ca =
+      mode === "tls"
+        ? await certificate(
+            dir,
+            modules.map((m) => m.host),
+          )
+        : undefined;
     const child = spawn(process.execPath, ["dist/apps/public/ingestion.js"], {
       env: {
         DATABASE_URL: process.env.DATABASE_URL,
@@ -110,7 +134,13 @@ test("T4 • ESM HTTPS em duas origens autorizadas, fontes independentes e event
         HOMOLOGATION_ORIGINS: [original, copy].join(","),
         INGESTION_TLS_HOSTS: modules.map((m) => m.host).join(","),
         INGESTION_PORT: "0",
-        INGESTION_PROXY_PORT: "0",
+        ...(ca
+          ? {
+              INGESTION_TLS_PORT: "0",
+              INGESTION_TLS_CERT: join(dir, "cert.pem"),
+              INGESTION_TLS_KEY: join(dir, "key.pem"),
+            }
+          : { INGESTION_PROXY_PORT: "0" }),
       },
       stdio: ["ignore", "pipe", "ignore"],
     });
@@ -184,10 +214,14 @@ test("T4 • ESM HTTPS em duas origens autorizadas, fontes independentes e event
         return route.abort();
       }
       if (req.method() === "POST" && offline === url.host) {
-        posts.push({ host: url.host, status: 0, payload: req.postDataJSON() });
+        posts.push({
+          host: url.host,
+          status: 0,
+          payload: req.postDataJSON(),
+        });
         return route.abort();
       }
-      const result = await forward(port, req);
+      const result = await forward(port, req, ca);
       if (asset) {
         assets.push(result.status);
         if ((await req.headerValue("origin")) === original)
@@ -289,11 +323,84 @@ test("T4 • ESM HTTPS em duas origens autorizadas, fontes independentes e event
     expect(posts).toHaveLength(beforeReplay);
     expect(unexpected).toEqual([]);
     expect(assets).toEqual([...Array(8).fill(200), 403, 403]);
+    // Use the shipped landing and loader. Only substitute public configuration in memory.
+    await page.setViewportSize({ width: 360, height: 820 });
+    let configured = false;
+    const config = {
+      version: "1.2.0",
+      installationId: installation,
+      allowedOrigins: [original, copy],
+      bootstrapOrigin: "https://" + modules[0].host,
+      legacyOrigin: "https://" + modules[1].host,
+    };
+    const files = new Set([
+      "/",
+      "/checkout/",
+      "/styles.css",
+      "/protection-config.js",
+      "/protection.js",
+      "/assets/hero.webp",
+      "/assets/ritual.webp",
+    ]);
+    await page.route("**/*", async (route) => {
+      const req = route.request(),
+        url = new URL(req.url());
+      if (![original, copy, outside].includes(url.origin))
+        return route.fallback();
+      if (req.method() !== "GET" || url.search || !files.has(url.pathname)) {
+        unexpected.push(url.href);
+        return route.abort();
+      }
+      if (configured && url.pathname === "/protection-config.js")
+        return route.fulfill({
+          contentType: "text/javascript",
+          body: "export default " + JSON.stringify(config),
+        });
+      return route.fulfill({
+        path:
+          "landingpage" +
+          url.pathname +
+          (url.pathname.endsWith("/") ? "index.html" : ""),
+      });
+    });
+    for (const [origin, active, failed] of [
+      [original, false, undefined],
+      [outside, true, undefined],
+      [original, true, undefined],
+      [copy, true, undefined],
+      [copy, true, modules[0].host],
+      [copy, true, modules[1].host],
+    ] as const) {
+      configured = active;
+      offline = failed;
+      const start = posts.length,
+        downloads = assets.length;
+      await page.goto(origin + "/", { waitUntil: "networkidle" });
+      const expected = active && origin !== outside ? modules : [];
+      expect(assets.slice(downloads)).toEqual(expected.map(() => 200));
+      expect(posts.slice(start)).toHaveLength(expected.length);
+      for (const { host, source } of expected) {
+        expect(posts.slice(start)).toContainEqual({
+          host,
+          status: failed === host ? 0 : 202,
+          payload: expect.objectContaining({
+            installationId: installation,
+            origin,
+            source,
+            artifactVersion: "1.2.0",
+          }),
+        });
+      }
+      await page.locator('[data-cta="hero"]').click();
+      await page.waitForURL(origin + "/checkout/");
+      expect(await page.locator("h1").innerText()).toBe("Ritual de Brilho");
+    }
+    expect(unexpected).toEqual([]);
     const accepted = posts
       .filter((post) => post.status === 202)
       .map((post) => post.payload);
-    expect(accepted).toHaveLength(6);
-    expect(new Set(accepted.map((event) => event.eventId)).size).toBe(6);
+    expect(accepted).toHaveLength(12);
+    expect(new Set(accepted.map((event) => event.eventId)).size).toBe(12);
     const saved = await db.query(
       `SELECT o.payload,o.session_hash,j.status FROM observations o LEFT JOIN jobs j USING(installation_id,source,event_id) WHERE o.installation_id=$1`,
       [installation],
@@ -315,4 +422,4 @@ test("T4 • ESM HTTPS em duas origens autorizadas, fontes independentes e event
   } finally {
     await closeResources(cleanup);
   }
-}, 30000);
+}

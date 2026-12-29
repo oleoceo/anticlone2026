@@ -1,7 +1,8 @@
-import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { certificate } from "./https-certificate.js";
+import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { request as requestHttp, type IncomingHttpHeaders } from "node:http";
 import { request as requestTls } from "node:https";
 import { tmpdir } from "node:os";
@@ -19,41 +20,6 @@ import { processOne } from "../apps/worker/index.js";
 
 const hosts = ["first.example.test", "second.example.test"];
 const entry = "dist/apps/public/ingestion.js";
-
-async function certificate(dir: string, names: string[]) {
-  await writeFile(
-    join(dir, "fixture.cnf"),
-    "[req]\ndistinguished_name=dn\n[dn]\nCN=Common Name\n",
-  );
-  execFileSync(
-    "openssl",
-    [
-      "req",
-      "-config",
-      "fixture.cnf",
-      "-x509",
-      "-newkey",
-      "ec",
-      "-pkeyopt",
-      "ec_paramgen_curve:prime256v1",
-      "-nodes",
-      "-days",
-      "1",
-      "-subj",
-      "/CN=" + hosts[0],
-      "-addext",
-      "subjectAltName=" + names.map((host) => "DNS:" + host).join(","),
-      "-addext",
-      "basicConstraints=critical,CA:TRUE",
-      "-keyout",
-      "key.pem",
-      "-out",
-      "cert.pem",
-    ],
-    { cwd: dir, stdio: "ignore", timeout: 5000 },
-  );
-  return readFile(join(dir, "cert.pem"));
-}
 
 function client(
   port: number,

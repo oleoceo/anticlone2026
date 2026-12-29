@@ -579,3 +579,7 @@ M4C #153 • Escopo HTTPS. A partida no modo proxy aceitava um destino coinciden
 ### Landing capilar • M5 #153
 
 Frente de landing estática no repositório oficial, com checkout de demonstração e integração por configuração pública da instalação. O carregador reúne os dois módulos versionados preservando destinos, origens e fontes separados. O contrato e o aceite de publicação estão documentados em `landingpage/README.md`. A adequação do core HTTPS e as verificações do ingresso real permanecem frentes separadas.
+
+### M5 #153 • Ensaio integrado Nuvora
+
+Em WSL, seis testes focados com Chromium e PG17 descartável passaram. A landing do repositório permanece inativa. Configuração sintética somente em memória. Os dois modos de upstream (HTTP privado e TLS com SNI e CA local) exercitam os módulos 1.2.0 e a ingestão compilada. Por modo, seis eventos da página mínima e seis da Nuvora persistidos e consumidos, sem incidente. A borda do navegador é interceptada. Nenhum aceite externo.

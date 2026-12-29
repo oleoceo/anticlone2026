@@ -219,3 +219,10 @@ M4A entrega a base do painel. Os indicadores dependentes do motor e a validaçã
 - [X] Ensaiar cadastro, ingestão, fila e recibo em pacote sem inicializador de demonstração, inclusive reinício da fila.
 - [X] Validar recuperação e retorno de versão do conjunto com exclusões preservadas e privilégios mínimos antes de solicitar a homologação.
 - [X] M5 #153 • Testar cadastro, ingestão, fila e coletor com logins separados, recusas de permissões e recibo restrito em banco descartável.
+
+## M5 #153 • Preparação da homologação HTTPS
+- [X] Conectar a landing inativa e configurada em memória aos módulos reais, à ingestão e à fila em PG17 sintético nos dois transportes privados.
+- [ ] Ensaiar recuperação do perfil HTTPS no segundo PG17 com origem indisponível e novos eventos das duas fontes. Validar convergência de vínculo entre serviços.
+- [ ] Conferir no painel privado o vínculo efetivo da instalação e das origens, separado dos destinos planejados.
+- [ ] Definir e testar atestação autenticada de publicação em cópia autorizada antes de incidentes. Exigir provas independentes de decisão e execução para página e CTA.
+- [ ] Com autorização e infraestrutura disponível, verificar proxy, certificados, isolamento, confiança da entrega e restauração no ambiente de destino.

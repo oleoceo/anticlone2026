@@ -790,3 +790,9 @@ Andar escopo-https153, branch ac/escopo-https153 sobre 35e7bee. Maestro WSL resp
 ### Landing capilar • M5 #153
 
 Landing estática original em `landingpage/` com produto fictício e checkout de demonstração. Maestro VPS responde apenas por página, contrato de configuração do navegador e `tests/landingpage-flow.test.ts`. Maestro WSL coordena a adequação do core em frente separada e a revisão independente e CI. O aceite local confere navegação, carregamento de imagem, layout móvel, chamada distinta às duas fontes e ausência de chamada em origem fora do par. A ativação real depende de módulos HTTPS aprovados, projeto e instalação exclusivos, origens explicitamente autorizadas e homologação com o proxy. Incidentes e políticas de página e CTA requerem suas próprias provas.
+
+### Ensaio integrado Nuvora • M5 #153
+
+Andar modulos-https153 reutilizado, branch ac/ensaio-nuvora153. Maestro WSL responde pelo ensaio em tests/https-modules-flow.test.ts, sem alterar contratos, configuração entregue, landing ou migrações. Fechar a lacuna entre a prova da landing com módulos simulados e a dos módulos reais sem landing. Chromium 360, ingestão compilada e PG17 descartável. Exigir inatividade por padrão, recusa fora do par, independência das fontes, checkout inalterado e zero incidentes. Painel75 revisa e CarolCI coordena PR e Motor. Sem publicação de site.
+
+A prova também deve cobrir o listener TLS com SNI e CA local além do upstream HTTP. Compartilhar a fixture de tests/https-origin-flow.test.ts em tests/https-certificate.ts. A borda do navegador permanece interceptada.
