@@ -583,6 +583,23 @@ try {
   );
   const current = await generation();
   assert.notEqual(current, previous);
+  async function switchFixtureScope(pool, from, to) {
+    const result = await pool.query(
+      "UPDATE receipt_service.scope SET installation=$1,origin=$2 WHERE installation=$3 AND origin=$4",
+      [to.installation, to.copy, from.installation, from.copy],
+    );
+    assert.equal(result.rowCount, 1);
+  }
+  async function checkSavedScope(pool) {
+    const { rows } = await pool.query(
+      "SELECT installation,origin FROM receipt_service.scope",
+    );
+    assert.deepEqual(rows, [
+      { installation: httpsScope.installation, origin: httpsScope.copy },
+    ]);
+  }
+  await switchFixtureScope(source, binding, httpsScope);
+  await checkSavedScope(source);
   execFileSync(
     "bash",
     [
@@ -730,27 +747,6 @@ try {
     );
     return { line, stop, name };
   }
-  for (const [entry, config] of [
-    ["admin/start", { ADMIN_PORT: "0" }],
-    ["public/ingestion", ingestion],
-    ["worker/receipts", collector],
-    ["worker/start", worker],
-  ]) {
-    const { args, env } = imageCommand(entry, config, ["--rm"]);
-    const result = spawnSync("docker", [...args, "--check-config"], {
-      env,
-      encoding: "utf8",
-      timeout: 15000,
-    });
-    assert.equal(result.status, 0, entry + " na imagem");
-    assert.ok(
-      result.stdout.trim() === "OK" && result.stderr.length === 0,
-      entry + " saída da imagem",
-    );
-  }
-  console.log(
-    "T6 configuração dos quatro serviços na imagem aprovada com PG17 restaurado.",
-  );
   db = restored;
   const incident = (
     await restored.query("SELECT id FROM incidents WHERE project_id=$1", [
@@ -783,6 +779,66 @@ try {
       "ALTER DATABASE services_check ALLOW_CONNECTIONS false",
     );
     await originOffline();
+    await checkSavedScope(restored);
+    refuse("worker/receipts", collector);
+    const env = {
+      HOMOLOGATION_ORIGINS: [httpsScope.original, httpsScope.copy].join(","),
+      SERVICE_BINDING: JSON.stringify(httpsScope),
+    };
+    const scoped = {
+      ...env,
+      WORKER_INSTALLATION_ID: httpsScope.installation,
+      WORKER_COPY_ORIGIN: httpsScope.copy,
+      WORKER_SMTP_PORT: "0",
+      RECEIPT_MODE: "scoped",
+    };
+    refuse("worker/receipts", { ...scoped, RECEIPT_MODE: "local" });
+    const wrong = JSON.stringify({ ...httpsScope, project });
+    refuse("worker/receipts", { ...scoped, SERVICE_BINDING: wrong });
+    refuse("worker/receipts", { ...scoped, SERVICE_BINDING: undefined });
+    refuse("admin/start", { ...env, ADMIN_PORT: "0", SERVICE_BINDING: wrong });
+    const httpsPanel = await login(env);
+    const report = await httpsPanel.get("/report");
+    assert.deepEqual(report.homologationBinding, httpsScope);
+    assert.equal(report.labInstallation, undefined);
+    await httpsPanel.page.close();
+    await httpsPanel.stop();
+    await originOffline();
+    await checkHttpsRecovery({ db: restored, scope: httpsScope, start });
+    await originOffline();
+    assert.equal(await generation(), current);
+    assert.equal(
+      (await restored.query("SELECT FROM projects WHERE id=$1", [removed]))
+        .rowCount,
+      0,
+    );
+    console.log(
+      "T6 perfil HTTPS restaurado com origem indisponível e duas fontes consumidas.",
+    );
+    await checkSavedScope(restored);
+    await switchFixtureScope(restored, httpsScope, binding);
+    refuse("worker/receipts", scoped);
+    for (const [entry, config] of [
+      ["admin/start", { ADMIN_PORT: "0" }],
+      ["public/ingestion", ingestion],
+      ["worker/receipts", collector],
+      ["worker/start", worker],
+    ]) {
+      const { args, env } = imageCommand(entry, config, ["--rm"]);
+      const result = spawnSync("docker", [...args, "--check-config"], {
+        env,
+        encoding: "utf8",
+        timeout: 15000,
+      });
+      assert.equal(result.status, 0, entry + " na imagem");
+      assert.ok(
+        result.stdout.trim() === "OK" && result.stderr.length === 0,
+        entry + " saída da imagem",
+      );
+    }
+    console.log(
+      "T6 configuração dos quatro serviços na imagem aprovada com PG17 restaurado.",
+    );
     for (const [release, total] of [
       [candidate, 8],
       [baseline, 10],
@@ -799,7 +855,7 @@ try {
       worker.WORKER_SMTP_PORT = receipts.line;
       const consumer = await launchWorker("worker/start", worker);
       await observe(copy);
-      await processed(total);
+      await processed(total + 2);
       assert.equal(await count("incident_evidence"), total - 2);
       assert.equal(await count("notification_attempts"), 1);
       const kept = await receipt();
@@ -854,9 +910,9 @@ try {
           1,
         );
         await observe(copy);
-        await processed(14, 2);
-        await observe(copy);
         await processed(16, 2);
+        await observe(copy);
+        await processed(18, 2);
         assert.equal(await count("incidents"), 2);
         assert.equal(await count("notification_attempts"), 2);
         const delivered = await receipt();
@@ -909,8 +965,8 @@ try {
         );
         assert.equal(probe.status, 0, failure?.[0] ?? "HTTP interno da imagem");
         assert.ok(probe.stdout.trim() === "OK" && probe.stderr.length === 0);
-        await processed(17, 2);
-        assert.equal(await count("jobs"), 17);
+        await processed(19, 2);
+        assert.equal(await count("jobs"), 19);
         assert.equal(await count("notification_attempts"), 2);
         assert.equal(
           (
@@ -934,52 +990,6 @@ try {
         0,
       );
     }
-    // Only after the entire HTTP rollback cycle, rebind the single synthetic
-    // receipt scope on the disposable target. Never change the source.
-    const env = {
-      HOMOLOGATION_ORIGINS: [httpsScope.original, httpsScope.copy].join(","),
-      SERVICE_BINDING: JSON.stringify(httpsScope),
-    };
-    const scoped = {
-      ...env,
-      WORKER_INSTALLATION_ID: httpsScope.installation,
-      WORKER_COPY_ORIGIN: httpsScope.copy,
-      WORKER_SMTP_PORT: "0",
-      RECEIPT_MODE: "scoped",
-    };
-    refuse("worker/receipts", scoped);
-    assert.equal(
-      (
-        await restored.query(
-          "UPDATE receipt_service.scope SET installation=$1,origin=$2 WHERE installation=$3 AND origin=$4",
-          [httpsScope.installation, httpsScope.copy, installation, copy],
-        )
-      ).rowCount,
-      1,
-    );
-    refuse("worker/receipts", { ...scoped, RECEIPT_MODE: "local" });
-    const wrong = JSON.stringify({ ...httpsScope, project });
-    refuse("worker/receipts", { ...scoped, SERVICE_BINDING: wrong });
-    refuse("worker/receipts", { ...scoped, SERVICE_BINDING: undefined });
-    refuse("admin/start", { ...env, ADMIN_PORT: "0", SERVICE_BINDING: wrong });
-    const httpsPanel = await login(env);
-    const report = await httpsPanel.get("/report");
-    assert.deepEqual(report.homologationBinding, httpsScope);
-    assert.equal(report.labInstallation, undefined);
-    await httpsPanel.page.close();
-    await httpsPanel.stop();
-    await originOffline();
-    await checkHttpsRecovery({ db: restored, scope: httpsScope, start });
-    await originOffline();
-    assert.equal(await generation(), current);
-    assert.equal(
-      (await restored.query("SELECT FROM projects WHERE id=$1", [removed]))
-        .rowCount,
-      0,
-    );
-    console.log(
-      "T6 perfil HTTPS restaurado com origem indisponível e duas fontes consumidas.",
-    );
   } finally {
     await control.query("ALTER DATABASE services_check ALLOW_CONNECTIONS true");
   }
@@ -988,6 +998,7 @@ try {
     connectionTimeoutMillis: 3000,
   });
   cleanup.unshift(() => reopened.end());
+  await checkSavedScope(reopened);
   assert.equal((await reopened.query("SELECT FROM jobs")).rowCount, 6);
   assert.equal(
     (await reopened.query("SELECT FROM incident_evidence")).rowCount,
