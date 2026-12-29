@@ -88,7 +88,7 @@ O perfil permite cadastro e consulta local com as restrições atuais de origem.
 
 ### Serviço de fila local · M5 #153
 
-No pacote extraído com dependências de execução, use `npm run start:worker` em processo próprio. O serviço exige o mesmo formato de DATABASE_URL local do painel, banco migrado, um projeto com origem local e uma instalação existente. Configure WORKER_INSTALLATION_ID com o UUID da instalação, WORKER_COPY_ORIGIN com a origem HTTP exata da cópia sintética em 127.0.0.1 e WORKER_SMTP_PORT com a porta do coletor SMTP de teste em loopback. A cópia deve ter porta diferente do original. O destinatário permanece owner@example.test. Use apenas banco dedicado a testes, sem trabalhadores concorrentes do laboratório. O serviço não abre portas nem cria cadastros.
+No pacote extraído com dependências de execução, use `npm run start:worker` em processo próprio. O serviço exige o mesmo formato de DATABASE_URL local do painel, banco migrado, um projeto com origem local e uma instalação existente. Forneça o SERVICE_BINDING descrito em “Ordem de partida” e configure WORKER_INSTALLATION_ID com o UUID da instalação, WORKER_COPY_ORIGIN com a origem HTTP exata da cópia sintética em 127.0.0.1 e WORKER_SMTP_PORT com a porta do coletor SMTP de teste em loopback. A cópia deve ter porta diferente do original. O destinatário permanece owner@example.test. Use apenas banco dedicado a testes, sem trabalhadores concorrentes do laboratório. O serviço não abre portas nem cria cadastros.
 
 O processo consome as tarefas da instalação para o original e a cópia configurada. Outras origens ficam pendentes. A saída exige vínculo entre projeto e instalação e evidências da instalação na origem da cópia. Origens misturadas impedem o envio. A reserva é persistida antes do contato SMTP. Um recibo gravado pelo coletor pode confirmar a tentativa no reinício. Sem recibo nem confirmação persistida, a tentativa permanece sem reenvio automático. Um coletor SMTP comum não grava recibos no banco. A confirmação de transporte não comprova leitura.
 
@@ -96,7 +96,7 @@ SIGTERM ou SIGINT solicita encerramento após o trabalho em curso. Falha de banc
 
 ### Ingestão HTTP local · M5 #153
 
-Após o cadastro da instalação no banco PG17 local migrado, o comando `npm run start:ingestion` inicia a API em 127.0.0.1. Use o formato de DATABASE_URL do painel. Defina INGESTION_INSTALLATION_ID e INGESTION_COPY_ORIGIN com os mesmos valores de WORKER_INSTALLATION_ID e WORKER_COPY_ORIGIN da fila. INGESTION_PORT aceita 0 para porta automática ou uma porta de 1 a 65535 distinta das duas origens. O padrão é 4310. O endereço aparece na saída do processo. Encerre com SIGTERM ou SIGINT. O comando de desenvolvimento `npm start` permanece separado.
+Após o cadastro da instalação no banco PG17 local migrado, o comando `npm run start:ingestion` inicia a API em 127.0.0.1. Use o formato de DATABASE_URL do painel. Forneça o SERVICE_BINDING da fila e defina INGESTION_INSTALLATION_ID e INGESTION_COPY_ORIGIN com os mesmos valores de WORKER_INSTALLATION_ID e WORKER_COPY_ORIGIN da fila. INGESTION_PORT aceita 0 para porta automática ou uma porta de 1 a 65535 distinta das duas origens. O padrão é 4310. O endereço aparece na saída do processo. Encerre com SIGTERM ou SIGINT. O comando de desenvolvimento `npm start` permanece separado.
 
 A API lê a origem original do projeto ativo e aceita a cópia configurada em HTTP no loopback. GET /live acompanha o processo e GET /ready confirma a disponibilidade do banco e do cadastro. Arquivar o projeto torna a API indisponível para gravações. Após mudança da origem ou da instalação, reinicie com configuração atualizada. A limpeza periódica abrange somente vínculos e tentativas desse projeto, instalação e par de origens. Ao retirar uma origem, a retenção de dados anteriores precisa de manutenção própria.
 
@@ -123,11 +123,21 @@ Proposta para análise do Hermes, sem autorização de implantação. Preparar P
 | Ordem e processo | Configuração além de `DATABASE_URL` | Dependência de partida |
 | --- | --- | --- |
 | 1. `start:admin` | Para acesso por conta, `ADMIN_USERNAME` e `ADMIN_PASSWORD` juntos. Porta opcional em `ADMIN_PORT`. | Reservar `.local` privado e gravável mesmo com senha. Cadastrar projeto ativo, origem original e instalação antes dos demais processos. |
-| 2. `start:ingestion` | `INGESTION_INSTALLATION_ID`, `INGESTION_COPY_ORIGIN`. Porta opcional em `INGESTION_PORT`. | Instalação cadastrada e cópia de teste distinta do original. |
+| 2. `start:ingestion` | `SERVICE_BINDING`, `INGESTION_INSTALLATION_ID`, `INGESTION_COPY_ORIGIN`. Porta opcional em `INGESTION_PORT`. Para o ensaio TLS, adicionar as quatro variáveis `INGESTION_TLS_*` descritas no fim deste documento. | Instalação cadastrada e cópia de teste distinta do original. |
 | 3. `start:receipts` (somente SMTP sintético) | `WORKER_INSTALLATION_ID`, `WORKER_COPY_ORIGIN`, `WORKER_SMTP_PORT`. Com login restrito, `RECEIPT_MODE=scoped`. | Configurar o escopo do coletor e a função de confirmação antes do modo restrito. |
-| 4. `start:worker` | `WORKER_INSTALLATION_ID`, `WORKER_COPY_ORIGIN`. No transporte local, `WORKER_SMTP_PORT` efetiva do coletor. | Mesmo UUID e cópia da ingestão. Para o futuro ensaio Brevo, omitir o coletor e seguir a seção seguinte. |
+| 4. `start:worker` | `SERVICE_BINDING`, `WORKER_INSTALLATION_ID`, `WORKER_COPY_ORIGIN`. No transporte local, `WORKER_SMTP_PORT` efetiva do coletor. | Mesmo UUID e cópia da ingestão. Para o futuro ensaio Brevo, omitir o coletor e seguir a seção seguinte. |
+
+Depois do cadastro no painel, fixar uma única configuração `SERVICE_BINDING` para ingestão e fila. Fornecer aos dois processos o mesmo objeto JSON com exatamente quatro campos de texto. Substituir os marcadores pelos UUIDs cadastrados em minúsculas.
+
+```json
+{"project":"<UUID do projeto>","installation":"<UUID da instalação>","original":"http://127.0.0.1:4330","copy":"http://127.0.0.1:4331"}
+```
+
+A instalação deve pertencer ao projeto ativo com a origem original exata no banco. A cópia é fixada na configuração do operador. Usar duas origens HTTP em 127.0.0.1 com portas explícitas distintas, diferentes de 80, sem caminho. O UUID de instalação e a cópia também precisam coincidir com as variáveis específicas de cada serviço. Sem vínculo válido, interromper a partida. Após qualquer mudança, parar os dois processos, conferir o mesmo escopo no coletor restrito, refazer as verificações e reiniciar na ordem indicada. Uma configuração válida isolada não prova que outro processo recebeu os mesmos valores.
 
 Para preservar o loopback, compartilhar um namespace de rede dedicado entre PG17 e os processos do conjunto, sem rede do host. O loopback de contêineres independentes não alcança o banco. Não publicar portas do conjunto. O Hermes deve delimitar as saídas de rede e o acesso SSH com MFA. O destino do túnel precisa alcançar o loopback desse namespace. Abrir o painel em `http://localhost` na mesma porta do serviço para preservar as verificações de Host e Origin. A topologia não habilita os destinos HTTPS cadastrados.
+
+Na prova local, os contêineres de serviços usam `--network container:<id-do-PG17-sintético>`. A porta efêmera do banco disponível em 127.0.0.1 no WSL serve ao controlador de testes. Não reproduzir esse mapeamento na homologação. O Hermes deve confirmar isolamento do namespace, volume exclusivo do banco, ausência de ingresso direto no PG17 e no painel e alcance do túnel privado. Montar somente os arquivos necessários ao processo, com segredos externos à imagem e certificados somente para leitura.
 
 No T6, os tetos por contêiner da aplicação são 1 CPU, 512 MiB de memória e 128 processos. Medir consumo em homologação antes de definir capacidade e reservas. O banco e o navegador de teste têm custos separados.
 
@@ -151,7 +161,7 @@ A prévia do laboratório lê somente PREVIEW_USERNAME e PREVIEW_PASSWORD. Usar 
 
 ### Cadastro HTTPS por instalação
 
-Aplicar 032 após 031 e reaplicar as concessões do painel antes de iniciá-lo. A inicialização verifica leitura, inclusão e atualização de installation_https. O cadastro salva a escolha em banco e não faz requisições aos endereços. Os módulos desta revisão dependem das rotas locais do laboratório. Em retorno à versão anterior, preservar a tabela.
+Aplicar 032 após 031 e reaplicar as concessões do painel antes de iniciá-lo. A inicialização verifica leitura, inclusão e atualização de installation_https. O cadastro salva a escolha em banco e não faz requisições aos endereços. Os blocos do kit dependem das rotas locais do laboratório. A seleção no painel não configura o servidor TLS sintético. Em retorno à versão anterior, preservar a tabela.
 
 ## M5 #153 • Construção a partir da revisão oficial
 
@@ -162,12 +172,15 @@ Na máquina de construção, usar Linux x86_64, Git, Bash, tar GNU, gzip, coreut
 ```bash
 set -euo pipefail
 umask 077
+test "$(node -v)" = v24.24.0
+test "$(npm -v)" = 11.21.3
 test "$(git rev-parse HEAD)" = "$REVISION"
 test -z "$(git status --porcelain)"
 export PACKAGE_CACHE="$AREA/npm-cache"
 node scripts/prepare-package-cache.mjs "$PACKAGE_CACHE" "$REVISION"
 bash scripts/build-services-offline.sh "$REVISION" > "$AREA/services-local.tar.gz"
-(cd "$AREA" && sha256sum services-local.tar.gz > SHA256SUMS)
+bash scripts/build-services-offline.sh "$REVISION" | cmp - "$AREA/services-local.tar.gz"
+(cd "$AREA" && sha256sum services-local.tar.gz > SHA256SUMS && sha256sum -c SHA256SUMS)
 ```
 
 Usar o resultado somente com saída zero. O segundo script exige HEAD exato e confere os empacotadores versionados. O npm trabalha offline, com HOME temporário, sem configuração pessoal. Os bytes da aplicação vêm de git archive. A construção não requer banco, navegador, documentos privados, fontes históricas locais ou cópia do ambiente de desenvolvimento. O perfil inclui os artefatos de compatibilidade já versionados. O cache e node_modules são reconstruíveis.
@@ -188,14 +201,17 @@ O formato aceito tem quatro arquivos regulares na raiz. São eles `PARA-HERMES.m
 
 Este procedimento prepara os quatro serviços locais e um banco inicial vazio. Não publica sites, não instala proxies, não configura logins de serviço e não ativa SMTP externo. Executar os scripts a partir da revisão confiável em Linux com Bash, Node 24, npm, Python 3, GNU coreutils e cliente PostgreSQL. Usar diretório pai privado e gravável, fora do checkout. Reservar acesso ao registro npm ou cache previamente preenchido. As dependências externas são instaladas pelo lockfile com scripts de instalação desativados.
 
-O responsável pela distribuição gera o arquivo com `bash scripts/package.sh --services-local` redirecionando stdout para um arquivo novo. A revisão é o SHA completo de HEAD. O assinante autorizado usa `node scripts/lab-signature.mjs sign-services` com os argumentos caminho da chave privada, SHA, arquivo e caminho novo da assinatura. A chave privada permanece com o assinante. O destinatário confere a revisão aprovada e a chave pública por canal independente. As chaves temporárias dos testes não servem para distribuição.
+Usar exatamente os bytes do arquivo reproduzido na etapa de construção offline. A revisão é o SHA completo de HEAD. O assinante autorizado usa `node scripts/lab-signature.mjs sign-services` com os argumentos caminho da chave privada, SHA, arquivo e caminho novo da assinatura. A chave privada permanece com o assinante. O destinatário confere a revisão aprovada e a chave pública por canal independente. As chaves temporárias dos testes não servem para distribuição.
 
 Para a entrega ao Hermes, obter REVISION e TRUSTED_KEY_SHA256 por canal autenticado independente da remessa. A referência consiste em 64 dígitos hexadecimais minúsculos do SHA-256 dos bytes exatos do PEM público aprovado, incluindo quebras de linha. O responsável pela assinatura pode calcular a referência com `sha256sum < "$PUBLIC_KEY"` na origem confiável. Não derivar a referência do arquivo recebido no destino. Se faltar a referência ou houver divergência, interromper a instalação. Uma rotação exige nova confirmação independente.
+
+O arquivo contém o lockfile, os quatro executáveis JavaScript, os arquivos compilados de `dist/web` e `dist/browser`, as migrações 001–032, `BUILD` e o manifesto interno `SHA256SUMS`. As dependências de execução ficam fora do tar. O instalador usa `npm ci --omit=dev --ignore-scripts` com preferência pelo cache. Para exigir operação offline, usar o cache dedicado já conferido e definir as duas variáveis abaixo somente durante a preparação. Falta de pacote deve interromper a preparação.
 
 Com os caminhos definidos pelo operador, executar na raiz confiável do projeto
 
 ```bash
-bash scripts/stage-services.sh --trusted-key-sha256 "$TRUSTED_KEY_SHA256" "$PUBLIC_KEY" "$REVISION" "$ARCHIVE" "$SIGNATURE" "$RELEASE_DIR"
+npm_config_cache="$PACKAGE_CACHE" npm_config_offline=true \
+  bash scripts/stage-services.sh --trusted-key-sha256 "$TRUSTED_KEY_SHA256" "$PUBLIC_KEY" "$REVISION" "$ARCHIVE" "$SIGNATURE" "$RELEASE_DIR"
 ```
 
 A chamada local de cinco argumentos permanece compatível e pressupõe uma chave já confiável. Com a opção acima, o instalador confere a referência em uma cópia privada e usa essa mesma cópia para verificar a assinatura. O destino não pode existir. O instalador autentica os bytes, rejeita links, caminhos externos e duplicatas, confere o perfil, as quatro entradas e a lista exata de arquivos antes de instalar dependências. A versão só aparece no destino após a conferência final. Uma falha mantém a versão anterior intacta. Nunca apontar o destino para o diretório em execução.
@@ -209,6 +225,14 @@ bash scripts/migrate-services.sh "$RELEASE_DIR/db"
 ```
 
 Usar somente o diretório verificado sem alterações. O instalador conhece a estrutura de 001 a 032 e aplica os arquivos em uma transação com trava consultiva. Erro antes do commit reverte a instalação. Se houver perda de conexão, conferir o estado antes de repetir. Banco ocupado ou já iniciado é recusado. Esta ferramenta não atualiza esquemas existentes. A mudança para uma nova revisão exige plano de compatibilidade, backup e ensaio de retorno. A liberação para dois hosts HTTPS depende da configuração efetiva de origens, distribuição dos arquivos e ingestão, com painel separado e privado.
+
+### Retenção, backup e retorno N−1
+
+- No laboratório os vínculos de sessão expiram após 24 horas sem atividade inédita. Repetir um evento idêntico não renova esse prazo. Para homologação, o proprietário e Hermes devem confirmar prazos, frequência de backup, janela de recuperação e local de custódia antes de receber dados.
+- A exclusão definitiva exige retenção zero do alvo inclusive em cópias sob controle do sistema. Uma geração anterior fica imediatamente inválida. Exigir referência atual autenticada fora do banco, descarte efetivo das cópias obsoletas e nova cópia pós-exclusão. Não liberar a função fora do laboratório sem esses controles.
+- Antes da atualização, suspender novas entradas, encerrar escritores e conferir pendências. Preservar em área privada um dump completo `pg_dump -Fc` com o esquema de recibos, sua revisão, manifesto, referência de geração e inventário de papéis e permissões sem senhas. Manter a referência de confiança separada da cópia.
+- Restaurar em outro cluster PG17 isolado, com identificador distinto. Recriar previamente papéis compatíveis, proprietário da função sem login e banco novo de template0. Restringir CONNECT e TEMP de PUBLIC. Usar `pg_restore --single-transaction --exit-on-error` preservando donos e ACL. Validar dados, sequências, geração e ausência de resíduos excluídos, permissões, escopo de recibos e recusas com logins alheios. Bloquear o destino se qualquer prova falhar.
+- Para voltar a N−1, parar os serviços, manter o banco atual se compatível, selecionar o diretório anterior autenticado e sua configuração validada. Refazer a conferência de escopo, prontidão e leitura dos dados com a origem indisponível. Verificar página, CTA, revisões, histórico e ausência de reenvio. Uma revisão sem a exigência de `SERVICE_BINDING` ou sem TLS não oferece os mesmos controles. Manter o tráfego suspenso se forem necessários e retomar a candidata validada. O ensaio histórico abaixo não substitui essa análise por par de versões.
 
 ### Ensaio de troca de diretórios
 O T6 em scripts/check-services.sh utiliza a referência histórica 218bf94 e o candidato no mesmo PG17. Um clone raso sem a referência não atende ao ensaio. O retorno preserva o banco mais recente, os logins e a geração após exclusão. Os processos antigos encerram antes do início da outra revisão. Os arquivos do painel e dos módulos vêm do diretório ativo. O ensaio conserva os dois diretórios para a retomada.
@@ -269,3 +293,18 @@ O T6 também executa os quatro processos em contêineres simultâneos após o ci
 O resumo administrativo mostra os destinos persistidos de cada função. Se os dois endereços selecionados têm a mesma origem, uma única indisponibilidade pode atingir ambos. Origens diferentes ainda podem depender da mesma infraestrutura. O cadastro não habilita tráfego.
 
 A prova TLS de tests/https-loopback.test.ts usa uma autoridade de teste explicitamente confiada apenas pelo cliente sintético. O servidor temporário aceita somente sondas de saúde internas. Esse ensaio não configura TLS dos serviços, nem comprova o funcionamento de ingresso, certificado público, distribuição ou ingestão de eventos em HTTPS. Manter o painel fora das rotas públicas.
+
+### Distribuição e ingestão por dois nomes TLS sintéticos
+
+O processo de ingestão pode abrir um segundo listener em 127.0.0.1. Omitir todas as variáveis abaixo para manter apenas HTTP. Para o ensaio, fornecer as quatro no ambiente exclusivo de ingestão.
+
+| Variável | Uso |
+| --- | --- |
+| `INGESTION_TLS_HOSTS` | Dois nomes distintos em minúsculas, sem portas, caminhos ou espaços, como `a.example.test,b.example.test`. Só são aceitos nomes sob `.test`. |
+| `INGESTION_TLS_PORT` | Porta HTTPS exclusiva ou 0 para escolha automática. O serviço imprime a URL HTTP e depois a porta TLS. |
+| `INGESTION_TLS_CERT` | Caminho do certificado PEM vigente, com os dois nomes explícitos no SAN, sem depender de curinga. |
+| `INGESTION_TLS_KEY` | Caminho da chave PEM correspondente, fora do pacote e legível apenas pela conta de ingestão. |
+
+Executar `--check-config` antes da partida. Depois, testar cada nome com cliente sintético, confiança explícita na CA de teste e conexão ao loopback sem alterar DNS. Verificar SNI, nome do certificado e `Host` com o mesmo nome e porta efetiva. Conferir os quatro GETs em `/assets/{bootstrap,legacy}/v{1.0.0,1.1.0}.js` contra `dist/browser/integrity.json`. Em `/events`, esperar 204 para OPTIONS válido e 202 para POST JSON autorizado de até 4096 bytes. Usar um identificador inédito por host e verificar a observação e a tarefa correspondentes no PG17. Rejeitar SNI desconhecido, Host trocado, origem alheia, rotas privadas e sondas no listener TLS. A prova integrada está em `tests/https-origin-flow.test.ts`.
+
+Os dois nomes chegam à mesma instância. O par de origens das páginas continua HTTP em loopback. O ensaio demonstra distribuição e ingestão no processo local. A visita completa em sites HTTPS próprios, o ingresso externo, a independência física dos destinos e a entrega de alertas externos dependem de desenvolvimento ou validação adicional com Hermes e autorização do proprietário.

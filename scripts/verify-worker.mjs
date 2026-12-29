@@ -56,6 +56,12 @@ const smtp = new SMTPServer({
 });
 const args = ["dist/apps/worker/start.js"];
 const env = {
+  SERVICE_BINDING: JSON.stringify({
+    project,
+    installation: id,
+    original,
+    copy,
+  }),
   DATABASE_URL: connectionString,
   WORKER_INSTALLATION_ID: id,
   WORKER_COPY_ORIGIN: copy,
@@ -146,6 +152,7 @@ try {
   );
   const config = {
     DATABASE_URL: connectionString,
+    SERVICE_BINDING: env.SERVICE_BINDING,
     INGESTION_INSTALLATION_ID: id,
     INGESTION_COPY_ORIGIN: copy,
     INGESTION_PORT: "0",

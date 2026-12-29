@@ -1,3 +1,4 @@
+import { serviceBinding, checkBinding } from "../shared/service-binding.js";
 import { brevoTransport } from "./brevo.js";
 import { setTimeout as wait } from "node:timers/promises";
 import { checkConfigOnly } from "../shared/check-config.js";
@@ -9,6 +10,7 @@ import { processOne, deliverOne, LocalDeliveryError } from "./index.js";
 async function main() {
   const checkOnly = checkConfigOnly();
   const { id, copy, port } = localConfig();
+  const binding = serviceBinding(process.env.SERVICE_BINDING, id, copy);
   const transport =
     process.env.WORKER_TRANSPORT === "brevo"
       ? brevoTransport(process.env)
@@ -21,6 +23,7 @@ async function main() {
       stopping = true;
     });
   try {
+    await checkBinding(db, binding);
     await checkInstallation(db, id, copy, "worker");
     if (typeof transport !== "number") {
       const schema =
