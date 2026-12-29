@@ -58,6 +58,10 @@ function SavedDestinations({ plan }: { plan: HttpsPlan }) {
         <strong>Destinos HTTPS salvos</strong>
         <span>Ativação pendente</span>
       </div>
+      <div>
+        Estes endereços são dos scripts. Defina o destino da página em Proteção
+        e o de cada CTA em Conversões.
+      </div>
       <dl>
         <div>
           <dt>Principal</dt>
@@ -68,7 +72,12 @@ function SavedDestinations({ plan }: { plan: HttpsPlan }) {
           <dd>{independent || "Endereço inválido"}</dd>
         </div>
       </dl>
-      {(!plan.first || !plan.second) && (
+      {plan.first && plan.second ? (
+        <p>
+          Para ativar o HTTPS, ainda é preciso distribuir os scripts, habilitar
+          o recebimento de eventos e testar em um site autorizado.
+        </p>
+      ) : (
         <p>Corrija os endereços salvos inválidos nos campos em branco.</p>
       )}
       {sameOrigin && (

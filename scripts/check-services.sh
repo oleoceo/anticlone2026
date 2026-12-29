@@ -29,7 +29,14 @@ expected=$(git rev-parse HEAD)
 signature=scripts/lab-signature.mjs
 archive="$tmp/services.tar.gz"
 bash scripts/package.sh --services-local > "$archive"
-bash scripts/package.sh --services-local > "$tmp/repeat.tar.gz"
+if bash scripts/build-services-offline.sh "$(git rev-parse HEAD^)" > "$tmp/wrong" 2> "$tmp/error"; then
+  exit 1
+else
+  test "$?" -eq 1
+fi
+test ! -s "$tmp/wrong"
+grep -Fxq 'A revisão ou o empacotador não corresponde à referência.' "$tmp/error"
+PACKAGE_CACHE="${PACKAGE_CACHE:-$HOME/.npm}" bash scripts/build-services-offline.sh "$expected" > "$tmp/repeat.tar.gz"
 cmp "$archive" "$tmp/repeat.tar.gz"
 node "$signature" keygen "$tmp/private.pem" "$tmp/public.pem"
 node "$signature" sign-services "$tmp/private.pem" "$expected" "$archive" "$tmp/services.sig"

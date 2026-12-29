@@ -123,6 +123,20 @@ test("T4 • destinos HTTPS e rascunhos isolados por instalação em 360 px", as
           expect(await first.inputValue()).toBe(draft);
           expect(await second.inputValue()).toBe(saved.second);
           await summary
+            .getByText("Ativação pendente", { exact: true })
+            .waitFor();
+          await summary
+            .getByText(
+              "Defina o destino da página em Proteção e o de cada CTA em Conversões.",
+            )
+            .waitFor();
+          await summary
+            .getByText(
+              "distribuir os scripts, habilitar o recebimento de eventos e testar em um site autorizado.",
+            )
+            .waitFor();
+          expect(await summary.locator("a, [role='link']").count()).toBe(0);
+          await summary
             .getByText("Os destinos salvos têm a mesma origem.")
             .waitFor();
           expect(await summary.locator("dd").allTextContents()).toEqual([
