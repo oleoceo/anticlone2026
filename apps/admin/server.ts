@@ -1,3 +1,5 @@
+import type { LocalScope } from "../public/session-links.js";
+import { activeBinding } from "../shared/service-binding.js";
 import {
   readPlan,
   savePlan,
@@ -105,6 +107,7 @@ export async function startAdmin(
   loginCheck?: LoginCheck,
   checkReady?: () => Promise<void>,
   homologation?: HomologationOrigins,
+  binding?: LocalScope,
 ) {
   const app = Fastify({ forceCloseConnections: true, bodyLimit: 1024 });
   const sessions = createAdminSessions({ now });
@@ -191,6 +194,14 @@ export async function startAdmin(
   app.get("/report", async (req, reply) => {
     const session = sessions.get(extract(req.headers.cookie));
     if (!session) return reply.code(401).send();
+    const homologationBinding =
+      binding &&
+      homologation &&
+      binding.original === homologation.original &&
+      binding.copy === homologation.copy &&
+      (await activeBinding(db, binding))
+        ? binding
+        : undefined;
     const data = report ? await report() : null;
     const remainingMs = session.expiresAt - now();
     if (remainingMs <= 0 || sessions.get(session.id) !== session)
@@ -198,6 +209,7 @@ export async function startAdmin(
     return {
       remainingMs,
       labInstallation,
+      homologationBinding,
       homologationOriginal: homologation?.original,
       recipient: report ? recipient : undefined,
       csrf: session.csrf,

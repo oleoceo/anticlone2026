@@ -583,3 +583,7 @@ Frente de landing estática no repositório oficial, com checkout de demonstraç
 ### M5 #153 • Ensaio integrado Nuvora
 
 Em WSL, seis testes focados com Chromium e PG17 descartável passaram. A landing do repositório permanece inativa. Configuração sintética somente em memória. Os dois modos de upstream (HTTP privado e TLS com SNI e CA local) exercitam os módulos 1.2.0 e a ingestão compilada. Por modo, seis eventos da página mínima e seis da Nuvora persistidos e consumidos, sem incidente. A borda do navegador é interceptada. Nenhum aceite externo.
+
+### M5 #153 • Vínculo e recuperação HTTPS
+
+O painel privado identifica o vínculo do projeto ativo sem liberar o kit. O coletor HTTPS exige escopo restrito e o vínculo do projeto. Chromium 360 e testes focados com PG17 passaram. No T6, após restaurar a instalação e concluir N → N−1 → N em HTTP, o ensaio troca o escopo único de recibos somente no destino descartável. Com a origem indisponível, os quatro processos usam a mesma configuração sintética e dois eventos HTTPS novos terminam sem incidente. Isso não detecta automaticamente duas configurações válidas diferentes distribuídas por um operador. Conferir a fonte comum antes de iniciar.

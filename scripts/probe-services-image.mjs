@@ -3,8 +3,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { request } from "node:http";
 
-const [admin, ingestion, project, installationId, origin, eventId] =
-  process.argv.slice(2);
+const [
+  admin,
+  ingestion,
+  project,
+  installationId,
+  origin,
+  eventId,
+  httpsProject,
+] = process.argv.slice(2);
 assert.match(admin, /^http:\/\/localhost:[1-9][0-9]{0,4}$/);
 assert.match(ingestion, /^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/);
 async function call(url, path, status, headers = {}, body) {
@@ -54,8 +61,11 @@ const cookie = session.headers["set-cookie"][0].split(";")[0];
 const projects = JSON.parse(
   (await call(admin, "/projects", 200, { cookie })).data,
 );
-assert.equal(projects.length, 1);
-assert.ok(projects[0].id === project);
+assert.equal(projects.length, 2);
+assert.deepEqual(
+  projects.map((item) => item.id).sort(),
+  [project, httpsProject].sort(),
+);
 const alerts = JSON.parse(
   (await call(admin, "/notifications?project=" + project, 200, { cookie }))
     .data,

@@ -1,3 +1,4 @@
+import { checkBinding, adminBinding } from "../shared/service-binding.js";
 import { homologationOrigins } from "../shared/https-destination.js";
 import { checkConfigOnly } from "../shared/check-config.js";
 import { configureLogin } from "./credentials.js";
@@ -9,6 +10,7 @@ import { startAdmin } from "./server.js";
 async function main() {
   const checkOnly = checkConfigOnly();
   const homologation = homologationOrigins(process.env.HOMOLOGATION_ORIGINS);
+  const binding = adminBinding(process.env.SERVICE_BINDING, homologation);
   const port = process.env.ADMIN_PORT ?? "4345";
   if (!/^(0|[1-9][0-9]{0,4})$/.test(port) || Number(port) > 65535)
     throw Error();
@@ -22,6 +24,7 @@ async function main() {
   let admin: Awaited<ReturnType<typeof startAdmin>> | undefined;
   let ownsKey = false;
   async function checkReady() {
+    if (binding) await checkBinding(db, binding);
     await assertLabSchema(db, "admin");
     // Plan only. Do not create projects, execute triggers or lock an existing row.
     await db.query(`
@@ -82,6 +85,7 @@ async function main() {
       login,
       checkReady,
       homologation,
+      binding,
     );
     if (!login) {
       const file = await open(keyPath, "wx", 0o600);

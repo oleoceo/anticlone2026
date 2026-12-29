@@ -324,20 +324,21 @@ Configure dois destinos de distribuição dos scripts de navegador e ingestão d
 
 1. Definir `HOMOLOGATION_ORIGINS` igualmente no painel, ingestão, fila e coletor, se usado. O formato é o par ordenado de origens `https://original.exemplo.test,https://copia.exemplo.test`. Os valores são exemplos. Sem essa variável continua em vigor o perfil de laboratório em loopback.
 2. Com `DATABASE_URL` do painel, executar `npm run start:admin -- --check-config` e iniciar o painel privado. Em Projetos, cadastrar o projeto ativo usando a origem original que o painel apresenta. Criar a instalação nesse projeto e guardar os UUIDs retornados. O vínculo consulta a associação e a origem original persistidas. A origem da cópia deve coincidir com o valor aprovado na configuração dos processos.
-3. Fornecer à ingestão e à fila o mesmo `SERVICE_BINDING` com exatamente quatro campos. Definir `INGESTION_INSTALLATION_ID` e `WORKER_INSTALLATION_ID` com o UUID da instalação e `INGESTION_COPY_ORIGIN` e `WORKER_COPY_ORIGIN` com a origem da cópia.
+3. Após o cadastro, fornecer ao painel, à ingestão, à fila e ao coletor sintético o mesmo `SERVICE_BINDING` com exatamente quatro campos. Gerar as quatro configurações a partir de uma única referência aprovada, com UUIDs em minúsculas. Reiniciar o painel privado e conferir projeto, instalação e as duas origens no cartão da instalação. Sem vínculo, o painel permite o cadastro inicial e omite o cartão de vínculo. Com vínculo divergente, o painel recusa a partida. O relatório autenticado confirma somente o vínculo do painel. Não atesta publicação nem o estado dos demais processos.
+4. No coletor HTTPS, usar `RECEIPT_MODE=scoped` e conferir que o escopo restrito do banco corresponde à instalação e à cópia. O coletor verifica a associação ao projeto e a origem sem privilégios adicionais. A verificação de projeto ativo cabe ao painel, à ingestão e à fila. Executar `--check-config` nos quatro processos antes da partida. Definir `INGESTION_INSTALLATION_ID` e `WORKER_INSTALLATION_ID` com o UUID da instalação e `INGESTION_COPY_ORIGIN` e `WORKER_COPY_ORIGIN` com a origem da cópia.
 
 ```json
 {"project":"<UUID do projeto>","installation":"<UUID da instalação>","original":"https://original.exemplo.test","copy":"https://copia.exemplo.test"}
 ```
 
-4. Selecionar um dos dois transportes abaixo. Em ambos, configurar `INGESTION_TLS_HOSTS=scripts-a.exemplo.test,scripts-b.exemplo.test`. Definir `INGESTION_PORT` para o listener interno de ingestão e saúde, em porta diferente da de encaminhamento. O proxy deve encaminhar o `Host` canônico externo sem porta explícita, inclusive sem `:443`. Cabeçalhos `Forwarded` e `X-Forwarded-*` não selecionam escopo ou destino.
+5. Selecionar um dos dois transportes abaixo. Em ambos, configurar `INGESTION_TLS_HOSTS=scripts-a.exemplo.test,scripts-b.exemplo.test`. Definir `INGESTION_PORT` para o listener interno de ingestão e saúde, em porta diferente da de encaminhamento. O proxy deve encaminhar o `Host` canônico externo sem porta explícita, inclusive sem `:443`. Cabeçalhos `Forwarded` e `X-Forwarded-*` não selecionam escopo ou destino.
 
 | Transporte até a ingestão | Variáveis adicionais | Requisito para o proxy |
 | --- | --- | --- |
 | TLS recriptografado | `INGESTION_TLS_PORT`, `INGESTION_TLS_CERT`, `INGESTION_TLS_KEY` | Validar certificado vigente com os dois nomes explícitos no SAN. Enviar SNI e `Host` iguais ao destino público. |
 | TLS terminado no proxy, upstream HTTP privado | `INGESTION_PROXY_PORT` | Usar somente o listener dedicado de loopback. Encaminhar `Host` canônico e manter as três variáveis de TLS da aplicação ausentes. O certificado externo fica no proxy. |
 
-5. Usar `npm run start:ingestion -- --check-config` antes de iniciar a ingestão. Para o transporte SMTP sintético, configurar `WORKER_SMTP_PORT`. Se usar o coletor, conferir seu escopo com `RECEIPT_MODE=scoped`, executar `npm run start:receipts -- --check-config` e iniciar o coletor antes da fila. Aplicar `npm run start:worker -- --check-config` antes da fila. Usar as rotas internas de saúde do painel e da ingestão para verificar a prontidão. No encerramento, parar a fila antes do coletor.
+6. Usar `npm run start:ingestion -- --check-config` antes de iniciar a ingestão. Para o transporte SMTP sintético, configurar `WORKER_SMTP_PORT`. Se usar o coletor, conferir seu escopo com `RECEIPT_MODE=scoped`, executar `npm run start:receipts -- --check-config` e iniciar o coletor antes da fila. Aplicar `npm run start:worker -- --check-config` antes da fila. Usar as rotas internas de saúde do painel e da ingestão para verificar a prontidão. No encerramento, parar a fila antes do coletor.
 
 ### Rotas e critérios
 

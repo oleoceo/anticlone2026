@@ -39,11 +39,13 @@ import type {
   ListedProject,
 } from "../admin/projects.js";
 import type { ProjectDetails } from "../admin/details.js";
+import type { LocalScope } from "../public/session-links.js";
 import "./style.css";
 
 type Report = {
   labInstallation?: string;
   homologationOriginal?: string;
+  homologationBinding?: LocalScope;
   recipient: string;
   csrf: string;
   data: null | {
@@ -1185,6 +1187,7 @@ function Panel({
                       installation: (
                         <Installations
                           labInstallation={report.labInstallation}
+                          homologationBinding={report.homologationBinding}
                           key={"inst-" + selected.id + selected.archived}
                           project={selected}
                           csrf={report.csrf}
