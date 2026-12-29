@@ -800,3 +800,7 @@ A prova também deve cobrir o listener TLS com SNI e CA local além do upstream 
 ### Prontidão HTTPS • M5 #153
 
 Andar modulos-https153 reutilizado em ac/prontidao-https153. Maestro coordena contratos, configuração, painel servidor, coletor e T6 em verify-services.mjs. Sem migração. Para distinguir cadastro de vínculo ativo, SERVICE_BINDING opcional no admin HTTPS durante cadastro, validado se presente. Relatório privado homologationBinding opcional {project, installation, original, copy}, sem liberar kit ou descoberta. Frontend implementa em apps/web/main.tsx e installations.tsx e testa em tests/https-panel-flow.test.ts. Ingestao75 entrega scripts/check-https-recovery.mjs para o segundo PG17, com os mesmos logins restritos e origem indisponível. Painel75 revisa. CarolCI integra após Motor. Somente fixtures locais.
+
+### Retomada direta HTTPS • M5 #153
+
+Andar landing-capilar reutilizado em ac/retomada-direta153, sem editar a landing. Maestro responde pelo T6 em scripts/verify-services.mjs. O teste anterior ajustava o escopo após restaurar. Preparar o escopo HTTPS no PG17 sintético antes do dump, exigir retomada direta com origem indisponível e só depois alternar o destino para o ensaio HTTP N → N−1 → N. Sem alteração de contratos, configuração entregue ou migrações. Painel75 revisa, CarolCI integra.
