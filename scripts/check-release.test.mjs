@@ -44,10 +44,16 @@ function fixture(t) {
   for (const command of Object.values(scripts)) put(command.split(" ")[1]);
   for (const asset of ["index.html", "admin.js", "admin.css"])
     put("dist/web/" + asset);
-  put("dist/browser/integrity.json", "{}");
-  for (const part of ["bootstrap", "legacy"])
-    for (const version of ["1.0.0", "1.1.0"])
-      put(`dist/browser/${part}/v${version}.js`);
+  const browser = {};
+  for (const part of ["bootstrap", "legacy"]) {
+    browser[part] = {};
+    for (const version of ["1.0.0", "1.1.0"]) {
+      const path = `dist/browser/${part}/v${version}.js`;
+      put(path);
+      browser[part][version] = createHash("sha256").update(path).digest("hex");
+    }
+  }
+  put("dist/browser/integrity.json", JSON.stringify(browser, null, 2) + "\n");
   for (let i = 1; i <= 32; i++)
     put("db/" + String(i).padStart(3, "0") + ".sql");
   function manifest() {
@@ -152,6 +158,41 @@ test("exige as quatro entradas e as 32 migrações mesmo se o manifesto as omiti
     put(path);
   }
   put("dist/apps/admin/start.js", "");
+  manifest();
+  reject();
+});
+
+test("confere cada módulo contra integrity.json mesmo após recalcular SHA256SUMS", (t) => {
+  const { put, manifest, reject } = fixture(t);
+  for (const part of ["bootstrap", "legacy"]) {
+    for (const version of ["1.0.0", "1.1.0"]) {
+      const path = `dist/browser/${part}/v${version}.js`;
+      put(path, "módulo divergente");
+      manifest();
+      reject();
+      put(path);
+    }
+  }
+});
+
+test("recusa nomes, versões, hashes e chaves duplicadas no manifesto do navegador", (t) => {
+  const { file, put, manifest, reject } = fixture(t);
+  const path = "dist/browser/integrity.json";
+  const json = readFileSync(file(path), "utf8");
+  const { bootstrap, legacy } = JSON.parse(json);
+  for (const invalid of [
+    { bootstrap },
+    { bootstrap, legacy, extra: bootstrap },
+    { bootstrap, legacy: { "1.1.0": legacy["1.1.0"] } },
+    { bootstrap, legacy: { ...legacy, "1.2.0": legacy["1.1.0"] } },
+    { bootstrap: legacy, legacy: bootstrap },
+    { bootstrap: { ...bootstrap, "1.0.0": bootstrap["1.1.0"] }, legacy },
+  ]) {
+    put(path, JSON.stringify(invalid, null, 2) + "\n");
+    manifest();
+    reject();
+  }
+  put(path, json.replace("{", '{"legacy":null,'));
   manifest();
   reject();
 });

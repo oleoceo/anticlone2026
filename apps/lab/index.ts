@@ -22,7 +22,7 @@ import { version } from "./endpoints.js";
 import { diagnostic, diagnosticPanel } from "./diagnostic.js";
 import Fastify, { type FastifyInstance } from "fastify";
 import { EVENTS_PATH, eventEndpoint } from "../../packages/contracts/events.js";
-import { readFile } from "node:fs/promises";
+import { browserVersions, loadBrowserAssets } from "./browser-assets.js";
 import { SMTPServer } from "smtp-server";
 import type { AddressInfo, Socket } from "node:net";
 import type { Pool } from "pg";
@@ -35,6 +35,7 @@ export async function lab(
   fixed = false,
   ordinarySignals: OrdinarySignals = [],
 ) {
+  const asset = await loadBrowserAssets();
   await reconcileReceipts(db);
   const originalSite = Fastify({ forceCloseConnections: true }),
     copySite = Fastify({ forceCloseConnections: true });
@@ -137,10 +138,8 @@ export async function lab(
     origins: () => readonly string[],
   ) {
     for (const part of ["bootstrap", "legacy"] as const) {
-      for (const release of ["alias", "1.0.0", "1.1.0"]) {
-        const bytes = await readFile(
-          `dist/browser/${part}/v${release === "alias" ? version : release}.js`,
-        );
+      for (const release of ["alias", ...browserVersions] as const) {
+        const bytes = asset(part, release === "alias" ? version : release);
         for (const target of ["default", "alternate"]) {
           const path = await visitPath(id, part, release, target);
           const bundle = await visitPath(id, part, release, target, true);
@@ -187,11 +186,9 @@ export async function lab(
   }
   for (const [i, site] of [originalSite, copySite].entries()) {
     await registerAssets(site, () => [urls[i]]);
-    for (const part of ["bootstrap", "legacy"]) {
-      for (const release of new Set(["1.0.0", "1.1.0", version])) {
-        const bytes = await readFile(
-          "dist/browser/" + part + "/v" + release + ".js",
-        );
+    for (const part of ["bootstrap", "legacy"] as const) {
+      for (const release of browserVersions) {
+        const bytes = asset(part, release);
         const paths = ["/assets/" + part + "/v" + release + ".js"];
         if (release === version) paths.push("/" + part + ".js");
         for (const path of paths)

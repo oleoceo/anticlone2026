@@ -185,3 +185,8 @@ Executar `python3 -I scripts/test-remittance.py` para os casos sintéticos de in
 No segundo build do conjunto T6, exigir recusa do SHA anterior sem dados em stdout e comparar o arquivo da revisão corrente com o pacote padrão services-local. O verificador offline requer cache npm já preenchido. Em checkout descartável, conferir também a recusa de referência simbólica, caminho de cache relativo e empacotador local alterado.
 
 O ensaio de ingestão HTTPS usa POST /events com certificado efêmero e conexão HTTP local ao processo Fastify, sem DNS externo. Confere instalação, origem, vínculo e fila, replay idempotente e divergência. Os endereços das páginas seguem em HTTP de loopback. A prova não cobre distribuição externa de scripts, navegação real ou ativação do cadastro HTTPS.
+
+### M5 #153 • Distribuição269
+O T3 de browser-assets exige o conjunto completo antes da abertura de portas e preserva os bytes validados quando a cópia em disco muda. O verificador do pacote também compara os quatro arquivos com a representação de integrity.json gerada por compat.mjs. Qualquer mudança de formato deve considerar as versões de retorno. A assinatura da revisão continua obrigatória para distribuição autorizada.
+
+Em https-assets-flow, os dois proxies TLS efêmeros aceitam somente GET das quatro rotas versionadas. Comparar os bytes brutos, SHA-256 e tipo JavaScript com o build e negar autoridade divergente, query, POST, versão desconhecida e rotas privadas. Desligar o primeiro e testar o segundo. Esta prova não usa os endereços externos do cadastro nem executa scripts no navegador.
