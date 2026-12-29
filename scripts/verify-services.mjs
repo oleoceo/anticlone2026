@@ -608,6 +608,8 @@ try {
         "--cap-drop=ALL",
         "--security-opt=no-new-privileges",
         "--pids-limit=128",
+        "--cpus=1",
+        "--memory=512m",
         ...Object.keys(env).flatMap((key) => ["-e", key]),
         image,
         "dist/apps/" + entry + ".js",
@@ -658,6 +660,22 @@ try {
       assert.ok(
         /^http:\/\/(localhost|127\.0\.0\.1):[1-9][0-9]{0,4}$/.test(line),
       );
+    // Inspect only non-secret fields. Never dump the container environment.
+    const limits = execFileSync(
+      "docker",
+      [
+        "inspect",
+        "--type=container",
+        "--format",
+        "{{.Image}} {{.HostConfig.NetworkMode}} {{.HostConfig.NanoCpus}} {{.HostConfig.Memory}} {{.HostConfig.PidsLimit}}",
+        name,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(
+      limits.trim(),
+      [image, "container:" + target, 1e9, 512 * 1024 ** 2, 128].join(" "),
+    );
     return { line, stop, name };
   }
   for (const [entry, config] of [

@@ -84,7 +84,7 @@ No pacote local extraído com dependências de execução, `npm run start:admin`
 
 A chave temporária fica em `.local/private-admin.key` com permissão 0600. A saída por SIGTERM ou SIGINT remove a chave. Outra instância recusa sobrescrevê-la. Após interrupção abrupta, confirme que não há processo ativo nesse diretório antes de retirar uma chave residual. O cookie é separado do laboratório. Use um diretório privado e apenas serviços locais confiáveis, pois cookies de localhost podem chegar a outras portas.
 
-O perfil permite cadastro e consulta local com as restrições atuais de origem. Não inicia sites de exemplo, ingestão, fila ou SMTP. Diagnóstico sintético e exclusão definitiva dependente da instalação de laboratório ficam indisponíveis. Para retomar a demonstração, mantenha a prévia em seu banco próprio. O pacote ainda contém o laboratório e não está liberado para instalação externa.
+O perfil permite cadastro e consulta local com as restrições atuais de origem. Não inicia sites de exemplo, ingestão, fila ou SMTP. Diagnóstico sintético e exclusão definitiva dependente da instalação de laboratório ficam indisponíveis. Para retomar a demonstração, mantenha a prévia em seu banco próprio. O pacote padrão de scripts/package.sh ainda contém o laboratório. Para os quatro processos independentes, usar o perfil services-local descrito abaixo.
 
 ### Serviço de fila local · M5 #153
 
@@ -116,6 +116,21 @@ Com Node 24, `bash scripts/package.sh --services-local` escreve em stdout o arqu
 
 O ensaio de `scripts/check.sh` gera o pacote duas vezes, compara os bytes, assina com chave temporária e verifica a separação das assinaturas dos perfis lab e diagnóstico. Em banco PG17 descartável, cria projeto e instalação pelo painel e valida o processamento após reinício da fila. A entrega termina no coletor sintético. A assinatura efêmera serve apenas ao ensaio. Este perfil exige loopback e não deve ser instalado na VPS.
 
+### Ordem de partida e isolamento de services-local
+
+Proposta para análise do Hermes, sem autorização de implantação. Preparar PostgreSQL 17 com volume exclusivo, migrações 001–032 e permissões antes da aplicação. Usar um login por serviço em `DATABASE_URL`. Executar `--check-config` com o ambiente de cada processo antes de iniciá-lo. Manter painel e ingestão com `/live` e `/ready` internos. O Chromium fica no ambiente de testes.
+
+| Ordem e processo | Configuração além de `DATABASE_URL` | Dependência de partida |
+| --- | --- | --- |
+| 1. `start:admin` | Para acesso por conta, `ADMIN_USERNAME` e `ADMIN_PASSWORD` juntos. Porta opcional em `ADMIN_PORT`. | Reservar `.local` privado e gravável mesmo com senha. Cadastrar projeto ativo, origem original e instalação antes dos demais processos. |
+| 2. `start:ingestion` | `INGESTION_INSTALLATION_ID`, `INGESTION_COPY_ORIGIN`. Porta opcional em `INGESTION_PORT`. | Instalação cadastrada e cópia de teste distinta do original. |
+| 3. `start:receipts` (somente SMTP sintético) | `WORKER_INSTALLATION_ID`, `WORKER_COPY_ORIGIN`, `WORKER_SMTP_PORT`. Com login restrito, `RECEIPT_MODE=scoped`. | Configurar o escopo do coletor e a função de confirmação antes do modo restrito. |
+| 4. `start:worker` | `WORKER_INSTALLATION_ID`, `WORKER_COPY_ORIGIN`. No transporte local, `WORKER_SMTP_PORT` efetiva do coletor. | Mesmo UUID e cópia da ingestão. Para o futuro ensaio Brevo, omitir o coletor e seguir a seção seguinte. |
+
+Para preservar o loopback, compartilhar um namespace de rede dedicado entre PG17 e os processos do conjunto, sem rede do host. O loopback de contêineres independentes não alcança o banco. Não publicar portas do conjunto. O Hermes deve delimitar as saídas de rede e o acesso SSH com MFA. O destino do túnel precisa alcançar o loopback desse namespace. Abrir o painel em `http://localhost` na mesma porta do serviço para preservar as verificações de Host e Origin. A topologia não habilita os destinos HTTPS cadastrados.
+
+No T6, os tetos por contêiner da aplicação são 1 CPU, 512 MiB de memória e 128 processos. Medir consumo em homologação antes de definir capacidade e reservas. O banco e o navegador de teste têm custos separados.
+
 ### Alertas automáticos via Brevo · M5 #153
 
 A fila independente usa o coletor local por padrão. Após aplicar 031, o modo opcional exige WORKER_TRANSPORT=brevo, instalação e origem controladas conforme a fila local, com WORKER_SMTP_PORT ausente do ambiente. Uma string vazia também é recusada. Injetar apenas no processo da fila SMTP_HOST=smtp-relay.brevo.com, SMTP_PORT=587, SMTP_REQUIRE_TLS=true, SMTP_USER, SMTP_PASSWORD, SMTP_FROM e SMTP_TO. Usar remetente verificado e uma única caixa autorizada. Não armazenar valores privados no repositório ou pacote.
@@ -137,6 +152,16 @@ A prévia do laboratório lê somente PREVIEW_USERNAME e PREVIEW_PASSWORD. Usar 
 ### Cadastro HTTPS por instalação
 
 Aplicar 032 após 031 e reaplicar as concessões do painel antes de iniciá-lo. A inicialização verifica leitura, inclusão e atualização de installation_https. O cadastro salva a escolha em banco e não faz requisições aos endereços. Os módulos desta revisão dependem das rotas locais do laboratório. Em retorno à versão anterior, preservar a tabela.
+
+## M5 #153 • Conferência da remessa documental
+
+O administrador define o canal privado autenticado e a área de recebimento fora do Git, vazia e com modo 0700. O proprietário designa o signatário. Em uma revisão confiável que contenha o verificador, conferir a remessa em memória antes de abrir os arquivos. Obter os dois tamanhos em bytes e os dois SHA-256 por canal autenticado independente. Não usar como referência apenas o manifesto que veio com o arquivo.
+
+```bash
+python3 -I scripts/check-remittance.py "$REMESSA" "$BYTES_REMESSA" "$SHA256_REMESSA" "$BYTES_PACOTE" "$SHA256_PACOTE"
+```
+
+O formato aceito tem quatro arquivos regulares na raiz. São eles `PARA-HERMES.md`, `LEIA-ME.md`, `SHA256SUMS` e `services-local.tar.gz`. Limites de 8 MiB para a remessa comprimida, 10 MiB descomprimida e 64 KiB por documento. O manifesto interno cobre o pacote e o LEIA-ME. O digest externo cobre também a carta ao Hermes. O resultado `OK` confirma formato e integridade no momento da leitura. O verificador não extrai, não autentica o signatário e não autoriza execução. Manter o original protegido contra escrita por terceiros. A liberação futura exige assinatura separada dos bytes de `services-local.tar.gz`, revisão e referência confiável do PEM conforme a seção seguinte.
 
 ## M5 #153 • Preparar uma revisão em diretório novo
 
