@@ -791,6 +791,10 @@ Andar escopo-https153, branch ac/escopo-https153 sobre 35e7bee. Maestro WSL resp
 
 Landing estática original em `landingpage/` com produto fictício e checkout de demonstração. Maestro VPS responde apenas por página, contrato de configuração do navegador e `tests/landingpage-flow.test.ts`. Maestro WSL coordena a adequação do core em frente separada e a revisão independente e CI. O aceite local confere navegação, carregamento de imagem, layout móvel, chamada distinta às duas fontes e ausência de chamada em origem fora do par. A ativação real depende de módulos HTTPS aprovados, projeto e instalação exclusivos, origens explicitamente autorizadas e homologação com o proxy. Incidentes e políticas de página e CTA requerem suas próprias provas.
 
+### Prova local de publicação • M5 #153
+
+Andar escopo-https153 reutilizado, branch ac/prova-local153. Maestro coordena o contrato da prova sintética exclusivamente no executor de testes, sem chave persistente, endpoint, mudança de banco, worker ou navegação real. Ingestao75 implementa verificação de declaração assinada para a fixture em tests/publication-fixture.ts. Frontend cobre decisões e provas independentes para página e CTA em tests/https-policy-boundary.test.ts com os contratos existentes, mantendo recusa de execução HTTPS. Maestro valida assinatura, vínculo, expiração, revogação, repetição e conteúdo da landing em tests/publication-flow.test.ts. Painel75 revisa, CarolCI integra. Sem atestar sites reais.
+
 ### Ensaio integrado Nuvora • M5 #153
 
 Andar modulos-https153 reutilizado, branch ac/ensaio-nuvora153. Maestro WSL responde pelo ensaio em tests/https-modules-flow.test.ts, sem alterar contratos, configuração entregue, landing ou migrações. Fechar a lacuna entre a prova da landing com módulos simulados e a dos módulos reais sem landing. Chromium 360, ingestão compilada e PG17 descartável. Exigir inatividade por padrão, recusa fora do par, independência das fontes, checkout inalterado e zero incidentes. Painel75 revisa e CarolCI coordena PR e Motor. Sem publicação de site.
