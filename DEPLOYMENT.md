@@ -346,3 +346,18 @@ Encaminhar apenas GET dos quatro arquivos em `/assets/{bootstrap,legacy}/v{1.0.0
 Conferir os arquivos contra `dist/browser/integrity.json`, observar 204 no preflight, 202 no POST e processamento da tarefa da instalação. Repetir para ambos os destinos com identificadores inéditos. Conferir que as rotas privadas ficam indisponíveis no encaminhamento. A prova com proxy e domínios reais cabe ao Hermes; os ensaios de código utilizam nomes .test e PG17 descartável.
 
 Cabeçalhos do navegador não comprovam publicação de uma cópia. Neste perfil HTTPS, observações são processadas pela fila sem confirmar incidentes a partir desses cabeçalhos. A visita completa com redirecionamentos de página e CTA, o kit de visita do laboratório e as provas de chegada continuam em escopo separado. Para voltar a uma revisão anterior, suspender o ingresso e conferir a compatibilidade do perfil e do banco conforme “Retenção, backup e retorno N−1”.
+
+### Limites do contrato de navegador na homologação
+
+Os dois nomes de distribuição em `INGESTION_TLS_HOSTS` devem ser distintos entre si e de ambas as origens de páginas em `HOMOLOGATION_ORIGINS`. O processo de ingestão rejeita sobreposição inclusive em `--check-config`. Verifique o par e o vínculo antes de encaminhar tráfego.
+
+| Módulo ESM | Exportação nomeada | Caminho de evento |
+| --- | --- | --- |
+| `/assets/bootstrap/v1.0.0.js` | `bootstrap` | `/v1/observations` |
+| `/assets/legacy/v1.0.0.js` | `legacy` | `/v1/observations` |
+| `/assets/bootstrap/v1.1.0.js` | `bootstrap` | `/events` ou compatibilidade |
+| `/assets/legacy/v1.1.0.js` | `legacy` | `/events` ou compatibilidade |
+
+A importação não inicia uma visita. As funções recebem o UUID da instalação, a URL do endpoint e a lista de origens permitidas. Na versão 1.1.0 há um quarto argumento opcional para o caminho do laboratório. Os módulos existentes exigem HTTP em loopback. Uma resposta 200 ao baixar o módulo ou 202 a um evento de teste não demonstra uma visita de navegador em HTTPS.
+
+O heartbeat de sessão em `/v1/sessions/heartbeat` é interno. As rotas de execução de página e CTA pertencem ao laboratório. Não encaminhe essas rotas pelo listener de distribuição. Uma cópia em domínio desconhecido está fora do par autorizado. Não inferir sua ausência pela falta de eventos. Verificar apenas em páginas próprias autorizadas, com controles independentes para página e CTA, sem alterar a navegação diante de falha ou ausência de autorização.

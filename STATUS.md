@@ -572,6 +572,8 @@ A revisão do Aceite270 foi sincronizada pelo Git. A instalação pelo lockfile 
 
 M5 #153 • Homologação por proxy. O perfil optativo aceita o par HTTPS explícito no painel, ingestão, fila e coletor. Listener dedicado para TLS recriptografado ou upstream HTTP privado, com dois hosts exatos, escopo de projeto/instalação e rotas limitadas. Nenhuma migração nova. Tipos, ESLint, build, 377 testes unitários e quatro testes focados em PostgreSQL 17 descartável passaram na VPS. Reaproveitar a CI para o conjunto completo. Origens reais das páginas e transporte do proxy aguardam confirmação. Sem infraestrutura ou deploy.
 
+M4C #153 • Escopo HTTPS. A partida no modo proxy aceitava um destino coincidente com uma origem da página. Após correção, os dois transportes de homologação exigem nomes separados. Em PG17 descartável e Chromium, 17 testes focados passaram, incluindo o comportamento dos módulos em cópia HTTPS sintética não autorizada. O laboratório mantém as políticas de página e CTA. A visita completa em HTTPS autorizado permanece pendente. Sem migração, publicação de serviços ou mudança dos artefatos de navegador.
+
 ### Landing capilar • M5 #153
 
 Frente de landing estática no repositório oficial, com checkout de demonstração e integração por configuração pública da instalação. O carregador reúne os dois módulos versionados preservando destinos, origens e fontes separados. O contrato e o aceite de publicação estão documentados em `landingpage/README.md`. A adequação do core HTTPS e as verificações do ingresso real permanecem frentes separadas.
