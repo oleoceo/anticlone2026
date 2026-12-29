@@ -1,7 +1,8 @@
 import { prepareHttpsOrigin } from "./https-origin.js";
 import { serviceBinding, checkBinding } from "../shared/service-binding.js";
 import { checkConfigOnly } from "../shared/check-config.js";
-import { labOrigin, validId } from "../admin/origin-access.js";
+import { homologationOrigins } from "../shared/https-destination.js";
+import { validId } from "../admin/origin-access.js";
 import { assertRecoverySchema } from "../lab/startup.js";
 import { localDatabase } from "../shared/local-db.js";
 import { checkSessionWrites } from "./session-links.js";
@@ -13,19 +14,20 @@ async function main() {
     process.env.INGESTION_INSTALLATION_ID ?? ""
   ).toLowerCase();
   const copy = process.env.INGESTION_COPY_ORIGIN;
+  const homologation = homologationOrigins(process.env.HOMOLOGATION_ORIGINS);
   const port = process.env.INGESTION_PORT ?? "4310";
   if (
     !validId(installation) ||
-    !labOrigin(copy) ||
+    typeof copy !== "string" ||
     !/^(0|[1-9][0-9]{0,4})$/.test(port) ||
-    Number(port) > 65535 ||
-    Number(port) === Number(new URL(copy).port)
+    Number(port) > 65535
   )
     throw Error();
   const binding = serviceBinding(
     process.env.SERVICE_BINDING,
     installation,
     copy,
+    homologation,
   );
   const db = localDatabase();
   db.on("error", () => console.error("Conexão de ingestão indisponível."));
@@ -50,17 +52,17 @@ async function main() {
     await checkReady();
     await checkBinding(db, binding);
     const { original } = binding;
-    const tls = await prepareHttpsOrigin(process.env, binding);
-    const tlsPort = Number(process.env.INGESTION_TLS_PORT);
+    const endpoint = await prepareHttpsOrigin(
+      process.env,
+      binding,
+      !!homologation,
+    );
+    const pagePorts = homologation
+      ? []
+      : [Number(new URL(original).port), Number(new URL(copy).port)];
     if (
-      Number(port) === Number(new URL(original).port) ||
-      (tls &&
-        tlsPort &&
-        [
-          Number(port),
-          Number(new URL(original).port),
-          Number(new URL(copy).port),
-        ].includes(tlsPort))
+      pagePorts.includes(Number(port)) ||
+      (endpoint?.port && [Number(port), ...pagePorts].includes(endpoint.port))
     )
       throw Error();
     if (checkOnly) {
@@ -72,14 +74,8 @@ async function main() {
     try {
       const url = await app.listen({ host: "127.0.0.1", port: Number(port) });
       if (url === original || url === copy) throw Error();
-      secure = await tls?.listen(app);
-      if (
-        secure &&
-        [original, copy].some(
-          (site) => Number(new URL(site).port) === secure?.port,
-        )
-      )
-        throw Error();
+      secure = await endpoint?.listen(app);
+      if (secure && pagePorts.includes(secure.port)) throw Error();
       console.log(url);
       if (secure) console.log(secure.port);
       await stop;

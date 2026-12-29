@@ -4,6 +4,7 @@ import { deliveryScope, finishAttempt } from "./attempts.js";
 import { classifySmtpFailure } from "../lab/smtp-failure.js";
 import { recipient, sendLocal } from "../lab/smtp.js";
 import type { Pool } from "pg";
+import type { LocalScope } from "../public/session-links.js";
 
 const loopback = "127.0.0.1";
 
@@ -44,6 +45,7 @@ export async function processOne(
   installationId: string,
   verifiedCopyOrigin: string,
   restrictOrigins = false,
+  homologation?: LocalScope,
 ): Promise<boolean> {
   const client = await db.connect();
   try {
@@ -60,9 +62,17 @@ export async function processOne(
        WHERE j.installation_id = $1 AND j.status = 'pending'
          AND j.available_at <= statement_timestamp()
          AND (NOT $2::boolean OR (o.payload->>'origin') IN (p.original_origin,$3::text))
+         AND ($4::uuid IS NULL OR (p.id=$4 AND p.original_origin=$5 AND NOT p.archived
+              AND o.payload->>'context'='https'))
        ORDER BY j.available_at, j.id
        LIMIT 1 FOR UPDATE OF j SKIP LOCKED FOR SHARE OF p`,
-      [installationId, restrictOrigins, verifiedCopyOrigin],
+      [
+        installationId,
+        restrictOrigins,
+        verifiedCopyOrigin,
+        homologation?.project ?? null,
+        homologation?.original ?? null,
+      ],
     );
 
     const path =

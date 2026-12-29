@@ -1,9 +1,14 @@
 import type { Pool } from "pg";
 import { labOrigin, validId } from "../admin/origin-access.js";
+import {
+  homologationOrigins,
+  type HomologationOrigins,
+} from "../shared/https-destination.js";
 import { assertRecoverySchema } from "../lab/startup.js";
 export function localConfig(allowEphemeral = false) {
   const id = process.env.WORKER_INSTALLATION_ID ?? "";
   const copy = process.env.WORKER_COPY_ORIGIN;
+  const homologation = homologationOrigins(process.env.HOMOLOGATION_ORIGINS);
   const mode = process.env.WORKER_TRANSPORT ?? "local";
   if (
     mode !== "local" &&
@@ -15,18 +20,20 @@ export function localConfig(allowEphemeral = false) {
   const port = mode === "brevo" ? "587" : (process.env.WORKER_SMTP_PORT ?? "");
   if (
     !validId(id) ||
-    !labOrigin(copy) ||
+    typeof copy !== "string" ||
+    (homologation ? copy !== homologation.copy : !labOrigin(copy)) ||
     (!(allowEphemeral && port === "0") && !/^[1-9][0-9]{0,4}$/.test(port)) ||
     Number(port) > 65535
   )
     throw Error();
-  return { id, copy, port: Number(port) };
+  return { id, copy, port: Number(port), homologation };
 }
 export async function checkInstallation(
   db: Pool,
   id: string,
   copy: string,
   service: "worker" | "receipts" | "scoped",
+  homologation?: HomologationOrigins,
 ) {
   await assertRecoverySchema(db);
   if (service === "scoped")
@@ -68,6 +75,11 @@ export async function checkInstallation(
     "SELECT original_origin FROM public.installations i JOIN public.projects p ON p.id=i.project_id WHERE i.id=$1",
     [id],
   );
-  if (!labOrigin(project?.original_origin) || project.original_origin === copy)
+  if (
+    homologation
+      ? project?.original_origin !== homologation.original ||
+        copy !== homologation.copy
+      : !labOrigin(project?.original_origin) || project.original_origin === copy
+  )
     throw Error();
 }

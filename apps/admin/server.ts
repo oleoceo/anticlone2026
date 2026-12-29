@@ -87,6 +87,7 @@ import {
 } from "./projects.js";
 import { projectDetails } from "./details.js";
 import Fastify from "fastify";
+import type { HomologationOrigins } from "../shared/https-destination.js";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import rateLimit from "@fastify/rate-limit";
 import { createAdminSessions } from "./sessions.js";
@@ -103,6 +104,7 @@ export async function startAdmin(
   evaluator?: LabEvaluator,
   loginCheck?: LoginCheck,
   checkReady?: () => Promise<void>,
+  homologation?: HomologationOrigins,
 ) {
   const app = Fastify({ forceCloseConnections: true, bodyLimit: 1024 });
   const sessions = createAdminSessions({ now });
@@ -196,6 +198,7 @@ export async function startAdmin(
     return {
       remainingMs,
       labInstallation,
+      homologationOriginal: homologation?.original,
       recipient: report ? recipient : undefined,
       csrf: session.csrf,
       data,
@@ -691,7 +694,12 @@ export async function startAdmin(
       "/projects/:id/installations",
       async (req, reply) => {
         try {
-          const result = await createInstallation(db, req.params.id, req.body);
+          const result = await createInstallation(
+            db,
+            req.params.id,
+            req.body,
+            homologation?.original,
+          );
           if (!result) return reply.code(404).send();
           return reply.code(201).send(result);
         } catch (error) {
@@ -751,6 +759,7 @@ export async function startAdmin(
           db,
           req.params.id,
           req.params.installation,
+          homologation,
         );
         if (!result) return reply.code(404).send();
         return result;
@@ -911,7 +920,11 @@ export async function startAdmin(
     );
     privateApi.post("/projects", { bodyLimit: 8192 }, async (req, reply) => {
       try {
-        const project = await createProject(db, req.body);
+        const project = await createProject(
+          db,
+          req.body,
+          homologation?.original,
+        );
         return reply.code(201).send(project);
       } catch (err) {
         if (err instanceof TypeError)

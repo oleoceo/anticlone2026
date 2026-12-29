@@ -5,6 +5,7 @@ import {
 } from "../../packages/analytics/session-metrics.js";
 import { incidentSessionLink } from "./incidents.js";
 import type { Pool } from "pg";
+import { labOrigin } from "./origin-access.js";
 
 export type Project = {
   id: string;
@@ -96,6 +97,7 @@ function projectFields(rawName: unknown, rawDescription: unknown) {
 export async function createProject(
   db: Pool,
   input: unknown,
+  homologationOriginal?: string,
 ): Promise<CreatedProject> {
   if (
     !input ||
@@ -131,10 +133,9 @@ export async function createProject(
   const { name, description } = projectFields(rawName, rawDescription);
 
   if (
-    typeof originalOrigin !== "string" ||
-    !/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(originalOrigin) ||
-    !URL.canParse(originalOrigin) ||
-    new URL(originalOrigin).origin !== originalOrigin
+    homologationOriginal
+      ? originalOrigin !== homologationOriginal
+      : !labOrigin(originalOrigin)
   ) {
     throw new TypeError("Origem inválida");
   }

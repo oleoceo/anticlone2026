@@ -308,3 +308,41 @@ O processo de ingestão pode abrir um segundo listener em 127.0.0.1. Omitir toda
 Executar `--check-config` antes da partida. Depois, testar cada nome com cliente sintético, confiança explícita na CA de teste e conexão ao loopback sem alterar DNS. Verificar SNI, nome do certificado e `Host` com o mesmo nome e porta efetiva. Conferir os quatro GETs em `/assets/{bootstrap,legacy}/v{1.0.0,1.1.0}.js` contra `dist/browser/integrity.json`. Em `/events`, esperar 204 para OPTIONS válido e 202 para POST JSON autorizado de até 4096 bytes. Usar um identificador inédito por host e verificar a observação e a tarefa correspondentes no PG17. Rejeitar SNI desconhecido, Host trocado, origem alheia, rotas privadas e sondas no listener TLS. A prova integrada está em `tests/https-origin-flow.test.ts`.
 
 Os dois nomes chegam à mesma instância. O par de origens das páginas continua HTTP em loopback. O ensaio demonstra distribuição e ingestão no processo local. A visita completa em sites HTTPS próprios, o ingresso externo, a independência física dos destinos e a entrega de alertas externos dependem de desenvolvimento ou validação adicional com Hermes e autorização do proprietário.
+
+## Homologação HTTPS por proxy reverso • M5 #153
+
+Configure dois destinos de distribuição dos scripts de navegador e ingestão dos eventos. Os nomes `scripts-a.exemplo.test` e `scripts-b.exemplo.test` são exemplos. Defina com o proprietário as duas origens autorizadas das páginas, original e cópia de teste, antes de iniciar o perfil abaixo. Use origens HTTPS canônicas com domínio, sem caminho, barra final, porta explícita, credenciais ou parâmetros. O cadastro de destinos HTTPS no painel é planejamento e não configura o proxy.
+
+### Isolamento e banco
+
+- Manter PG17, painel e serviços em um namespace privado dedicado e compartilhado, sem rede do host. Cada processo usa o próprio login em `DATABASE_URL`, com banco e portas em `127.0.0.1`. O proxy precisa alcançar o loopback desse namespace por um caminho privado aprovado. O localhost de outro namespace não alcança esses listeners.
+- Usar o banco PG17 exclusivo e o artefato autenticado da revisão final. Em banco vazio, aplicar `scripts/migrate-services.sh` às migrações verificadas 001–032, com o papel proprietário de migração e seleção explícita de banco via `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` e `PGPASSFILE` privado. Se o banco já estiver em 032, conferir revisão, permissões e backup inicial. Esta alteração não acrescenta migração e o instalador de banco vazio não deve ser reaplicado.
+- Separar proprietário de migração, painel, ingestão, fila e, se usado, coletor sintético. Usar `scripts/service-grants.sql` como matriz de privilégios do T6. Os papéis `t_*` e seus dados são de testes. Mapear as concessões às identidades de homologação sem executar a fixture sobre esse banco. O papel de recibos restrito recebe apenas acesso à função de confirmação, com proprietário sem login e escopo da instalação e da cópia definidos. O login de migração fica separado dos processos.
+- Manter o painel em loopback e acessá-lo somente pelo túnel SSH com MFA. Fornecer `ADMIN_USERNAME` e `ADMIN_PASSWORD` por configuração privada. Não encaminhar painel, PG17, SMTP nem `/live` e `/ready` pelo ingresso.
+
+### Cadastro e partida
+
+1. Definir `HOMOLOGATION_ORIGINS` igualmente no painel, ingestão, fila e coletor, se usado. O formato é o par ordenado de origens `https://original.exemplo.test,https://copia.exemplo.test`. Os valores são exemplos. Sem essa variável continua em vigor o perfil de laboratório em loopback.
+2. Com `DATABASE_URL` do painel, executar `npm run start:admin -- --check-config` e iniciar o painel privado. Em Projetos, cadastrar o projeto ativo usando a origem original que o painel apresenta. Criar a instalação nesse projeto e guardar os UUIDs retornados. O vínculo consulta a associação e a origem original persistidas. A origem da cópia deve coincidir com o valor aprovado na configuração dos processos.
+3. Fornecer à ingestão e à fila o mesmo `SERVICE_BINDING` com exatamente quatro campos. Definir `INGESTION_INSTALLATION_ID` e `WORKER_INSTALLATION_ID` com o UUID da instalação e `INGESTION_COPY_ORIGIN` e `WORKER_COPY_ORIGIN` com a origem da cópia.
+
+```json
+{"project":"<UUID do projeto>","installation":"<UUID da instalação>","original":"https://original.exemplo.test","copy":"https://copia.exemplo.test"}
+```
+
+4. Selecionar um dos dois transportes abaixo. Em ambos, configurar `INGESTION_TLS_HOSTS=scripts-a.exemplo.test,scripts-b.exemplo.test`. Definir `INGESTION_PORT` para o listener interno de ingestão e saúde, em porta diferente da de encaminhamento. O proxy deve encaminhar o `Host` canônico externo sem porta explícita, inclusive sem `:443`. Cabeçalhos `Forwarded` e `X-Forwarded-*` não selecionam escopo ou destino.
+
+| Transporte até a ingestão | Variáveis adicionais | Requisito para o proxy |
+| --- | --- | --- |
+| TLS recriptografado | `INGESTION_TLS_PORT`, `INGESTION_TLS_CERT`, `INGESTION_TLS_KEY` | Validar certificado vigente com os dois nomes explícitos no SAN. Enviar SNI e `Host` iguais ao destino público. |
+| TLS terminado no proxy, upstream HTTP privado | `INGESTION_PROXY_PORT` | Usar somente o listener dedicado de loopback. Encaminhar `Host` canônico e manter as três variáveis de TLS da aplicação ausentes. O certificado externo fica no proxy. |
+
+5. Usar `npm run start:ingestion -- --check-config` antes de iniciar a ingestão. Para o transporte SMTP sintético, configurar `WORKER_SMTP_PORT`. Se usar o coletor, conferir seu escopo com `RECEIPT_MODE=scoped`, executar `npm run start:receipts -- --check-config` e iniciar o coletor antes da fila. Aplicar `npm run start:worker -- --check-config` antes da fila. Usar as rotas internas de saúde do painel e da ingestão para verificar a prontidão. No encerramento, parar a fila antes do coletor.
+
+### Rotas e critérios
+
+Encaminhar apenas GET dos quatro arquivos em `/assets/{bootstrap,legacy}/v{1.0.0,1.1.0}.js` e OPTIONS/POST para `/events` e `/v1/observations` (compatibilidade). Não reescrever o `Origin` do navegador. As observações precisam usar `context: "https"`, o UUID da instalação e a origem exata do cabeçalho HTTP. A configuração, o `Host`, a origem e a instalação divergentes são recusados. A verificação da instalação no painel pode mostrar as duas origens configuradas. Usar apenas páginas e eventos de homologação autorizados.
+
+Conferir os arquivos contra `dist/browser/integrity.json`, observar 204 no preflight, 202 no POST e processamento da tarefa da instalação. Repetir para ambos os destinos com identificadores inéditos. Conferir que as rotas privadas ficam indisponíveis no encaminhamento. A prova com proxy e domínios reais cabe ao Hermes; os ensaios de código utilizam nomes .test e PG17 descartável.
+
+Cabeçalhos do navegador não comprovam publicação de uma cópia. Neste perfil HTTPS, observações são processadas pela fila sem confirmar incidentes a partir desses cabeçalhos. A visita completa com redirecionamentos de página e CTA, o kit de visita do laboratório e as provas de chegada continuam em escopo separado. Para voltar a uma revisão anterior, suspender o ingresso e conferir a compatibilidade do perfil e do banco conforme “Retenção, backup e retorno N−1”.

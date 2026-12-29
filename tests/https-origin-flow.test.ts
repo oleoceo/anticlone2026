@@ -2,19 +2,23 @@ import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import type { IncomingHttpHeaders } from "node:http";
-import { request } from "node:https";
+import { request as requestHttp, type IncomingHttpHeaders } from "node:http";
+import { request as requestTls } from "node:https";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { Pool } from "pg";
 import { expect, test } from "vitest";
 import { closeResources } from "./close-resources.js";
+import { createProject } from "../apps/admin/projects.js";
+import {
+  createInstallation,
+  verifyInstallation,
+} from "../apps/admin/installations.js";
+import { processOne } from "../apps/worker/index.js";
 
 const hosts = ["first.example.test", "second.example.test"];
 const entry = "dist/apps/public/ingestion.js";
-const original = "http://127.0.0.1:21054";
-const copy = "http://127.0.0.1:21055";
 
 async function certificate(dir: string) {
   await writeFile(
@@ -51,10 +55,22 @@ async function certificate(dir: string) {
   return readFile(join(dir, "cert.pem"));
 }
 
-function client(port: number, ca: Buffer, servername: string) {
+function client(
+  port: number,
+  ca: Buffer,
+  servername: string,
+  defaultOrigin: string,
+  mode: "lab" | "proxy" | "tls",
+) {
+  const request = mode === "proxy" ? requestHttp : requestTls;
   return function probe(
     path: string,
-    { method = "GET", host = servername, origin = copy, body = "" } = {},
+    {
+      method = "GET",
+      host = servername,
+      origin = defaultOrigin,
+      body = "",
+    } = {},
   ) {
     return new Promise<{
       status?: number;
@@ -73,7 +89,7 @@ function client(port: number, ca: Buffer, servername: string) {
           method,
           signal: AbortSignal.timeout(3000),
           headers: {
-            host: host + ":" + port,
+            host: mode === "lab" ? host + ":" + port : host,
             origin,
             ...(method === "POST"
               ? { "content-type": "application/json" }
@@ -105,27 +121,67 @@ function client(port: number, ca: Buffer, servername: string) {
   };
 }
 
-test("T5 • ingestão compilada serve dois hosts HTTPS em loopback e enfileira um evento por host", async () => {
+async function checkOriginFlow(mode: "lab" | "proxy" | "tls") {
+  const homologation = mode !== "lab";
+  const original = homologation
+    ? "https://original.pages.test"
+    : "http://127.0.0.1:21054";
+  const copy = homologation
+    ? "https://copy.pages.test"
+    : "http://127.0.0.1:21055";
+  const context = homologation ? "https" : "http";
   if (!process.env.DATABASE_URL) throw Error("use scripts/check.sh");
   const db = new Pool({ connectionString: process.env.DATABASE_URL });
   const cleanup: Array<() => Promise<unknown>> = [() => db.end()];
-  const project = randomUUID(),
-    installation = randomUUID();
+  let project: string = randomUUID();
+  let installation: string = randomUUID();
   try {
     const dir = await mkdtemp(join(tmpdir(), "https-origin-"));
     cleanup.unshift(() => rm(dir, { recursive: true, force: true }));
     const ca = await certificate(dir);
-    await db.query("INSERT INTO projects(id,original_origin) VALUES($1,$2)", [
-      project,
-      original,
-    ]);
+    if (homologation) {
+      await expect(
+        createProject(db, { name: "Escopo", originalOrigin: copy }, original),
+      ).rejects.toThrow();
+      project = (
+        await createProject(
+          db,
+          { name: "Escopo", originalOrigin: original },
+          original,
+        )
+      ).id;
+    } else {
+      await db.query("INSERT INTO projects(id,original_origin) VALUES($1,$2)", [
+        project,
+        original,
+      ]);
+    }
     cleanup.unshift(() =>
       db.query("DELETE FROM projects WHERE id=$1", [project]),
     );
-    await db.query("INSERT INTO installations(id,project_id) VALUES($1,$2)", [
-      installation,
-      project,
-    ]);
+    if (homologation) {
+      const requestId = randomUUID();
+      expect(await createInstallation(db, project, { requestId })).toBeNull();
+      expect(
+        await createInstallation(db, project, { requestId }, copy),
+      ).toBeNull();
+      const created = await createInstallation(
+        db,
+        project,
+        { requestId },
+        original,
+      );
+      expect(created).not.toBeNull();
+      installation = created!.id;
+      expect(
+        await createInstallation(db, project, { requestId }, original),
+      ).toEqual(created);
+    } else {
+      await db.query("INSERT INTO installations(id,project_id) VALUES($1,$2)", [
+        installation,
+        project,
+      ]);
+    }
     cleanup.unshift(() =>
       db.query("DELETE FROM installations WHERE id=$1", [installation]),
     );
@@ -146,9 +202,14 @@ test("T5 • ingestão compilada serve dois hosts HTTPS em loopback e enfileira 
       INGESTION_COPY_ORIGIN: copy,
       INGESTION_PORT: "0",
       INGESTION_TLS_HOSTS: hosts.join(","),
-      INGESTION_TLS_PORT: "0",
-      INGESTION_TLS_CERT: join(dir, "cert.pem"),
-      INGESTION_TLS_KEY: join(dir, "key.pem"),
+      ...(mode === "proxy"
+        ? { INGESTION_PROXY_PORT: "0" }
+        : {
+            INGESTION_TLS_PORT: "0",
+            INGESTION_TLS_CERT: join(dir, "cert.pem"),
+            INGESTION_TLS_KEY: join(dir, "key.pem"),
+          }),
+      HOMOLOGATION_ORIGINS: homologation ? original + "," + copy : undefined,
     };
     function check(config: NodeJS.ProcessEnv, valid: boolean) {
       const result = spawnSync(process.execPath, [entry, "--check-config"], {
@@ -163,11 +224,43 @@ test("T5 • ingestão compilada serve dois hosts HTTPS em loopback e enfileira 
         valid ? "" : "Ingestão local indisponível.",
       );
     }
-    check({ ...env, INGESTION_TLS_KEY: undefined }, false);
-    check(
-      { ...env, INGESTION_TLS_HOSTS: hosts[0] + ",outside.example.test" },
-      false,
-    );
+    if (mode === "proxy") {
+      check({ ...env, INGESTION_TLS_PORT: "0" }, false);
+      check({ ...env, INGESTION_PROXY_PORT: undefined }, false);
+    } else {
+      check({ ...env, INGESTION_TLS_KEY: undefined }, false);
+      check(
+        { ...env, INGESTION_TLS_HOSTS: hosts[0] + ",outside.example.test" },
+        false,
+      );
+    }
+    if (homologation) {
+      check({ ...env, HOMOLOGATION_ORIGINS: undefined }, false);
+      check({ ...env, HOMOLOGATION_ORIGINS: copy + "," + original }, false);
+      check(
+        { ...env, HOMOLOGATION_ORIGINS: original + "/path," + copy },
+        false,
+      );
+      const worker = spawnSync(
+        process.execPath,
+        ["dist/apps/worker/start.js", "--check-config"],
+        {
+          env: {
+            DATABASE_URL: env.DATABASE_URL,
+            HOMOLOGATION_ORIGINS: env.HOMOLOGATION_ORIGINS,
+            SERVICE_BINDING: env.SERVICE_BINDING,
+            WORKER_INSTALLATION_ID: installation,
+            WORKER_COPY_ORIGIN: copy,
+            WORKER_SMTP_PORT: "21252",
+          },
+          encoding: "utf8",
+          timeout: 5000,
+          killSignal: "SIGKILL",
+        },
+      );
+      expect(worker.status).toBe(0);
+      expect(worker.stdout.trim()).toBe("OK");
+    }
     check(env, true);
     const child = spawn(process.execPath, [entry], {
       env,
@@ -198,14 +291,14 @@ test("T5 • ingestão compilada serve dois hosts HTTPS em loopback e enfileira 
       (
         await db.query(
           `SELECT o.event_id,o.payload->>'origin' AS origin,j.status FROM observations o
-      LEFT JOIN jobs j USING(installation_id,source,event_id) WHERE o.installation_id=$1 ORDER BY o.event_id`,
+    LEFT JOIN jobs j USING(installation_id,source,event_id) WHERE o.installation_id=$1 ORDER BY o.event_id`,
           [installation],
         )
       ).rows;
     const saved: Array<{ event_id: string; origin: string; status: string }> =
       [];
     for (const [index, host] of hosts.entries()) {
-      const probe = client(Number(tls), ca, host);
+      const probe = client(Number(tls), ca, host, copy, mode);
       const asset = "/assets/bootstrap/v1.1.0.js";
       for (const path of [
         "/projects",
@@ -217,7 +310,7 @@ test("T5 • ingestão compilada serve dois hosts HTTPS em loopback e enfileira 
       ]) {
         expect((await probe(path)).status).toBe(403);
       }
-      const other = hosts[1 - index];
+      const other = mode === "proxy" ? "other.invalid.test" : hosts[1 - index];
       const foreign = "http://127.0.0.1:21056";
       expect((await probe(asset, { host: other })).status).toBe(403);
       expect((await probe(asset, { origin: foreign })).status).toBe(403);
@@ -252,7 +345,7 @@ test("T5 • ingestão compilada serve dois hosts HTTPS em loopback e enfileira 
           installationId: installation,
           source: "runtime",
           artifactVersion: "1.1.0",
-          context: "http",
+          context,
           origin: copy,
           sessionId: randomUUID(),
         }),
@@ -268,15 +361,62 @@ test("T5 • ingestão compilada serve dois hosts HTTPS em loopback e enfileira 
           .status,
       ).toBe(413);
       expect(await rows()).toEqual(saved);
-      const accepted = await probe("/events", post);
+      const path = homologation && index === 1 ? "/v1/observations" : "/events";
+      if (homologation) {
+        const event = JSON.parse(post.body);
+        for (const invalid of [
+          { ...event, installationId: randomUUID() },
+          { ...event, context: "http" },
+          { ...event, origin: original },
+        ]) {
+          const refused = await probe(path, {
+            ...post,
+            body: JSON.stringify(invalid),
+          });
+          expect([400, 403]).toContain(refused.status);
+        }
+      }
+      const accepted = await probe(path, post);
       expect(accepted.status).toBe(202);
       expect(accepted.headers["access-control-allow-origin"]).toBe(copy);
-      expect(JSON.parse(accepted.bytes.toString())).toEqual({ accepted: true });
+      expect(JSON.parse(accepted.bytes.toString())).toEqual({
+        accepted: true,
+      });
       saved.push({ event_id: eventId, origin: copy, status: "pending" });
       saved.sort((a, b) => a.event_id.localeCompare(b.event_id));
       expect(await rows()).toEqual(saved);
     }
+    if (homologation) {
+      const scope = { project, installation, original, copy };
+      expect(
+        await verifyInstallation(db, project, installation, scope),
+      ).toMatchObject([{ source: "runtime", total: 2, origin: copy }]);
+      expect(
+        await processOne(db, installation, copy, true, {
+          ...scope,
+          project: randomUUID(),
+        }),
+      ).toBe(false);
+      for (let count = 0; count < hosts.length; count++)
+        expect(await processOne(db, installation, copy, true, scope)).toBe(
+          true,
+        );
+      expect((await rows()).map(({ status }) => status)).toEqual([
+        "done",
+        "done",
+      ]);
+      expect(
+        (await db.query("SELECT FROM incidents WHERE project_id=$1", [project]))
+          .rowCount,
+      ).toBe(0);
+    }
   } finally {
     await closeResources(cleanup);
   }
-}, 30000);
+}
+
+test.each(["lab", "proxy", "tls"] as const)(
+  "T5 • distribuição e ingestão por dois hosts no modo %s",
+  checkOriginFlow,
+  30000,
+);

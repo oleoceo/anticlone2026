@@ -1,3 +1,4 @@
+import { homologationOrigins } from "../shared/https-destination.js";
 import { checkConfigOnly } from "../shared/check-config.js";
 import { configureLogin } from "./credentials.js";
 import { mkdir, open, unlink } from "node:fs/promises";
@@ -7,6 +8,7 @@ import { startAdmin } from "./server.js";
 
 async function main() {
   const checkOnly = checkConfigOnly();
+  const homologation = homologationOrigins(process.env.HOMOLOGATION_ORIGINS);
   const port = process.env.ADMIN_PORT ?? "4345";
   if (!/^(0|[1-9][0-9]{0,4})$/.test(port) || Number(port) > 65535)
     throw Error();
@@ -79,6 +81,7 @@ async function main() {
       undefined,
       login,
       checkReady,
+      homologation,
     );
     if (!login) {
       const file = await open(keyPath, "wx", 0o600);

@@ -1,11 +1,13 @@
 import type { Pool } from "pg";
 import type { LocalScope } from "../public/session-links.js";
+import type { HomologationOrigins } from "./https-destination.js";
 import { validId, labOrigin } from "../admin/origin-access.js";
 
 export function serviceBinding(
   raw: string | undefined,
   installation: string,
   copy: string,
+  homologation?: HomologationOrigins,
 ): LocalScope {
   const value = JSON.parse(raw ?? "null");
   if (
@@ -16,10 +18,13 @@ export function serviceBinding(
     !validId(value.project) ||
     !validId(value.installation) ||
     value.installation !== installation ||
-    !labOrigin(value.original) ||
-    !labOrigin(value.copy) ||
-    value.original === value.copy ||
-    value.copy !== copy
+    value.copy !== copy ||
+    (homologation
+      ? value.original !== homologation.original ||
+        value.copy !== homologation.copy
+      : !labOrigin(value.original) ||
+        !labOrigin(value.copy) ||
+        value.original === value.copy)
   )
     throw Error("Vínculo inválido.");
   return value;

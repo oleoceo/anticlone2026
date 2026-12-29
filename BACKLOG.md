@@ -764,3 +764,17 @@ Andar retomada246 ac/distribuicao269 sobre main 39a7dfe. Reduzir risco de servir
 
 ### Aceite270 • M5 #153
 Andar retomada246 ac/aceite270, base 23bd9e4. Preparação local sem implantação. Maestro WSL responsável por contratos, configuração e migrações (nenhuma nova). Perfil independente exige SERVICE_BINDING JSON com project, installation, original, copy nos processos de ingestão e worker. Conferir escopo completo no início com projeto ativo. HTTPS opcional de homologação em loopback para dois hosts sintéticos .test com SNI e Host estritos, distribuição e POST limitados, sem publicar sondas ou painel. Backend implementa apps/public/https-origin.ts. Ingestão cobre teste TLS/PG17 em tests/https-origin-flow.test.ts. Maestro integra ingestão e worker, provas de vínculo, documentação e build offline. Painel75 revisa. CarolCI opera PR/CI. Sem serviços externos, tráfego real ou assinatura de entrega.
+
+### Visitas HTTPS • M4C #153
+
+O Aceite270 comprovou distribuição e ingestão em dois hosts TLS sintéticos. O fluxo completo de visita, redirecionamento e chegada ainda depende das páginas HTTP em loopback do laboratório. A adaptação para origens HTTPS autorizadas afeta o vínculo por instalação, os recibos de chegada e o isolamento entre políticas de página e CTA.
+
+Maestro VPS responde pelos contratos, pela configuração e por eventuais migrações. Primeira etapa em `apps/lab/ordinary.ts`, `apps/public/ingestion.ts`, `apps/public/https-origin.ts` e `apps/shared/service-binding.ts`. Revisão independente antes de integrar alterações nas rotas e no contrato de origem.
+
+Aceite de desenvolvimento com fixtures sintéticas, PG17 e Chromium. Cobrir vínculo exato, original intacto, visita e chegada por HTTPS, página e CTA independentes, prioridade, pausas, 0%, falhas e ausência de ciclos. Reutilizar as evidências do Aceite270 para controles preservados. A validação em hosts reais de teste exige origens autorizadas e homologação pelo Hermes.
+
+### Homologação por proxy • M5 #153
+
+Maestro VPS responde pelos contratos e pela configuração. Maestro WSL coordena revisão e CI. Antes da homologação, confirmar as origens das páginas e o transporte entre proxy e aplicação.
+
+O impacto abrange cadastro privado e verificação da instalação em `apps/admin` e `apps/web/main.tsx`, configuração comum em `apps/shared`, listener e ingestão em `apps/public` e escopo da fila e dos recibos em `apps/worker`. Nenhuma migração nova. Preservar `labOrigin` e confirmar escopo pelo projeto, instalação e origem. `tests/https-origin-flow.test.ts` cobre o perfil de laboratório, TLS recriptografado e upstream HTTP privado. Os procedimentos e limites ficam em `DEPLOYMENT.md`.
