@@ -778,3 +778,7 @@ Aceite de desenvolvimento com fixtures sintéticas, PG17 e Chromium. Cobrir vín
 Maestro VPS responde pelos contratos e pela configuração. Maestro WSL coordena revisão e CI. Antes da homologação, confirmar as origens das páginas e o transporte entre proxy e aplicação.
 
 O impacto abrange cadastro privado e verificação da instalação em `apps/admin` e `apps/web/main.tsx`, configuração comum em `apps/shared`, listener e ingestão em `apps/public` e escopo da fila e dos recibos em `apps/worker`. Nenhuma migração nova. Preservar `labOrigin` e confirmar escopo pelo projeto, instalação e origem. `tests/https-origin-flow.test.ts` cobre o perfil de laboratório, TLS recriptografado e upstream HTTP privado. Os procedimentos e limites ficam em `DEPLOYMENT.md`.
+
+### Escopo HTTPS • M4C #153
+
+Andar escopo-https153, branch ac/escopo-https153 sobre 35e7bee. Maestro WSL responde pela validação do core em apps/public/https-origin.ts. Reservar os dois hosts de distribuição para scripts e eventos, sem sobreposição com o par de páginas. Não ampliar o conjunto de origens aceitas. Cobrir recusa na partida em tests/https-origin-flow.test.ts e comportamento dos módulos em cópia não autorizada em tests/https-browser-boundary.test.ts. Preservar fluxos de página e CTA no laboratório. Sem migração ou mudança das versões distribuídas. Painel75 revisa e CarolCI integra após CI.
