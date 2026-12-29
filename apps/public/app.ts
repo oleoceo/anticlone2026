@@ -9,7 +9,7 @@ import Fastify, {
   type FastifyInstance,
   type RouteHandlerMethod,
 } from "fastify";
-import { EVENT_PATHS } from "../../packages/contracts/events.js";
+import { EVENTS_PATH, EVENT_PATHS } from "../../packages/contracts/events.js";
 import rateLimit from "@fastify/rate-limit";
 import type { Pool } from "pg";
 import { parseObservation } from "../../packages/contracts/index.js";
@@ -148,6 +148,12 @@ export async function createApp(
       return reply.code(400).send({ error: "invalid_event" });
     }
     if (
+      (event.artifactVersion === "1.2.0" &&
+        (!scope ||
+          event.context !== "https" ||
+          req.url !== EVENTS_PATH ||
+          event.sessionId !== undefined ||
+          event.observedAt !== undefined)) ||
       (event.pagePath && !allow) ||
       (allow && !allow(event, req.headers.origin))
     )

@@ -779,6 +779,10 @@ Maestro VPS responde pelos contratos e pela configuração. Maestro WSL coordena
 
 O impacto abrange cadastro privado e verificação da instalação em `apps/admin` e `apps/web/main.tsx`, configuração comum em `apps/shared`, listener e ingestão em `apps/public` e escopo da fila e dos recibos em `apps/worker`. Nenhuma migração nova. Preservar `labOrigin` e confirmar escopo pelo projeto, instalação e origem. `tests/https-origin-flow.test.ts` cobre o perfil de laboratório, TLS recriptografado e upstream HTTP privado. Os procedimentos e limites ficam em `DEPLOYMENT.md`.
 
+### Módulos HTTPS • M4C #153
+
+Andar modulos-https153, branch ac/modulos-https153 sobre Escopo HTTPS. Maestro WSL responde pelo contrato das funções e entrega dos módulos em apps/public. Teste independente em tests/https-modules-flow.test.ts. Perfil optativo de homologação, só origens e instalação configuradas, ESM 1.2.0 para cada fonte. Sem sessão, heartbeat, prova de publicação, redirecionamento ou migração. Manter versões anteriores e navegador intacto em falha. Painel75 revisa e CarolCI integra após CI.
+
 ### Escopo HTTPS • M4C #153
 
 Andar escopo-https153, branch ac/escopo-https153 sobre 35e7bee. Maestro WSL responde pela validação do core em apps/public/https-origin.ts. Reservar os dois hosts de distribuição para scripts e eventos, sem sobreposição com o par de páginas. Não ampliar o conjunto de origens aceitas. Cobrir recusa na partida em tests/https-origin-flow.test.ts e comportamento dos módulos em cópia não autorizada em tests/https-browser-boundary.test.ts. Preservar fluxos de página e CTA no laboratório. Sem migração ou mudança das versões distribuídas. Painel75 revisa e CarolCI integra após CI.
