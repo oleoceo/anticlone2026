@@ -358,6 +358,19 @@ Os dois nomes de distribuição em `INGESTION_TLS_HOSTS` devem ser distintos ent
 | `/assets/bootstrap/v1.1.0.js` | `bootstrap` | `/events` ou compatibilidade |
 | `/assets/legacy/v1.1.0.js` | `legacy` | `/events` ou compatibilidade |
 
-A importação não inicia uma visita. As funções recebem o UUID da instalação, a URL do endpoint e a lista de origens permitidas. Na versão 1.1.0 há um quarto argumento opcional para o caminho do laboratório. Os módulos existentes exigem HTTP em loopback. Uma resposta 200 ao baixar o módulo ou 202 a um evento de teste não demonstra uma visita de navegador em HTTPS.
+A importação não inicia uma visita. As funções recebem o UUID da instalação, a URL do endpoint e a lista de origens permitidas. Na versão 1.1.0 há um quarto argumento opcional para o caminho do laboratório. Os módulos 1.0.0 e 1.1.0 exigem HTTP em loopback. Uma resposta 200 ao baixar o módulo ou 202 a um evento de teste não demonstra uma visita de navegador em HTTPS.
 
 O heartbeat de sessão em `/v1/sessions/heartbeat` é interno. As rotas de execução de página e CTA pertencem ao laboratório. Não encaminhe essas rotas pelo listener de distribuição. Uma cópia em domínio desconhecido está fora do par autorizado. Não inferir sua ausência pela falta de eventos. Verificar apenas em páginas próprias autorizadas, com controles independentes para página e CTA, sem alterar a navegação diante de falha ou ausência de autorização.
+
+### Observação HTTPS 1.2.0 em homologação
+
+No perfil optativo com vínculo válido, permitir GET nos dois caminhos abaixo e OPTIONS e POST em `/events`. Preservar Host e Origin. A ingestão gera ESM por host e origem de página do par autorizado. Respeitar `Vary: Origin` e `Cache-Control: no-store`. Esses módulos fazem parte do código da ingestão e ficam fora do manifesto estático de `dist/browser` e do kit local.
+
+| Caminho | Exportação assíncrona | Fonte |
+| --- | --- | --- |
+| `/assets/bootstrap/v1.2.0.js` | `bootstrap(installationId)` | runtime |
+| `/assets/legacy/v1.2.0.js` | `legacy(installationId)` | legacy |
+
+Usar um host de distribuição distinto para cada fonte, permitido em `script-src` e `connect-src`. Importar e chamar separadamente com o UUID público da instalação. A importação sozinha não emite. Cada módulo no documento principal tenta um único envio ao próprio host. A função retorna `Promise<boolean>` com verdadeiro apenas para 202 e `accepted: true`. Isolar falhas de importação e manter a navegação normal. Sem caminho, sessão ou heartbeat.
+
+Origin, UUID e aceite do evento não comprovam publicação. Antes de habilitar incidentes, falta uma atestação autenticada de publicação da cópia autorizada vinculada a projeto, instalação, origem, caminho e artefato, com validade, revogação e proteção contra repetição. Manter ações HTTPS desativadas até haver autorização, decisão e prova de execução independentes para página e CTA.

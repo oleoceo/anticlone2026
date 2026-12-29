@@ -1,3 +1,4 @@
+import { homologationModules } from "./https-modules.js";
 import { X509Certificate } from "node:crypto";
 import { once } from "node:events";
 import { readFile } from "node:fs/promises";
@@ -146,6 +147,10 @@ export async function prepareHttpsOrigin(
         asset(part, version),
       );
 
+  const moduleFor = homologation
+    ? homologationModules(scope, hosts)
+    : undefined;
+
   async function listen(app: FastifyInstance) {
     async function handle(req: IncomingMessage, res: ServerResponse) {
       res.setHeader("Cache-Control", "no-store");
@@ -174,7 +179,8 @@ export async function prepareHttpsOrigin(
           (homologation && req.url === COMPAT_EVENTS_PATH))
       )
         return receive(app, req, res, origin, req.url);
-      const file = files.get(req.url ?? "");
+      const file =
+        files.get(req.url ?? "") ?? moduleFor?.(host, origin, req.url);
       if (req.method !== "GET" || !file) return finish(res, 403);
       res.setHeader("Content-Type", "text/javascript; charset=utf-8");
       finish(res, 200, file);

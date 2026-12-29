@@ -330,6 +330,20 @@ async function checkOriginFlow(mode: "lab" | "proxy" | "tls") {
       expect((await probe(asset, { host: other })).status).toBe(403);
       expect((await probe(asset, { origin: foreign })).status).toBe(403);
       for (const part of ["bootstrap", "legacy"]) {
+        const modulePath = "/assets/" + part + "/v1.2.0.js";
+        const scoped = await probe(modulePath);
+        expect(scoped.status).toBe(homologation ? 200 : 403);
+        if (homologation) {
+          expect(scoped.headers["cache-control"]).toBe("no-store");
+          expect(scoped.headers["access-control-allow-origin"]).toBe(copy);
+          expect(scoped.bytes.toString()).not.toContain(installation);
+          expect(scoped.bytes.toString()).not.toContain(original);
+          expect((await probe(modulePath, { origin: foreign })).status).toBe(
+            403,
+          );
+          expect((await probe(modulePath + "?v=1")).status).toBe(403);
+          expect((await probe(modulePath, { host: other })).status).toBe(403);
+        }
         for (const version of ["1.0.0", "1.1.0"]) {
           const file = part + "/v" + version + ".js";
           const response = await probe("/assets/" + file);
@@ -398,6 +412,21 @@ async function checkOriginFlow(mode: "lab" | "proxy" | "tls") {
       const path = homologation && index === 1 ? "/v1/observations" : "/events";
       if (homologation) {
         const event = JSON.parse(post.body);
+        const minimal = {
+          ...event,
+          artifactVersion: "1.2.0",
+          sessionId: undefined,
+        };
+        for (const [route, invalid] of [
+          ["/v1/observations", minimal],
+          ["/events", { ...minimal, sessionId: randomUUID() }],
+          ["/events", { ...minimal, observedAt: new Date().toISOString() }],
+        ] as const) {
+          expect(
+            (await probe(route, { ...post, body: JSON.stringify(invalid) }))
+              .status,
+          ).toBe(403);
+        }
         for (const invalid of [
           { ...event, installationId: randomUUID() },
           { ...event, context: "http" },
