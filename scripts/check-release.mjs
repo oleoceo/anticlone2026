@@ -10,6 +10,9 @@ const entries = {
   "start:worker": "node dist/apps/worker/start.js",
   "start:receipts": "node dist/apps/worker/receipts.js",
 };
+const components = ["bootstrap", "legacy"];
+const versions = ["1.0.0", "1.1.0"];
+const modulePath = (part, version) => `dist/browser/${part}/v${version}.js`;
 const files = new Set([
   "BUILD",
   "package.json",
@@ -19,8 +22,8 @@ const files = new Set([
   "dist/web/admin.css",
   "dist/web/index.html",
   "dist/browser/integrity.json",
-  ...["bootstrap", "legacy"].flatMap((part) =>
-    ["1.0.0", "1.1.0"].map((version) => `dist/browser/${part}/v${version}.js`),
+  ...components.flatMap((part) =>
+    versions.map((version) => modulePath(part, version)),
   ),
   ...Array.from(
     { length: 32 },
@@ -67,12 +70,16 @@ function checkRelease(args) {
 
   // Never resolve paths supplied by SHA256SUMS. Equality also rejects duplicates,
   // missing entries, noncanonical names and extra lines.
-  const expected = [...files].map((path) => {
-    const digest = createHash("sha256")
-      .update(readFileSync(join(root, path)))
-      .digest("hex");
-    return digest + "  " + path;
-  });
+  const digests = new Map();
+  for (const path of files) {
+    digests.set(
+      path,
+      createHash("sha256")
+        .update(readFileSync(join(root, path)))
+        .digest("hex"),
+    );
+  }
+  const expected = [...digests].map(([path, digest]) => digest + "  " + path);
   const manifest = readFileSync(join(root, "SHA256SUMS"), "utf8");
   requireValid(manifest.endsWith("\n"));
   const lines = manifest.slice(0, -1).split("\n");
@@ -80,6 +87,20 @@ function checkRelease(args) {
   lines.sort();
   expected.sort();
   requireValid(lines.every((line, i) => line === expected[i]));
+
+  // Recreate the exact format from compat.mjs, rejecting duplicate JSON keys too.
+  const browser = {};
+  for (const component of components) {
+    browser[component] = {};
+    for (const version of versions)
+      browser[component][version] = digests.get(modulePath(component, version));
+  }
+  requireValid(
+    digests.get("dist/browser/integrity.json") ===
+      createHash("sha256")
+        .update(JSON.stringify(browser, null, 2) + "\n")
+        .digest("hex"),
+  );
 
   const build = readFileSync(join(root, "BUILD"), "utf8");
   const metadata =
