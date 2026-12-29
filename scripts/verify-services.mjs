@@ -957,6 +957,7 @@ try {
       ).rowCount,
       1,
     );
+    refuse("worker/receipts", { ...scoped, RECEIPT_MODE: "local" });
     const wrong = JSON.stringify({ ...httpsScope, project });
     refuse("worker/receipts", { ...scoped, SERVICE_BINDING: wrong });
     refuse("worker/receipts", { ...scoped, SERVICE_BINDING: undefined });
@@ -997,7 +998,7 @@ try {
     1,
   );
   console.log(
-    "T6 aprovado com origem indisponível, retorno à referência e retomada, dezessete eventos e dois recibos para duas ocorrências.",
+    "T6 aprovado com origem indisponível, retorno à referência e retomada, ciclo HTTP e duas fontes HTTPS, dois recibos para duas ocorrências.",
   );
 } finally {
   for (const close of cleanup)

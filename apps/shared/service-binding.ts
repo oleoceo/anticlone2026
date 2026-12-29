@@ -46,11 +46,15 @@ function parseBinding(
   return value;
 }
 
-export async function checkBinding(db: Pool, scope: LocalScope) {
+export async function activeBinding(db: Pool, scope: LocalScope) {
   const result = await db.query(
     `SELECT 1 FROM public.installations i JOIN public.projects p ON p.id=i.project_id
       WHERE i.id=$1 AND p.id=$2 AND p.original_origin=$3 AND NOT p.archived`,
     [scope.installation, scope.project, scope.original],
   );
-  if (result.rowCount !== 1) throw Error("Vínculo indisponível.");
+  return result.rowCount === 1;
+}
+
+export async function checkBinding(db: Pool, scope: LocalScope) {
+  if (!(await activeBinding(db, scope))) throw Error("Vínculo indisponível.");
 }

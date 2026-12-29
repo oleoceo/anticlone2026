@@ -19,6 +19,7 @@ async function main() {
   try {
     const mode = process.env.RECEIPT_MODE ?? "local";
     if (mode !== "scoped" && mode !== "local") throw Error();
+    if (homologation && mode !== "scoped") throw Error();
     const binding = homologation
       ? serviceBinding(process.env.SERVICE_BINDING, id, copy, homologation)
       : undefined;

@@ -1,5 +1,5 @@
 import type { LocalScope } from "../public/session-links.js";
-import { checkBinding } from "../shared/service-binding.js";
+import { activeBinding } from "../shared/service-binding.js";
 import {
   readPlan,
   savePlan,
@@ -198,11 +198,9 @@ export async function startAdmin(
       binding &&
       homologation &&
       binding.original === homologation.original &&
-      binding.copy === homologation.copy
-        ? await checkBinding(db, binding).then(
-            () => binding,
-            () => undefined,
-          )
+      binding.copy === homologation.copy &&
+      (await activeBinding(db, binding))
+        ? binding
         : undefined;
     const data = report ? await report() : null;
     const remainingMs = session.expiresAt - now();
