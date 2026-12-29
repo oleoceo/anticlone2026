@@ -1,3 +1,4 @@
+import { serviceBinding } from "../shared/service-binding.js";
 import type { AddressInfo, Socket } from "node:net";
 import { SMTPServer } from "smtp-server";
 import { localReceipt, recipient } from "../lab/smtp.js";
@@ -18,12 +19,16 @@ async function main() {
   try {
     const mode = process.env.RECEIPT_MODE ?? "local";
     if (mode !== "scoped" && mode !== "local") throw Error();
+    const binding = homologation
+      ? serviceBinding(process.env.SERVICE_BINDING, id, copy, homologation)
+      : undefined;
     await checkInstallation(
       db,
       id,
       copy,
       mode === "scoped" ? "scoped" : "receipts",
       homologation,
+      binding?.project,
     );
     if (checkOnly) {
       console.log("OK");

@@ -9,6 +9,24 @@ export function serviceBinding(
   copy: string,
   homologation?: HomologationOrigins,
 ): LocalScope {
+  const value = parseBinding(raw, homologation);
+  if (value.installation !== installation || value.copy !== copy)
+    throw Error("Vínculo inválido.");
+  return value;
+}
+
+export function adminBinding(
+  raw: string | undefined,
+  homologation?: HomologationOrigins,
+) {
+  if (!homologation || raw === undefined) return undefined;
+  return parseBinding(raw, homologation);
+}
+
+function parseBinding(
+  raw: string | undefined,
+  homologation?: HomologationOrigins,
+): LocalScope {
   const value = JSON.parse(raw ?? "null");
   if (
     !value ||
@@ -17,8 +35,6 @@ export function serviceBinding(
       "copy,installation,original,project" ||
     !validId(value.project) ||
     !validId(value.installation) ||
-    value.installation !== installation ||
-    value.copy !== copy ||
     (homologation
       ? value.original !== homologation.original ||
         value.copy !== homologation.copy

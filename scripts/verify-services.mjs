@@ -1,3 +1,5 @@
+import { createInterface } from "node:readline";
+import { checkHttpsRecovery } from "./check-https-recovery.mjs";
 import { serviceLine } from "./service-line.mjs";
 import { checkAdminPolicies } from "./check-admin-policies.mjs";
 import { checkAdminAccount } from "./check-admin-account.mjs";
@@ -125,13 +127,24 @@ async function start(entry, env) {
     assert.equal((await exit)[0], 0, entry);
   }
   cleanup.unshift(stop);
-  const [output] = await Promise.race([
-    once(child.stdout, "data"),
-    exit.then(() => {
-      throw Error(entry + " indisponível");
-    }),
-  ]);
-  return { line: output.toString().trim(), stop };
+  const lines = createInterface({ input: child.stdout });
+  const output = lines[Symbol.asyncIterator]();
+  const deadline = setTimeout(() => child.kill("SIGKILL"), 12000);
+  async function nextLine() {
+    const { value, done } = await output.next();
+    if (done || !value) throw Error(entry + " indisponível");
+    return value.trim();
+  }
+  try {
+    const line = await nextLine();
+    const second =
+      env.INGESTION_PROXY_PORT !== undefined ? await nextLine() : undefined;
+    return { line, second, stop };
+  } finally {
+    clearTimeout(deadline);
+    lines.close();
+    child.stdout.resume();
+  }
 }
 async function site() {
   const server = createServer(async (req, res) => {
@@ -199,8 +212,11 @@ try {
     connectionString: accounts.get("admin/start"),
     browser,
   });
-  async function login() {
-    const { line: url, stop } = await start("admin/start", { ADMIN_PORT: "0" });
+  async function login(config = {}) {
+    const { line: url, stop } = await start("admin/start", {
+      ...config,
+      ADMIN_PORT: "0",
+    });
     const page = await browser.newPage({
       viewport: { width: 360, height: 740 },
     });
@@ -541,6 +557,20 @@ try {
   await db.query(
     await readFile(new URL("./restore-project.sql", import.meta.url), "utf8"),
   );
+  const httpsScope = {
+    project: randomUUID(),
+    installation: randomUUID(),
+    original: "https://original.restore.test",
+    copy: "https://copy.restore.test",
+  };
+  await db.query(
+    "INSERT INTO projects(id,name,original_origin) VALUES($1,'HTTPS T6',$2)",
+    [httpsScope.project, httpsScope.original],
+  );
+  await db.query("INSERT INTO installations(id,project_id) VALUES($1,$2)", [
+    httpsScope.installation,
+    httpsScope.project,
+  ]);
   const previous = await generation();
   assert.equal(
     await deleteProject(
@@ -800,9 +830,12 @@ try {
         ["1", "1"],
       );
       const cards = await panel.get("/projects");
-      assert.equal(cards.length, 1);
-      assert.equal(cards[0].id, project);
-      assert.equal(cards[0].activeIncidents, 1);
+      assert.equal(cards.length, 2);
+      assert.equal(cards.find((c) => c.id === project)?.activeIncidents, 1);
+      assert.equal(
+        cards.find((c) => c.id === httpsScope.project)?.activeIncidents,
+        0,
+      );
       const notifications = await panel.get(
         "/notifications?project=" + project,
       );
@@ -861,6 +894,7 @@ try {
             installation,
             copy,
             eventId,
+            httpsScope.project,
           ],
           {
             input: await readFile(
@@ -900,6 +934,51 @@ try {
         0,
       );
     }
+    // Only after the entire HTTP rollback cycle, rebind the single synthetic
+    // receipt scope on the disposable target. Never change the source.
+    const env = {
+      HOMOLOGATION_ORIGINS: [httpsScope.original, httpsScope.copy].join(","),
+      SERVICE_BINDING: JSON.stringify(httpsScope),
+    };
+    const scoped = {
+      ...env,
+      WORKER_INSTALLATION_ID: httpsScope.installation,
+      WORKER_COPY_ORIGIN: httpsScope.copy,
+      WORKER_SMTP_PORT: "0",
+      RECEIPT_MODE: "scoped",
+    };
+    refuse("worker/receipts", scoped);
+    assert.equal(
+      (
+        await restored.query(
+          "UPDATE receipt_service.scope SET installation=$1,origin=$2 WHERE installation=$3 AND origin=$4",
+          [httpsScope.installation, httpsScope.copy, installation, copy],
+        )
+      ).rowCount,
+      1,
+    );
+    const wrong = JSON.stringify({ ...httpsScope, project });
+    refuse("worker/receipts", { ...scoped, SERVICE_BINDING: wrong });
+    refuse("worker/receipts", { ...scoped, SERVICE_BINDING: undefined });
+    refuse("admin/start", { ...env, ADMIN_PORT: "0", SERVICE_BINDING: wrong });
+    const httpsPanel = await login(env);
+    const report = await httpsPanel.get("/report");
+    assert.deepEqual(report.homologationBinding, httpsScope);
+    assert.equal(report.labInstallation, undefined);
+    await httpsPanel.page.close();
+    await httpsPanel.stop();
+    await originOffline();
+    await checkHttpsRecovery({ db: restored, scope: httpsScope, start });
+    await originOffline();
+    assert.equal(await generation(), current);
+    assert.equal(
+      (await restored.query("SELECT FROM projects WHERE id=$1", [removed]))
+        .rowCount,
+      0,
+    );
+    console.log(
+      "T6 perfil HTTPS restaurado com origem indisponível e duas fontes consumidas.",
+    );
   } finally {
     await control.query("ALTER DATABASE services_check ALLOW_CONNECTIONS true");
   }

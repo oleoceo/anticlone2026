@@ -15,8 +15,11 @@ import { useState } from "react";
 import type { Installation, Receipt } from "../admin/installations.js";
 import type { ProjectDetails } from "../admin/details.js";
 
+import type { LocalScope } from "../public/session-links.js";
+
 export function Installations({
   labInstallation,
+  homologationBinding,
   project,
   csrf,
   busy,
@@ -26,6 +29,7 @@ export function Installations({
   onVerify,
 }: {
   labInstallation?: string;
+  homologationBinding?: LocalScope;
   project: ProjectDetails;
   csrf: string;
   busy: boolean;
@@ -58,6 +62,12 @@ export function Installations({
   const [check, setCheck] = useState<{ id: string; rows: Receipt[] } | null>(
     null,
   );
+  const binding =
+    !project.archived &&
+    homologationBinding?.project === project.id &&
+    homologationBinding.original === project.originalOrigin
+      ? homologationBinding
+      : undefined;
   const path = "/projects/" + project.id + "/installations";
   return (
     <section aria-label="Instalações do projeto">
@@ -158,6 +168,36 @@ export function Installations({
             linked={labInstallation === i.id}
             archived={project.archived}
           />
+          {binding?.installation === i.id && (
+            <section
+              className="https-saved"
+              aria-label="Vínculo de homologação HTTPS"
+            >
+              <h3>Vínculo de homologação HTTPS</h3>
+              <dl>
+                <div>
+                  <dt>Projeto</dt>
+                  <dd>{binding.project}</dd>
+                </div>
+                <div>
+                  <dt>Instalação</dt>
+                  <dd>{binding.installation}</dd>
+                </div>
+                <div>
+                  <dt>Origem original</dt>
+                  <dd>{binding.original}</dd>
+                </div>
+                <div>
+                  <dt>Origem da cópia</dt>
+                  <dd>{binding.copy}</dd>
+                </div>
+              </dl>
+              <p>
+                Vínculo configurado para homologação. A ativação continua
+                pendente.
+              </p>
+            </section>
+          )}
           <div className="setup-stage">
             <h3>Destinos e versões</h3>
             <HttpsEditor

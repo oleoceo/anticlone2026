@@ -34,6 +34,7 @@ export async function checkInstallation(
   copy: string,
   service: "worker" | "receipts" | "scoped",
   homologation?: HomologationOrigins,
+  expectedProject?: string,
 ) {
   await assertRecoverySchema(db);
   if (service === "scoped")
@@ -72,9 +73,10 @@ export async function checkInstallation(
   const {
     rows: [project],
   } = await db.query(
-    "SELECT original_origin FROM public.installations i JOIN public.projects p ON p.id=i.project_id WHERE i.id=$1",
+    "SELECT i.project_id,original_origin FROM public.installations i JOIN public.projects p ON p.id=i.project_id WHERE i.id=$1",
     [id],
   );
+  if (expectedProject && project?.project_id !== expectedProject) throw Error();
   if (
     homologation
       ? project?.original_origin !== homologation.original ||
