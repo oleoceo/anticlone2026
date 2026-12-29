@@ -778,3 +778,7 @@ Aceite de desenvolvimento com fixtures sintéticas, PG17 e Chromium. Cobrir vín
 Maestro VPS responde pelos contratos e pela configuração. Maestro WSL coordena revisão e CI. Antes da homologação, confirmar as origens das páginas e o transporte entre proxy e aplicação.
 
 O impacto abrange cadastro privado e verificação da instalação em `apps/admin` e `apps/web/main.tsx`, configuração comum em `apps/shared`, listener e ingestão em `apps/public` e escopo da fila e dos recibos em `apps/worker`. Nenhuma migração nova. Preservar `labOrigin` e confirmar escopo pelo projeto, instalação e origem. `tests/https-origin-flow.test.ts` cobre o perfil de laboratório, TLS recriptografado e upstream HTTP privado. Os procedimentos e limites ficam em `DEPLOYMENT.md`.
+
+### Landing capilar • M5 #153
+
+Landing estática original em `landingpage/` com produto fictício e checkout de demonstração. Maestro VPS responde apenas por página, contrato de configuração do navegador e `tests/landingpage-flow.test.ts`. Maestro WSL coordena a adequação do core em frente separada e a revisão independente e CI. O aceite local confere navegação, carregamento de imagem, layout móvel, chamada distinta às duas fontes e ausência de chamada em origem fora do par. A ativação real depende de módulos HTTPS aprovados, projeto e instalação exclusivos, origens explicitamente autorizadas e homologação com o proxy. Incidentes e políticas de página e CTA requerem suas próprias provas.
