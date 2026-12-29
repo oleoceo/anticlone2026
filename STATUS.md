@@ -580,6 +580,12 @@ M4C #153 • Escopo HTTPS. A partida no modo proxy aceitava um destino coinciden
 
 Frente de landing estática no repositório oficial, com checkout de demonstração e integração por configuração pública da instalação. O carregador reúne os dois módulos versionados preservando destinos, origens e fontes separados. O contrato e o aceite de publicação estão documentados em `landingpage/README.md`. A adequação do core HTTPS e as verificações do ingresso real permanecem frentes separadas.
 
+### M5 #153 • Prova sintética de publicação e limites de execução
+
+T5 lê o HTML da landing em TLS local com CA explícita. Uma chave Ed25519 efêmera do teste assina uma observação vinculada ao projeto, instalação, par HTTPS .test, caminho, digest, desafio e janela de até 60 segundos. O teste recusa troca de contexto ou conteúdo, expiração, revogação e repetição. A memória de desafios dura apenas o ensaio. Os controles de página e CTA distinguem decisão e evidência no laboratório e mantêm a recusa em HTTPS.
+
+A prova não integra o pacote nem habilita incidentes ou ações. Uso externo depende de observador autorizado independente, custódia da chave, revogação e consumo persistente e atômico do desafio, inclusive após restauração. UUID, Origin e aceite de evento são insuficientes.
+
 ### M5 #153 • Ensaio integrado Nuvora
 
 Em WSL, seis testes focados com Chromium e PG17 descartável passaram. A landing do repositório permanece inativa. Configuração sintética somente em memória. Os dois modos de upstream (HTTP privado e TLS com SNI e CA local) exercitam os módulos 1.2.0 e a ingestão compilada. Por modo, seis eventos da página mínima e seis da Nuvora persistidos e consumidos, sem incidente. A borda do navegador é interceptada. Nenhum aceite externo.
