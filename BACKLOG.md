@@ -786,3 +786,7 @@ Andar modulos-https153, branch ac/modulos-https153 sobre Escopo HTTPS. Maestro W
 ### Escopo HTTPS • M4C #153
 
 Andar escopo-https153, branch ac/escopo-https153 sobre 35e7bee. Maestro WSL responde pela validação do core em apps/public/https-origin.ts. Reservar os dois hosts de distribuição para scripts e eventos, sem sobreposição com o par de páginas. Não ampliar o conjunto de origens aceitas. Cobrir recusa na partida em tests/https-origin-flow.test.ts e comportamento dos módulos em cópia não autorizada em tests/https-browser-boundary.test.ts. Preservar fluxos de página e CTA no laboratório. Sem migração ou mudança das versões distribuídas. Painel75 revisa e CarolCI integra após CI.
+
+### Landing capilar • M5 #153
+
+Landing estática original em `landingpage/` com produto fictício e checkout de demonstração. Maestro VPS responde apenas por página, contrato de configuração do navegador e `tests/landingpage-flow.test.ts`. Maestro WSL coordena a adequação do core em frente separada e a revisão independente e CI. O aceite local confere navegação, carregamento de imagem, layout móvel, chamada distinta às duas fontes e ausência de chamada em origem fora do par. A ativação real depende de módulos HTTPS aprovados, projeto e instalação exclusivos, origens explicitamente autorizadas e homologação com o proxy. Incidentes e políticas de página e CTA requerem suas próprias provas.

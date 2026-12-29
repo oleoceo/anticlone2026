@@ -575,3 +575,7 @@ M5 #153 • Homologação por proxy. O perfil optativo aceita o par HTTPS explí
 M4C #153 • Módulos HTTPS 1.2.0. Em Chromium e PG17 descartável, as duas fontes emitiram no par cadastrado. Seis eventos processados sem incidente. A origem externa ao par e a reutilização entre páginas não emitiram. A ativação e as ações continuam pendentes.
 
 M4C #153 • Escopo HTTPS. A partida no modo proxy aceitava um destino coincidente com uma origem da página. Após correção, os dois transportes de homologação exigem nomes separados. Em PG17 descartável e Chromium, 17 testes focados passaram, incluindo o comportamento dos módulos em cópia HTTPS sintética não autorizada. O laboratório mantém as políticas de página e CTA. A visita completa em HTTPS autorizado permanece pendente. Sem migração, publicação de serviços ou mudança dos artefatos de navegador.
+
+### Landing capilar • M5 #153
+
+Frente de landing estática no repositório oficial, com checkout de demonstração e integração por configuração pública da instalação. O carregador reúne os dois módulos versionados preservando destinos, origens e fontes separados. O contrato e o aceite de publicação estão documentados em `landingpage/README.md`. A adequação do core HTTPS e as verificações do ingresso real permanecem frentes separadas.
