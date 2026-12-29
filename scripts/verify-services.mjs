@@ -292,12 +292,15 @@ try {
     [installation, copy],
   );
   const savedPolicies = await checkAdminPolicies({ page, url, get, project });
+  const binding = { project, installation, original, copy };
   const ingestion = {
+    SERVICE_BINDING: JSON.stringify(binding),
     INGESTION_INSTALLATION_ID: installation,
     INGESTION_COPY_ORIGIN: copy,
     INGESTION_PORT: "0",
   };
   const worker = {
+    SERVICE_BINDING: JSON.stringify(binding),
     WORKER_INSTALLATION_ID: installation,
     WORKER_COPY_ORIGIN: copy,
     WORKER_SMTP_PORT: "0",
@@ -373,6 +376,25 @@ try {
   }
   const smtp = await start("worker/receipts", collector);
   worker.WORKER_SMTP_PORT = smtp.line;
+  for (const [entry, config] of [
+    ["public/ingestion", ingestion],
+    ["worker/start", worker],
+  ]) {
+    const { SERVICE_BINDING, ...withoutBinding } = config;
+    refuse(entry, withoutBinding);
+    for (const changed of [
+      { project: randomUUID() },
+      { copy: original },
+      { original: "http://127.0.0.1:1" },
+    ])
+      refuse(entry, {
+        ...config,
+        SERVICE_BINDING: JSON.stringify({
+          ...JSON.parse(SERVICE_BINDING),
+          ...changed,
+        }),
+      });
+  }
 
   // Use the configured source before the first visit or worker startup.
   async function assertEmptyQueue(stage) {

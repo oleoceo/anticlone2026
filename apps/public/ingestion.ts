@@ -1,3 +1,5 @@
+import { prepareHttpsOrigin } from "./https-origin.js";
+import { serviceBinding, checkBinding } from "../shared/service-binding.js";
 import { checkConfigOnly } from "../shared/check-config.js";
 import { labOrigin, validId } from "../admin/origin-access.js";
 import { assertRecoverySchema } from "../lab/startup.js";
@@ -20,6 +22,11 @@ async function main() {
     Number(port) === Number(new URL(copy).port)
   )
     throw Error();
+  const binding = serviceBinding(
+    process.env.SERVICE_BINDING,
+    installation,
+    copy,
+  );
   const db = localDatabase();
   db.on("error", () => console.error("Conexão de ingestão indisponível."));
   const stop = new Promise<void>((resolve) => {
@@ -41,37 +48,47 @@ async function main() {
   }
   try {
     await checkReady();
-    const {
-      rows: [row],
-    } = await db.query(
-      "SELECT i.project_id,p.original_origin FROM public.installations i JOIN public.projects p ON i.project_id=p.id WHERE i.id=$1 AND NOT p.archived",
-      [installation],
-    );
-    const original = row?.original_origin;
+    await checkBinding(db, binding);
+    const { original } = binding;
+    const tls = await prepareHttpsOrigin(process.env, binding);
+    const tlsPort = Number(process.env.INGESTION_TLS_PORT);
     if (
-      !labOrigin(original) ||
-      original === copy ||
-      Number(port) === Number(new URL(original).port)
+      Number(port) === Number(new URL(original).port) ||
+      (tls &&
+        tlsPort &&
+        [
+          Number(port),
+          Number(new URL(original).port),
+          Number(new URL(copy).port),
+        ].includes(tlsPort))
     )
       throw Error();
     if (checkOnly) {
       console.log("OK");
       return;
     }
-    const app = await createApp(db, {
-      installation,
-      project: row.project_id,
-      original,
-      copy,
-      checkReady,
-    });
+    const app = await createApp(db, { ...binding, checkReady });
+    let secure: { port: number; close(): Promise<void> } | undefined;
     try {
       const url = await app.listen({ host: "127.0.0.1", port: Number(port) });
       if (url === original || url === copy) throw Error();
+      secure = await tls?.listen(app);
+      if (
+        secure &&
+        [original, copy].some(
+          (site) => Number(new URL(site).port) === secure?.port,
+        )
+      )
+        throw Error();
       console.log(url);
+      if (secure) console.log(secure.port);
       await stop;
     } finally {
-      await app.close();
+      try {
+        await secure?.close();
+      } finally {
+        await app.close();
+      }
     }
   } finally {
     await db.end();

@@ -17,6 +17,7 @@ if (
   throw Error("Ambiente T6 obrigatório");
 const db = new Pool({ connectionString });
 const id = crypto.randomUUID();
+const original = "http://127.0.0.1:6330";
 const copy = "http://127.0.0.1:6331";
 const config = {
   DATABASE_URL: connectionString,
@@ -48,8 +49,8 @@ async function start(entry, env) {
 async function seed(installation, origin) {
   const owner = crypto.randomUUID();
   await db.query(
-    "INSERT INTO projects(id,name,original_origin) VALUES($1,'Coletor T6','http://127.0.0.1:6330')",
-    [owner],
+    "INSERT INTO projects(id,name,original_origin) VALUES($1,'Coletor T6',$2)",
+    [owner, original],
   );
   await db.query("INSERT INTO installations(id,project_id) VALUES($1,$2)", [
     installation,
@@ -59,6 +60,7 @@ async function seed(installation, origin) {
     "INSERT INTO observations(installation_id,source,event_id,payload) VALUES($1,'legacy',gen_random_uuid(),jsonb_build_object('context','http','origin',$2::text))",
     [installation, origin],
   );
+  return owner;
 }
 async function attempt() {
   return (
@@ -69,7 +71,7 @@ async function attempt() {
   ).rows;
 }
 try {
-  await seed(id, copy);
+  const project = await seed(id, copy);
   const sink = await start("receipts", config);
   const clients = [];
   let interrupted;
@@ -78,6 +80,12 @@ try {
     const port = Number(sink.line);
     const worker = await start("start", {
       ...config,
+      SERVICE_BINDING: JSON.stringify({
+        project,
+        installation: id,
+        original,
+        copy,
+      }),
       WORKER_SMTP_PORT: sink.line,
     });
     try {
