@@ -565,3 +565,9 @@ M5 #153 • Distribuição269. Laboratório confere módulos antes da inicializa
 M5 #153 Aceite270 sobre 23bd9e4. Ingestão HTTPS sintética opcional e vínculo obrigatório na ingestão e fila. Cinco fluxos PG17 passaram localmente incluindo dois nomes .test, divergências, ausência e arquivo. verify-worker passou em banco descartável com reinício sem reenvio. Painel75 revisou. Sem mudança de schema, regras de página/CTA ou prévia. Exige atualizar configuração antes de trocar a versão. CI e reprodução da main identificadas pelo SHA de integração. Publicação HTTPS real, assinatura, instalação e homologação na VPS seguem fora desta execução.
 
 Aceite270 • Ajustado o vínculo no cenário separado de recibos após a falha da CI 52431846476. verify-worker e verify-receipts passaram em sequência no mesmo worker_check descartável. Com a candidata 29ae9e9, reprodução dupla do pacote, instalação offline e provas de vínculo e TLS sobre as entradas empacotadas aprovadas. Ensaio complementar com t_ingest na imagem em namespace PG17 sem rede externa nem publicação de portas confirmou GET 200 e POST 202 por nome, duas observações e dois jobs. A correção altera apenas o ensaio e este registro.
+
+### Continuidade na VPS • M4C #153
+
+A revisão do Aceite270 foi sincronizada pelo Git. A instalação pelo lockfile e o build de desenvolvimento passaram com Node 24.24.0 e npm 11.21.3. A frente Visitas HTTPS inicia o mapeamento do fluxo de visita.
+
+M5 #153 • Homologação por proxy. O perfil optativo aceita o par HTTPS explícito no painel, ingestão, fila e coletor. Listener dedicado para TLS recriptografado ou upstream HTTP privado, com dois hosts exatos, escopo de projeto/instalação e rotas limitadas. Nenhuma migração nova. Tipos, ESLint, build, 377 testes unitários e quatro testes focados em PostgreSQL 17 descartável passaram na VPS. Reaproveitar a CI para o conjunto completo. Origens reais das páginas e transporte do proxy aguardam confirmação. Sem infraestrutura ou deploy.

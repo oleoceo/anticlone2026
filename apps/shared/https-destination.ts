@@ -1,3 +1,26 @@
+export type HomologationOrigins = { original: string; copy: string };
+
+export function homologationOrigins(
+  raw: string | undefined,
+): HomologationOrigins | undefined {
+  if (raw === undefined) return undefined;
+  const [original, copy, ...extra] = raw.split(",");
+  if (
+    !isHttpsOrigin(original) ||
+    !isHttpsOrigin(copy) ||
+    original === copy ||
+    extra.length
+  )
+    throw Error("Origens HTTPS de homologação inválidas.");
+  return { original, copy };
+}
+
+function isHttpsOrigin(value: unknown): value is string {
+  return (
+    typeof value === "string" && parseHttpsDestination(value)?.origin === value
+  );
+}
+
 export function parseHttpsDestination(value: unknown): URL | null {
   if (
     typeof value !== "string" ||

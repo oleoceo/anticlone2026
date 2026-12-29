@@ -9,8 +9,13 @@ import { processOne, deliverOne, LocalDeliveryError } from "./index.js";
 
 async function main() {
   const checkOnly = checkConfigOnly();
-  const { id, copy, port } = localConfig();
-  const binding = serviceBinding(process.env.SERVICE_BINDING, id, copy);
+  const { id, copy, port, homologation } = localConfig();
+  const binding = serviceBinding(
+    process.env.SERVICE_BINDING,
+    id,
+    copy,
+    homologation,
+  );
   const transport =
     process.env.WORKER_TRANSPORT === "brevo"
       ? brevoTransport(process.env)
@@ -24,7 +29,7 @@ async function main() {
     });
   try {
     await checkBinding(db, binding);
-    await checkInstallation(db, id, copy, "worker");
+    await checkInstallation(db, id, copy, "worker", homologation);
     if (typeof transport !== "number") {
       const schema =
         await db.query(`SELECT FROM pg_constraint WHERE conrelid='public.notification_attempts'::regclass
@@ -39,7 +44,13 @@ async function main() {
     await reconcileReceipts(db, { installation: id, origin: copy });
     console.log("Fila local pronta.");
     while (!stopping) {
-      const processed = await processOne(db, id, copy, true);
+      const processed = await processOne(
+        db,
+        id,
+        copy,
+        true,
+        homologation ? binding : undefined,
+      );
       if (stopping) break;
       let sent = false;
       try {

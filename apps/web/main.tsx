@@ -43,6 +43,7 @@ import "./style.css";
 
 type Report = {
   labInstallation?: string;
+  homologationOriginal?: string;
   recipient: string;
   csrf: string;
   data: null | {
@@ -643,7 +644,8 @@ function Panel({
     try {
       fields.set(
         "originalOrigin",
-        normalizeLabOrigin(String(fields.get("originalOrigin"))),
+        report?.homologationOriginal ??
+          normalizeLabOrigin(String(fields.get("originalOrigin"))),
       );
     } catch {
       setMessage("Confira a origem local e a porta.");
@@ -899,13 +901,16 @@ function Panel({
                       type="text"
                       inputMode="url"
                       required
+                      value={report?.homologationOriginal}
+                      readOnly={!!report?.homologationOriginal}
                       placeholder="http://127.0.0.1:4330"
                       aria-describedby="hint"
                     />
                   </label>
                   <p id="hint">
-                    Use 127.0.0.1 e uma porta de 1 a 65535, exceto 80. O prefixo
-                    http:// e a barra final são opcionais.
+                    {report?.homologationOriginal
+                      ? "Origem HTTPS configurada para a homologação."
+                      : "Use 127.0.0.1 e uma porta de 1 a 65535, exceto 80. O prefixo http:// e a barra final são opcionais."}
                   </p>
                   <label>
                     Descrição (opcional, até 500 caracteres)

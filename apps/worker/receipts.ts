@@ -8,7 +8,7 @@ import { recordReceipt } from "./attempts.js";
 
 async function main() {
   const checkOnly = checkConfigOnly();
-  const { id, copy, port } = localConfig(true);
+  const { id, copy, port, homologation } = localConfig(true);
   const db = localDatabase();
   db.on("error", () => console.error("Conexão de recibos indisponível."));
   const stop = new Promise<void>((resolve) => {
@@ -23,6 +23,7 @@ async function main() {
       id,
       copy,
       mode === "scoped" ? "scoped" : "receipts",
+      homologation,
     );
     if (checkOnly) {
       console.log("OK");

@@ -33,7 +33,8 @@ export async function createApp(
     // Only the synthetic site process can attest that a page was served.
     allow = (event, origin) =>
       event.installationId === scope.installation &&
-      event.context === "http" &&
+      event.context ===
+        (scope.original.startsWith("https://") ? "https" : "http") &&
       !!origin &&
       origins.includes(origin) &&
       origin === event.origin &&

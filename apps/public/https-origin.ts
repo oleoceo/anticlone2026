@@ -1,22 +1,22 @@
 import { X509Certificate } from "node:crypto";
 import { once } from "node:events";
 import { readFile } from "node:fs/promises";
-import type { IncomingMessage, ServerResponse } from "node:http";
-import { createServer } from "node:https";
+import {
+  createServer as createHttpServer,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
+import { createServer as createTlsServer } from "node:https";
 import type { Duplex } from "node:stream";
 import { createSecureContext, TLSSocket } from "node:tls";
 import type { FastifyInstance } from "fastify";
-import { labOrigin } from "../admin/origin-access.js";
+import {
+  COMPAT_EVENTS_PATH,
+  EVENTS_PATH,
+} from "../../packages/contracts/events.js";
 import { browserVersions, loadBrowserAssets } from "../lab/browser-assets.js";
 import { parseHttpsDestination } from "../shared/https-destination.js";
 import type { LocalScope } from "./session-links.js";
-
-function syntheticHost(host: string) {
-  return (
-    host.endsWith(".test") &&
-    parseHttpsDestination("https://" + host)?.hostname === host
-  );
-}
 
 function finish(res: ServerResponse, status: number, body?: Buffer) {
   if (status === 413) res.setHeader("Connection", "close");
@@ -29,6 +29,7 @@ async function receive(
   req: IncomingMessage,
   res: ServerResponse,
   origin: string,
+  path: string,
 ) {
   if (req.method === "OPTIONS") {
     const headers = req.headers["access-control-request-headers"];
@@ -62,7 +63,7 @@ async function receive(
   }
   const result = await app.inject({
     method: "POST",
-    url: "/events",
+    url: path,
     headers: { origin, "content-type": "application/json" },
     payload: Buffer.concat(chunks),
   });
@@ -75,47 +76,63 @@ async function receive(
 export async function prepareHttpsOrigin(
   env: NodeJS.ProcessEnv,
   scope: LocalScope,
+  homologation = false,
 ) {
   const {
     INGESTION_TLS_HOSTS: names,
     INGESTION_TLS_CERT: certPath,
     INGESTION_TLS_KEY: keyPath,
-    INGESTION_TLS_PORT: port,
+    INGESTION_TLS_PORT: tlsPort,
+    INGESTION_PROXY_PORT: proxyPort,
   } = env;
-  if ([names, certPath, keyPath, port].every((value) => value === undefined))
-    return null;
-  const hosts = names?.split(",") ?? [];
   if (
-    !certPath ||
-    !keyPath ||
+    !homologation &&
+    [names, certPath, keyPath, tlsPort, proxyPort].every(
+      (value) => value === undefined,
+    )
+  )
+    return null;
+
+  const hosts = names?.split(",") ?? [];
+  const port = proxyPort ?? tlsPort;
+  if (
     !port ||
     !/^(0|[1-9][0-9]{0,4})$/.test(port) ||
     Number(port) > 65535 ||
     hosts.length !== 2 ||
     hosts[0] === hosts[1] ||
-    !hosts.every(syntheticHost) ||
-    !labOrigin(scope.original) ||
-    !labOrigin(scope.copy) ||
-    scope.original === scope.copy
+    !hosts.every(
+      (host) =>
+        (homologation || host.endsWith(".test")) &&
+        parseHttpsDestination("https://" + host)?.hostname === host,
+    ) ||
+    (proxyPort !== undefined
+      ? !homologation ||
+        [tlsPort, certPath, keyPath].some((value) => value !== undefined)
+      : !certPath || !keyPath)
   )
     throw Error("Configuração HTTPS inválida.");
+
   const origins = new Set([scope.original, scope.copy]);
-  const [cert, key] = await Promise.all([
-    readFile(certPath),
-    readFile(keyPath),
-  ]);
-  const leaf = new X509Certificate(cert);
-  const now = Date.now();
-  if (
-    !(
-      leaf.validFromDate.getTime() <= now && now < leaf.validToDate.getTime()
-    ) ||
-    !hosts.every((host) =>
-      leaf.checkHost(host, { subject: "never", wildcards: false }),
+  let context: ReturnType<typeof createSecureContext> | undefined;
+  if (certPath && keyPath) {
+    const [cert, key] = await Promise.all([
+      readFile(certPath),
+      readFile(keyPath),
+    ]);
+    const leaf = new X509Certificate(cert);
+    const now = Date.now();
+    if (
+      !(
+        leaf.validFromDate.getTime() <= now && now < leaf.validToDate.getTime()
+      ) ||
+      !hosts.every((host) =>
+        leaf.checkHost(host, { subject: "never", wildcards: false }),
+      )
     )
-  )
-    throw Error("Certificado HTTPS inválido.");
-  const context = createSecureContext({ cert, key, minVersion: "TLSv1.2" });
+      throw Error("Certificado HTTPS inválido.");
+    context = createSecureContext({ cert, key, minVersion: "TLSv1.2" });
+  }
   const asset = await loadBrowserAssets();
   const files = new Map<string, Buffer>();
   for (const part of ["bootstrap", "legacy"] as const)
@@ -132,20 +149,27 @@ export async function prepareHttpsOrigin(
       res.setHeader("Vary", "Origin");
       const {
         socket,
-        headers: { origin },
+        headers: { origin, host },
       } = req;
+      const servername =
+        socket instanceof TLSSocket ? socket.servername : undefined;
+      const validHost = homologation
+        ? !!host && hosts.includes(host) && (!context || host === servername)
+        : !!servername && host === servername + ":" + socket.localPort;
       if (
-        !(socket instanceof TLSSocket) ||
-        !socket.servername ||
-        !hosts.includes(socket.servername) ||
+        !validHost ||
         req.headersDistinct.host?.length !== 1 ||
-        req.headers.host !== socket.servername + ":" + socket.localPort ||
-        (origin !== undefined && !origins.has(origin))
+        (origin !== undefined &&
+          (req.headersDistinct.origin?.length !== 1 || !origins.has(origin)))
       )
         return finish(res, 403);
       if (origin) res.setHeader("Access-Control-Allow-Origin", origin);
-      if (req.url === "/events" && origin)
-        return receive(app, req, res, origin);
+      if (
+        origin &&
+        (req.url === EVENTS_PATH ||
+          (homologation && req.url === COMPAT_EVENTS_PATH))
+      )
+        return receive(app, req, res, origin, req.url);
       const file = files.get(req.url ?? "");
       if (req.method !== "GET" || !file) return finish(res, 403);
       res.setHeader("Content-Type", "text/javascript; charset=utf-8");
@@ -154,23 +178,26 @@ export async function prepareHttpsOrigin(
 
     const pending = new Set<Promise<void>>();
     const sockets = new Set<Duplex>();
-    const server = createServer(
-      {
-        minVersion: "TLSv1.2",
-        SNICallback(name, cb) {
-          if (hosts.includes(name)) cb(null, context);
-          else cb(Error("SNI inválido."));
-        },
-      },
-      (req, res) => {
-        const task = handle(req, res).catch(() => {
-          if (!res.headersSent) finish(res, 503);
-          else res.destroy();
-        });
-        pending.add(task);
-        void task.finally(() => pending.delete(task));
-      },
-    );
+    const onRequest = (req: IncomingMessage, res: ServerResponse) => {
+      const task = handle(req, res).catch(() => {
+        if (!res.headersSent) finish(res, 503);
+        else res.destroy();
+      });
+      pending.add(task);
+      void task.finally(() => pending.delete(task));
+    };
+    const server = context
+      ? createTlsServer(
+          {
+            minVersion: "TLSv1.2",
+            SNICallback(name, cb) {
+              if (hosts.includes(name)) cb(null, context);
+              else cb(Error("SNI inválido."));
+            },
+          },
+          onRequest,
+        )
+      : createHttpServer(onRequest);
     server.on("connection", (socket) => {
       sockets.add(socket);
       socket.once("close", () => sockets.delete(socket));
@@ -192,5 +219,5 @@ export async function prepareHttpsOrigin(
     }
     return { port: address.port, close: () => (closing ??= stop()) };
   }
-  return { listen };
+  return { port: Number(port), listen };
 }
