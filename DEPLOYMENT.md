@@ -153,6 +153,27 @@ A prévia do laboratório lê somente PREVIEW_USERNAME e PREVIEW_PASSWORD. Usar 
 
 Aplicar 032 após 031 e reaplicar as concessões do painel antes de iniciá-lo. A inicialização verifica leitura, inclusão e atualização de installation_https. O cadastro salva a escolha em banco e não faz requisições aos endereços. Os módulos desta revisão dependem das rotas locais do laboratório. Em retorno à versão anterior, preservar a tabela.
 
+## M5 #153 • Construção a partir da revisão oficial
+
+O ambiente de homologação pode gerar os quatro serviços a partir do Git privado. O procedimento abaixo é para uma futura etapa autorizada de construção, em diretório de trabalho isolado e sem segredos da aplicação. Não instala serviços. O artefato continua limitado a loopback. A revisão a construir deve ter CI aprovada e ser confirmada por canal independente. Conferir o repositório oficial e o SHA antes de executar qualquer script desse checkout. Abrir um checkout limpo da revisão exata, com o histórico para os ensaios de retorno. Não atualizar uma instalação ativa.
+
+Na máquina de construção, usar Linux x86_64, Git, Bash, tar GNU, gzip, coreutils, Node 24 e npm compatível com o lockfile. Para reproduzir os bytes do ensaio de referência, usar Node 24.24.0 e npm 11.21.3. O responsável fornece REVISION, SHA completo aprovado, e AREA, diretório privado vazio de caminho absoluto fora do checkout. A preparação do cache exige acesso autorizado ao registro público npm. O utilitário lê o lockfile da revisão, restringe as origens e verifica SHA-512 antes de preencher o cache. Se já existir um cache dedicado e validado, pular a preparação e apontar PACKAGE_CACHE para ele.
+
+```bash
+set -euo pipefail
+umask 077
+test "$(git rev-parse HEAD)" = "$REVISION"
+test -z "$(git status --porcelain)"
+export PACKAGE_CACHE="$AREA/npm-cache"
+node scripts/prepare-package-cache.mjs "$PACKAGE_CACHE" "$REVISION"
+bash scripts/build-services-offline.sh "$REVISION" > "$AREA/services-local.tar.gz"
+(cd "$AREA" && sha256sum services-local.tar.gz > SHA256SUMS)
+```
+
+Usar o resultado somente com saída zero. O segundo script exige HEAD exato e confere os empacotadores versionados. O npm trabalha offline, com HOME temporário, sem configuração pessoal. Os bytes da aplicação vêm de git archive. A construção não requer banco, navegador, documentos privados, fontes históricas locais ou cópia do ambiente de desenvolvimento. O perfil inclui os artefatos de compatibilidade já versionados. O cache e node_modules são reconstruíveis.
+
+Separar a área de construção da custódia. O responsável compara a revisão e o digest com referência independente para a mesma revisão e ferramentas, e assina o pacote aprovado. O hash local isoladamente não autentica o artefato. Uma revisão nova muda BUILD e o manifesto mesmo quando o código da aplicação não mudou. Não reutilizar assinatura ou digest de outra revisão. Se a construção ocorrer no destino, não há necessidade de enviar a remessa de desenvolvimento para executar o build. O fluxo de assinatura e o acesso do homologador continuam dependentes de aprovação.
+
 ## M5 #153 • Conferência da remessa documental
 
 O administrador define o canal privado autenticado e a área de recebimento fora do Git, vazia e com modo 0700. O proprietário designa o signatário. Em uma revisão confiável que contenha o verificador, conferir a remessa em memória antes de abrir os arquivos. Obter os dois tamanhos em bytes e os dois SHA-256 por canal autenticado independente. Não usar como referência apenas o manifesto que veio com o arquivo.

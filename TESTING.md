@@ -180,3 +180,8 @@ No T6 de check-services, retirar e devolver individualmente as escritas das pág
 
 ### M5 #153 • Recebimento e imagem de homologação
 Executar `python3 -I scripts/test-remittance.py` para os casos sintéticos de integridade, nomes, tipos, limites e manifesto sem extração. O T6 executa essa suíte e confere a revisão OCI da imagem descartável contra BUILD e HEAD. Confere por ID os quatro contêineres da aplicação em execução, o namespace do PG17 sintético, 1 CPU, 512 MiB e 128 PIDs por contêiner. O ensaio local usa porta efêmera do banco em loopback para o controlador de testes. Não comprova túnel SSH, MFA, comunicação externa ou capacidade de produção.
+
+### Origem268 • M5 #153
+No segundo build do conjunto T6, exigir recusa do SHA anterior sem dados em stdout e comparar o arquivo da revisão corrente com o pacote padrão services-local. O verificador offline requer cache npm já preenchido. Em checkout descartável, conferir também a recusa de referência simbólica, caminho de cache relativo e empacotador local alterado.
+
+O ensaio de ingestão HTTPS usa POST /events com certificado efêmero e conexão HTTP local ao processo Fastify, sem DNS externo. Confere instalação, origem, vínculo e fila, replay idempotente e divergência. Os endereços das páginas seguem em HTTP de loopback. A prova não cobre distribuição externa de scripts, navegação real ou ativação do cadastro HTTPS.
