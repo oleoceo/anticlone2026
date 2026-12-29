@@ -10,8 +10,10 @@ owner=${2:?}
 grep -Fxq 'profile=services-local' "$runtime/BUILD"
 grep -Fxq "node=$(node -v)" "$runtime/BUILD"
 (cd "$runtime" && sha256sum --strict --quiet -c SHA256SUMS)
+revision=$(sed -n 's/^revision=//p' "$runtime/BUILD")
+[[ $revision =~ ^[0-9a-f]{40}$ && $revision == "$(git rev-parse HEAD)" ]]
+tag=anticlone-services-check:$revision-$(openssl rand -hex 12)
 tmp=$(mktemp -d)
-tag=anticlone-services-check:$(openssl rand -hex 12)
 cleanup() {
   local status=$?
   if [[ -s $tmp/image && ! -s $owner/image-tag ]]; then docker image rm "$tag" >/dev/null || status=1; fi
@@ -45,9 +47,10 @@ while read -r name arrow file _; do
   install -m 0555 "$file" "$fs/lib/x86_64-linux-gnu/$name"
 done < "$tmp/libs"
 chmod -R a+rX "$fs"
-docker build --network=none --quiet --iidfile "$tmp/image" -t "$tag" "$tmp/context"
+docker build --network=none --label "org.opencontainers.image.revision=$revision" --quiet --iidfile "$tmp/image" -t "$tag" "$tmp/context"
 image=$(cat "$tmp/image")
-limits=(--rm --network none --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=128)
+[[ $(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image") == "$revision" ]]
+limits=(--rm --cpus=1 --memory=512m --network none --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=128)
 docker run "${limits[@]}" -i "$image" --input-type=module < scripts/verify-services-image.mjs > "$tmp/actual"
 cmp "$tmp/files" "$tmp/actual"
 reject() {
